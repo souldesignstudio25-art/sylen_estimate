@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for auth & roles
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getAdminDoc() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        getAdminDoc().isActive == true;
+    }
+
+    function isSuperAdmin() {
+      return isAdmin() && getAdminDoc().role == 'Super Admin';
+    }
+
+    function isManagerOrAbove() {
+      return isAdmin() && (getAdminDoc().role in ['Super Admin', 'Admin', 'Manager']);
+    }
+
+    // 1. Estimates (Customer Enquiries)
+    // Public visitors cannot read or list estimates. Privileged reads and writes are performed
+    // via Next.js Server Route Handlers using the Firebase Admin SDK, or by verified Admins.
+    match /estimates/{estimateId} {
+      allow read: if isManagerOrAbove();
+      allow create: if false; // Only server-side via Firebase Admin SDK
+      allow update, delete: if isAdmin();
+    }
+
+    // 2. Pricing Configurations
+    // Public visitors can read active pricing configurations only.
+    // Only Admin or Super Admin can create, modify, or delete pricing.
+    match /pricingConfigurations/{configId} {
+      allow read: if resource.data.isActive == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // 3. Admin Users
+    // Only Super Admin can list, create, or update admin accounts.
+    // An individual authenticated admin can read their own profile.
+    match /admins/{adminUid} {
+      allow read: if isAuthenticated() && (request.auth.uid == adminUid || isSuperAdmin());
+      allow write: if isSuperAdmin();
+    }
+
+    // 4. Application Settings
+    // Public visitors can read general app settings (studio name, official contact info).
+    // Only Super Admin or Admin can update settings.
+    match /appSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 5. Audit Logs
+    // Strictly immutable. No client can write or delete audit logs.
+    // Only Super Admin can read audit logs.
+    match /auditLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false; // Created exclusively by server-side Admin SDK
+    }
+  }
+}

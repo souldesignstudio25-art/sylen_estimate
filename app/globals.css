@@ -1,0 +1,414 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --radius-sm: calc(var(--radius) * .6);
+  --radius-md: calc(var(--radius) * .8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  color-scheme: light;
+  --background: #f7f5f0;
+  --foreground: #1f231d;
+  --primary: #1f231d;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #1f231d;
+  --muted: #ebe8df;
+  --muted-foreground: #42463b;
+  --border: #dcd7cb;
+  --input: #dcd7cb;
+  --ring: #736046;
+  --radius: .5rem;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; max-width: 100vw; overflow-x: hidden; }
+body { margin: 0; min-height: 100vh; background: var(--background); color: var(--foreground); max-width: 100vw; overflow-x: hidden; }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #736046; outline-offset: 3px; }
+
+/* ==========================================================
+   STANDARDIZED ADMIN & APPLICATION BUTTON VARIANTS (WCAG AA)
+   ========================================================== */
+
+/* 1. Primary Button: Dark Charcoal Background, Crisp White Text (14.2:1 Contrast) */
+.btn-admin-primary,
+button.btn-admin-primary {
+  background-color: #1f231d !important;
+  color: #ffffff !important;
+  border: 1px solid #1f231d !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+.btn-admin-primary:hover:not(:disabled),
+button.btn-admin-primary:hover:not(:disabled) {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+}
+.btn-admin-primary svg {
+  color: #ffffff !important;
+}
+
+/* 2. Secondary Button: White/Ivory Background, Charcoal Text, Clear Border (14.2:1 Contrast) */
+.btn-admin-secondary,
+button.btn-admin-secondary {
+  background-color: #ffffff !important;
+  color: #1f231d !important;
+  border: 1.5px solid #dcd7cb !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+.btn-admin-secondary:hover:not(:disabled),
+button.btn-admin-secondary:hover:not(:disabled) {
+  background-color: #f7f5f0 !important;
+  border-color: #1f231d !important;
+  color: #000000 !important;
+}
+.btn-admin-secondary svg {
+  color: #1f231d !important;
+}
+
+/* 3. Success Button: Accessible Forest Green, White Text (4.8:1 Contrast) */
+.btn-admin-success,
+button.btn-admin-success {
+  background-color: #15803d !important;
+  color: #ffffff !important;
+  border: 1px solid #166534 !important;
+  font-weight: 700 !important;
+}
+.btn-admin-success:hover:not(:disabled),
+button.btn-admin-success:hover:not(:disabled) {
+  background-color: #166534 !important;
+  color: #ffffff !important;
+}
+.btn-admin-success svg {
+  color: #ffffff !important;
+}
+
+/* 4. Danger Button: Deep Crimson Red, White Text (5.8:1 Contrast) */
+.btn-admin-danger,
+button.btn-admin-danger {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+  border: 1px solid #991b1b !important;
+  font-weight: 700 !important;
+}
+.btn-admin-danger:hover:not(:disabled),
+button.btn-admin-danger:hover:not(:disabled) {
+  background-color: #991b1b !important;
+  color: #ffffff !important;
+}
+.btn-admin-danger svg {
+  color: #ffffff !important;
+}
+
+/* 5. Warning Button: High-Contrast Amber Background, Deep Brown-Amber Text (8.1:1 Contrast) */
+.btn-admin-warning,
+button.btn-admin-warning {
+  background-color: #fef3c7 !important;
+  color: #78350f !important;
+  border: 1.5px solid #d97706 !important;
+  font-weight: 700 !important;
+}
+.btn-admin-warning:hover:not(:disabled),
+button.btn-admin-warning:hover:not(:disabled) {
+  background-color: #fde68a !important;
+  color: #78350f !important;
+}
+.btn-admin-warning svg {
+  color: #78350f !important;
+}
+
+/* 6. Ghost Button: Transparent Background, High-Contrast Text */
+.btn-admin-ghost,
+button.btn-admin-ghost {
+  background-color: transparent !important;
+  color: #1f231d !important;
+  border: 1px solid transparent !important;
+  font-weight: 600 !important;
+}
+.btn-admin-ghost:hover:not(:disabled),
+button.btn-admin-ghost:hover:not(:disabled) {
+  background-color: #eeeae0 !important;
+  color: #000000 !important;
+}
+.btn-admin-ghost svg {
+  color: #1f231d !important;
+}
+
+/* 7. Disabled Button States */
+button:disabled,
+.btn-admin-primary:disabled,
+.btn-admin-secondary:disabled,
+.btn-admin-success:disabled,
+.btn-admin-danger:disabled,
+.btn-admin-warning:disabled,
+.btn-admin-ghost:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+/* 8. Accessible WhatsApp Button: Deep Forest Green #073516 on Official Green #25D366 (8.3:1 Contrast) */
+.btn-whatsapp-accessible {
+  background-color: #25D366 !important;
+  color: #073516 !important;
+  font-weight: 700 !important;
+}
+.btn-whatsapp-accessible:hover {
+  background-color: #20ba5a !important;
+  color: #03210d !important;
+}
+.btn-whatsapp-accessible svg {
+  color: #073516 !important;
+}
+
+/* ==========================================================
+   CUSTOMER ESTIMATOR SHELL & OPTION CARDS
+   ========================================================== */
+.estimator-shell { display: grid; grid-template-columns: minmax(380px, 46%) 1fr; min-height: 100svh; }
+.visual-panel { position: sticky; top: 0; height: 100svh; min-height: 650px; overflow: hidden; color: #fbfaf7; background: #242821; }
+.visual-image-frame { position: absolute; inset: 0; }
+.visual-image { object-fit: cover; object-position: 51% center; filter: saturate(.76); }
+.visual-wash { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(18 23 19 / 65%) 0%, rgb(20 23 19 / 20%) 34%, rgb(24 27 22 / 50%) 65%, rgb(24 27 22 / 85%) 100%); }
+.brand-lockup { position: absolute; z-index: 1; top: 46px; left: clamp(28px, 5vw, 76px); right: clamp(28px, 5vw, 76px); display: flex; justify-content: space-between; align-items: flex-start; }
+.brand-name { color: #ffffff; text-decoration: none; letter-spacing: .2em; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.brand-name span { display: block; margin-top: 5px; font-size: 10px; letter-spacing: .38em; font-weight: 500; color: #e9e4d7; }
+.brand-location { text-align: right; color: #ffffff; font-size: 11px; line-height: 1.6; letter-spacing: .08em; font-weight: 500; }
+.visual-copy { position: absolute; z-index: 1; left: clamp(28px, 5vw, 76px); right: clamp(28px, 5vw, 76px); bottom: 16%; max-width: 570px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #6e5c43; font-size: 11px; letter-spacing: .18em; line-height: 1.4; font-weight: 700; text-transform: uppercase; }
+.light-eyebrow { color: #f1ebd8; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+.visual-copy h1 { margin: 20px 0 16px; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(52px, 6vw, 82px); line-height: 1.0; font-weight: 400; letter-spacing: -.04em; color: #ffffff; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+.visual-copy h1 em { font-weight: 400; font-style: italic; }
+.visual-copy p { max-width: 360px; margin: 0; color: #ffffff; font-size: 14px; line-height: 1.8; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.visual-footer { position: absolute; z-index: 1; bottom: 35px; left: clamp(28px, 5vw, 76px); right: clamp(28px, 5vw, 76px); display: flex; justify-content: space-between; color: #fbfaf7; text-transform: uppercase; font-size: 10px; letter-spacing: .16em; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+
+/* Form Shell */
+.form-panel { min-width: 0; display: flex; flex-direction: column; padding: 0 clamp(28px, 6.5vw, 100px); background: #f7f5f0; }
+.panel-topline { height: 84px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dcd7cb; color: #42463b; font-size: 11px; letter-spacing: .16em; font-weight: 600; }
+.panel-topline a { display: inline-flex; gap: 8px; align-items: center; color: #1f231d; text-decoration: none; font-size: 11px; letter-spacing: .12em; font-weight: 600; }
+.panel-topline a:hover { color: #6e5c43; }
+.panel-topline svg { width: 14px; height: 14px; }
+
+/* Progress */
+.progress-wrap { padding-top: 32px; }
+.progress-caption { display: flex; justify-content: space-between; align-items: center; color: #3d4137; font-size: 11px; letter-spacing: .15em; font-weight: 600; }
+.progress-caption i { margin: 0 6px; color: #736046; font-style: normal; }
+.progress-track { height: 3px; margin-top: 12px; background: #dedad0; border-radius: 9999px; overflow: hidden; }
+.progress-fill { height: 100%; background: #6e5c43; transition: width 350ms ease; }
+.step-labels { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; }
+.step-label { color: #5a5e53; font-size: 11px; letter-spacing: .02em; font-weight: 500; transition: color 200ms ease; }
+.step-label.active { color: #1f231d; font-weight: 700; }
+
+/* Question Shell */
+.question-content { width: 100%; max-width: 600px; margin: auto; padding-top: 40px; padding-bottom: 46px; animation: appear 280ms ease both; }
+@keyframes appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.question-heading { margin-bottom: 28px; }
+.question-heading h2 { margin: 12px 0 8px; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(32px, 3.5vw, 44px); line-height: 1.15; font-weight: 400; letter-spacing: -.03em; color: #1f231d; }
+.question-heading p { margin: 0; color: #42463b; font-size: 13px; line-height: 1.7; }
+
+/* Option Cards (Accessible WCAG AA) */
+.option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.option-card { position: relative; width: 100%; border: 1.5px solid #dcd7cb; background: #ffffff; text-align: left; cursor: pointer; border-radius: 8px; transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+.option-card:hover { border-color: #736046; transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,0.04); }
+.option-card.selected { border: 2px solid #1f231d; background: #f2eee3; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.property-card { min-height: 152px; padding: 20px 18px; display: flex; flex-direction: column; align-items: flex-start; }
+.option-index { color: #5a5e53; font-size: 11px; letter-spacing: .1em; font-weight: 700; }
+.property-title { margin-top: 18px; font-family: Georgia, 'Times New Roman', serif; font-size: 28px; line-height: 1; letter-spacing: -.03em; color: #1f231d; font-weight: 500; }
+.property-note { max-width: 170px; margin-top: 8px; color: #42463b; font-size: 12px; line-height: 1.5; font-weight: 400; }
+.select-mark { position: absolute; top: 18px; right: 16px; color: #777b70; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; }
+.select-mark svg { width: 16px; height: 16px; stroke-width: 2; }
+.selected .select-mark { color: #ffffff; background: #1f231d; }
+
+.option-stack { display: flex; flex-direction: column; gap: 12px; }
+.project-card { display: flex; align-items: flex-start; gap: 18px; min-height: 98px; padding: 18px 52px 18px 18px; }
+.project-card .option-index { flex: 0 0 24px; padding-top: 2px; }
+.project-copy { display: flex; flex-direction: column; gap: 6px; }
+.project-copy strong { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: 500; color: #1f231d; }
+.project-copy > span { color: #42463b; font-size: 12px; line-height: 1.6; }
+.project-card .select-mark { top: 50%; transform: translateY(-50%); }
+
+.finish-stack { gap: 12px; }
+.finish-card { display: flex; align-items: center; min-height: 116px; padding: 18px 56px 18px 20px; }
+.finish-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.finish-eyebrow { color: #6e5c43; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+.finish-copy strong { font-family: Georgia, 'Times New Roman', serif; font-size: 21px; font-weight: 500; line-height: 1.2; color: #1f231d; }
+.finish-copy > span:last-child { color: #42463b; font-size: 12px; line-height: 1.55; }
+.popular-tag { position: absolute; top: 16px; right: 54px; color: #ffffff; background: #736046; font-size: 10px; letter-spacing: .12em; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+.finish-card .select-mark { top: 50%; transform: translateY(-50%); }
+
+/* High-Contrast Inputs (16px base font to prevent iOS Safari auto-zoom) */
+.details-form label { display: block; margin-bottom: 8px; color: #2e312a; font-size: 12px; letter-spacing: .12em; font-weight: 700; text-transform: uppercase; }
+.details-form input { width: 100%; height: 52px; padding: 0 16px; border: 1.5px solid #dcd7cb; border-radius: 6px; background: #ffffff; color: #1f231d; font-size: 16px; transition: border-color 180ms ease, box-shadow 180ms ease; }
+.details-form input::placeholder { color: #696c60; opacity: 1; }
+.details-form input:focus { border-color: #736046; box-shadow: 0 0 0 3px rgba(115, 96, 70, 0.15); outline: none; }
+.field-note { margin: 8px 0 0; color: #4a4e43; font-size: 12px; line-height: 1.6; }
+
+/* Customer Buttons & Navigation */
+.navigation-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 36px; }
+.primary-button { min-height: 50px; display: inline-flex; justify-content: center; align-items: center; gap: 12px; padding: 0 24px; border: 1px solid #1f231d; background: #1f231d; color: #ffffff; border-radius: 6px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: background-color 180ms ease, transform 180ms ease; touch-action: manipulation; }
+.primary-button:hover:not(:disabled) { transform: translateY(-1px); background: #000000; }
+.primary-button:disabled { opacity: .45; cursor: not-allowed; }
+.text-button { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 8px 12px; background: transparent; color: #3d4137; text-transform: uppercase; font-size: 12px; font-weight: 700; letter-spacing: .1em; cursor: pointer; min-height: 44px; touch-action: manipulation; }
+.text-button:hover { color: #000000; text-decoration: underline; }
+
+/* Sticky Mobile Bottom Navigation Area (Respects iOS Home Bar) */
+@media (max-width: 640px) {
+  .mobile-sticky-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid #dcd7cb;
+    padding: 10px 16px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.07);
+  }
+  .mobile-sticky-nav .navigation-row {
+    margin-top: 0;
+    gap: 10px;
+  }
+  .mobile-sticky-nav .primary-button {
+    flex: 1;
+    min-height: 48px;
+    font-size: 12px;
+  }
+  .question-content {
+    padding-bottom: 96px !important;
+  }
+  .step-labels {
+    display: none;
+  }
+}
+
+/* Result Card */
+.result-card { padding: 28px 26px 24px; border: 1.5px solid #dcd7cb; background: #ffffff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+.price-range { margin: 14px 0 16px; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(28px, 3.5vw, 42px); letter-spacing: -.03em; line-height: 1.15; color: #1f231d; }
+.price-range span { color: #575a4f; font-size: .7em; font-family: Arial, sans-serif; }
+.result-rule { height: 1px; background: #dedad0; }
+.result-disclaimer { max-width: 480px; margin: 0; color: #42463b; font-size: 12px; line-height: 1.7; }
+.panel-footer { display: flex; justify-content: space-between; gap: 15px; margin-top: auto; padding: 24px 0 28px; border-top: 1px solid #dcd7cb; color: #5a5e53; font-size: 11px; letter-spacing: .12em; font-weight: 600; }
+
+@media (max-width: 1050px) {
+  .estimator-shell { grid-template-columns: minmax(320px, 41%) 1fr; }
+  .form-panel { padding-inline: clamp(24px, 4vw, 55px); }
+  .visual-copy h1 { font-size: clamp(48px, 6vw, 68px); }
+  .question-content { padding-top: 36px; }
+}
+@media (max-width: 800px) {
+  .estimator-shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; max-width: 100vw; overflow-x: hidden; }
+  .visual-panel { display: none; }
+  .form-panel { min-height: 100vh; padding-inline: clamp(16px, 4vw, 24px); width: 100%; max-width: 100%; }
+  .panel-topline { height: 56px; font-size: 10px; }
+  .progress-wrap { padding-top: 18px; }
+  .question-content { max-width: 100%; padding-top: 24px; padding-bottom: 40px; }
+  .question-heading h2 { font-size: clamp(26px, 6.5vw, 36px); }
+  .panel-footer { padding-bottom: 20px; font-size: 10px; }
+}
+@media (max-width: 480px) {
+  .form-panel { padding-inline: 14px; }
+  .panel-topline { height: 50px; font-size: 9px; }
+  .question-content { padding-top: 20px; }
+  .question-heading { margin-bottom: 18px; }
+  .question-heading h2 { font-size: 26px; line-height: 1.2; }
+  .option-grid { grid-template-columns: 1fr; gap: 10px; }
+  .property-card { min-height: 98px; padding: 14px; }
+  .property-title { font-size: 22px; margin-top: 6px; }
+  .property-note { margin-top: 4px; max-width: 100%; font-size: 11px; }
+  .project-card { min-height: 88px; padding: 14px 40px 14px 14px; }
+  .project-copy strong { font-size: 18px; }
+  .result-card { padding: 18px 14px 16px; }
+  .price-range { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ==========================================================
+   SYLEN DESIGNS LUXURY MINIMAL TOAST NOTIFICATIONS (SONNER)
+   ========================================================== */
+
+.sylen-toast {
+  background-color: #ffffff !important;
+  color: #1f231d !important;
+  border: 1px solid #dcd7cb !important;
+  box-shadow: 0 10px 30px -5px rgba(31, 35, 29, 0.12), 0 4px 12px -2px rgba(31, 35, 29, 0.06) !important;
+  border-radius: 10px !important;
+  padding: 14px 18px !important;
+  font-family: inherit !important;
+}
+
+.sylen-toast-title {
+  color: #1f231d !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.3 !important;
+}
+
+.sylen-toast-description {
+  color: #575a4f !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  margin-top: 3px !important;
+}
+
+.sylen-toast-action {
+  background-color: #1f231d !important;
+  color: #ffffff !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 6px 12px !important;
+}
+
+.sylen-toast-cancel {
+  background-color: #ffffff !important;
+  color: #1f231d !important;
+  border: 1px solid #dcd7cb !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 6px 12px !important;
+}
+
+.sylen-toast-close {
+  color: #575a4f !important;
+  border-color: #dcd7cb !important;
+  background-color: #faf9f6 !important;
+  transition: all 0.2s ease !important;
+}
+
+.sylen-toast-close:hover {
+  color: #1f231d !important;
+  background-color: #ede9df !important;
+}
+
