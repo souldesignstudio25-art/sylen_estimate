@@ -358,49 +358,53 @@ export function EstimatorApp() {
     'We will share your ballpark estimate immediately.',
   ]
 
+  const isStep3 = step === 3 && !estimate
+
   return (
-    <main className="estimator-shell">
-      {/* Visual Side Panel */}
-      <aside className="visual-panel" aria-label="SYLEN DESIGNS Studio">
-        <div className="visual-image-frame">
-          <Image
-            src="/images/sylen-editorial-room.png"
-            alt="Warm architectural light falling across an understated contemporary interior"
-            fill
-            priority
-            sizes="(max-width: 800px) 100vw, 48vw"
-            className="visual-image"
-          />
-        </div>
-        <div className="visual-wash" />
-        <header className="brand-lockup">
-          <a href="https://sdesign.co.in" target="_blank" rel="noreferrer" className="brand-name">
-            SYLEN<span>DESIGNS</span>
-          </a>
-          <span className="brand-location">
-            Architecture &amp; Spatial Practice
-            <br />
-            Kerala · India
-          </span>
-        </header>
+    <main className={`estimator-shell ${isStep3 ? 'step-3-fullwidth' : ''}`}>
+      {/* Visual Side Panel (Hidden only on Step 3 Finish Level to enable full width) */}
+      {!isStep3 && (
+        <aside className="visual-panel" aria-label="SYLEN DESIGNS Studio">
+          <div className="visual-image-frame">
+            <Image
+              src="/images/sylen-editorial-room.png"
+              alt="Warm architectural light falling across an understated contemporary interior"
+              fill
+              priority
+              sizes="(max-width: 800px) 100vw, 48vw"
+              className="visual-image"
+            />
+          </div>
+          <div className="visual-wash" />
+          <header className="brand-lockup">
+            <a href="https://sdesign.co.in" target="_blank" rel="noreferrer" className="brand-name">
+              SYLEN<span>DESIGNS</span>
+            </a>
+            <span className="brand-location">
+              Architecture &amp; Spatial Practice
+              <br />
+              Kerala · India
+            </span>
+          </header>
 
-        <div className="visual-copy">
-          <span className="eyebrow light-eyebrow">A Considered Beginning</span>
-          <h1>
-            Spaces with
-            <br />
-            <em>quiet presence.</em>
-          </h1>
-          <p>
-            Every home begins with an intention. Explore an indicative architectural investment shaped around the way you live.
-          </p>
-        </div>
+          <div className="visual-copy">
+            <span className="eyebrow light-eyebrow">A Considered Beginning</span>
+            <h1>
+              Spaces with
+              <br />
+              <em>quiet presence.</em>
+            </h1>
+            <p>
+              Every home begins with an intention. Explore an indicative architectural investment shaped around the way you live.
+            </p>
+          </div>
 
-        <div className="visual-footer">
-          <span>Thoughtful by Design</span>
-          <span>SYLEN STUDIO ESTIMATOR</span>
-        </div>
-      </aside>
+          <div className="visual-footer">
+            <span>Thoughtful by Design</span>
+            <span>SYLEN STUDIO ESTIMATOR</span>
+          </div>
+        </aside>
+      )}
 
       {/* Main Questionnaire / Result Panel */}
       <section className="form-panel" aria-label="Interior Design Cost Estimator Form">
@@ -432,7 +436,7 @@ export function EstimatorApp() {
           </div>
         )}
 
-        <div className="question-content" key={estimate ? 'result' : step}>
+        <div className={`question-content ${isStep3 ? 'question-content-fullwidth' : ''}`} key={estimate ? 'result' : step}>
           {estimate ? (
             /* FINAL ESTIMATE RESULT SCREEN */
             <div className="space-y-6 animate-in fade-in-50">
@@ -534,7 +538,7 @@ export function EstimatorApp() {
           ) : (
             /* QUESTIONNAIRE STEPS 1-5 */
             <>
-              <div className="question-heading">
+              <div className={`question-heading ${isStep3 ? 'text-center max-w-2xl mx-auto' : ''}`}>
                 <span className="eyebrow">{STEP_TITLES[step - 1]?.toUpperCase()}</span>
                 <h2>{stepHeadings[step - 1]}</h2>
                 <p>{stepSubtitles[step - 1]}</p>
@@ -594,7 +598,7 @@ export function EstimatorApp() {
 
               {/* STEP 3: FINISH LEVEL WITH MULTI-IMAGE ARCHITECTURAL GALLERIES */}
               {step === 3 && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5" role="group" aria-label="Select finish level">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-7 pt-2" role="group" aria-label="Select finish level">
                   {(['essential', 'premium', 'luxury'] as FinishLevel[]).map((level) => {
                     const gallery = finishGalleries[level] || DEFAULT_FINISH_GALLERIES[level]
                     const isSelected = answers.finishLevel === level
@@ -705,7 +709,7 @@ export function EstimatorApp() {
               {/* Sticky Mobile / Natural Desktop Navigation Actions for Steps 1-4 */}
               {step < 5 && (
                 <div className="mobile-sticky-nav">
-                  <div className="navigation-row">
+                  <div className={`navigation-row ${isStep3 ? 'max-w-[1380px] mx-auto w-full pt-4' : ''}`}>
                     {step > 1 ? (
                       <button
                         type="button"
