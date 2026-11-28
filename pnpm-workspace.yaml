@@ -1,5 +1,8 @@
 pmOnFail: ignore
 
+overrides:
+  'jwks-rsa>jose': '4.15.9'
+
 minimumReleaseAgeExclude:
   - '@next/*'
   - next
