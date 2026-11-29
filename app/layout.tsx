@@ -4,9 +4,38 @@ import { Toaster } from '@/components/ui/toaster'
 import './globals.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://sylendesign.com'),
   title: 'SYLEN DESIGNS | Interior Design Cost Estimator',
-  description: 'Discover an indicative budget for your interior design project with SYLEN DESIGNS. Explore your options and take the first step towards a considered home.',
+  description:
+    'Discover an indicative architectural investment shaped around the way you live. Explore tailored cost estimates and curated finish levels with SYLEN DESIGNS.',
   generator: 'Next.js',
+  alternates: {
+    canonical: 'https://sylendesign.com',
+  },
+  openGraph: {
+    title: 'SYLEN DESIGNS | Interior Design Cost Estimator',
+    description:
+      'Discover an indicative architectural investment shaped around the way you live. Tailored ballpark estimates by SYLEN DESIGNS.',
+    url: 'https://sylendesign.com',
+    siteName: 'SYLEN DESIGNS',
+    locale: 'en_IN',
+    type: 'website',
+    images: [
+      {
+        url: '/images/sylen-editorial-room.png',
+        width: 1200,
+        height: 630,
+        alt: 'SYLEN DESIGNS Interior Cost Estimator',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SYLEN DESIGNS | Interior Design Cost Estimator',
+    description:
+      'Discover an indicative budget for your interior design project with SYLEN DESIGNS.',
+    images: ['/images/sylen-editorial-room.png'],
+  },
   icons: {
     icon: [
       {
@@ -31,6 +60,44 @@ export const viewport: Viewport = {
   themeColor: '#f7f5f0',
 }
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://sylendesign.com/#organization',
+      name: 'SYLEN DESIGNS',
+      url: 'https://sylendesign.com',
+      email: 'sylen@sdesign.co.in',
+      logo: 'https://sylendesign.com/icon.svg',
+      description: 'Architecture & Spatial Practice based in Kerala, India.',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://sylendesign.com/#website',
+      url: 'https://sylendesign.com',
+      name: 'SYLEN DESIGNS',
+      publisher: {
+        '@id': 'https://sylendesign.com/#organization',
+      },
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': 'https://sylendesign.com/#estimator',
+      url: 'https://sylendesign.com',
+      name: 'SYLEN DESIGNS Interior Cost Estimator',
+      applicationCategory: 'DesignApplication',
+      operatingSystem: 'All',
+      browserRequirements: 'Requires JavaScript',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'INR',
+      },
+    },
+  ],
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -38,6 +105,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </head>
       <body className="antialiased">
         {children}
         <Toaster />

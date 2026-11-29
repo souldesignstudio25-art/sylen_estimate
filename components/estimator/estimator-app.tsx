@@ -485,7 +485,7 @@ export function EstimatorApp() {
           </div>
           <div className="visual-wash" />
           <header className="brand-lockup">
-            <a href="https://sdesign.co.in" target="_blank" rel="noreferrer" className="brand-name">
+            <a href="https://sylendesign.com" target="_blank" rel="noreferrer" className="brand-name">
               SYLEN<span>DESIGNS</span>
             </a>
             <span className="brand-location">
@@ -518,7 +518,7 @@ export function EstimatorApp() {
       <section className="form-panel" aria-label="Interior Design Cost Estimator Form">
         <div className="panel-topline">
           <span>SYLEN DESIGNS — COST ESTIMATOR</span>
-          <a href="https://sdesign.co.in" target="_blank" rel="noreferrer">
+          <a href="https://sylendesign.com" target="_blank" rel="noreferrer">
             VISIT STUDIO <ArrowRight className="w-3 h-3" />
           </a>
         </div>
