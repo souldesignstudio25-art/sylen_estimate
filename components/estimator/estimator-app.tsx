@@ -10,12 +10,14 @@ import {
   LoaderCircle,
   MessageSquare,
   Mail,
+  Copy,
   Sparkles,
   RefreshCw,
   AlertCircle,
 } from 'lucide-react'
 import { CountrySelector } from './country-selector'
 import { FinishCard } from './finish-card'
+import { EmailContactModal } from './email-contact-modal'
 import { COUNTRIES, type CountryInfo, validatePhoneNumber } from '@/lib/utils/phone'
 import { DEFAULT_FINISH_GALLERIES } from '@/lib/finishes/defaults'
 import { toast } from '@/lib/notifications/toast'
@@ -141,6 +143,17 @@ export function EstimatorApp() {
   const [loading, setLoading] = useState<boolean>(false)
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null)
   const [finishGalleries, setFinishGalleries] = useState<Record<FinishLevel, FinishLevelGallery>>(DEFAULT_FINISH_GALLERIES)
+  const [emailModalOpen, setEmailModalOpen] = useState(false)
+  const [isMobileDevice, setIsMobileDevice] = useState(false)
+
+  // Detect mobile device for appropriate email action (mailto vs options modal)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const isTouch = window.matchMedia('(pointer: coarse)').matches
+      const isMobileUA = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '')
+      setIsMobileDevice(isTouch || isMobileUA)
+    }
+  }, [])
 
   // Fetch live studio settings & finish galleries
   useEffect(() => {
@@ -311,35 +324,105 @@ export function EstimatorApp() {
     return `https://wa.me/${studioPhone}?text=${encodeURIComponent(message)}`
   }
 
-  // Pre-filled Email Mailto Generator
-  function getEmailMailto(): string {
-    const studioEmail = appSettings?.officialEmail || 'sylen@sdesign.co.in'
-    if (!estimate) return `mailto:${studioEmail}`
+  // Pre-filled Email Details & Generator
+  function getEmailDetails() {
+    const recipient = appSettings?.officialEmail || 'sylen@sdesign.co.in'
+    const subject = 'Interior Design Estimate Enquiry — SYLEN DESIGNS'
 
-    const subject = `Interior Design Enquiry — ${estimate.customerName}`
-    const budgetText = estimate.pricingConfigured
-      ? `₹${formatPriceINR(estimate.minPrice)} to ${formatPriceINR(estimate.maxPrice)}`
-      : 'Estimate pending studio consultation'
+    if (!estimate) {
+      return {
+        recipient,
+        subject,
+        body: '',
+        mailtoUrl: `mailto:${recipient}?subject=${encodeURIComponent(subject)}`,
+        gmailUrl: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(subject)}`,
+      }
+    }
 
-    const body = [
+    const phoneText = estimate.countryCode && estimate.mobileNumber
+      ? `${estimate.countryCode} ${estimate.mobileNumber}`
+      : estimate.mobileNumber || ''
+
+    const projectScope = PROJECT_DISPLAY_NAMES[estimate.projectType] || estimate.projectType || ''
+    const finishTitle = FINISH_OPTIONS.find((f) => f.value === estimate.finishLevel)?.title || estimate.finishLevel || ''
+    const budgetRange = estimate.pricingConfigured && estimate.minPrice && estimate.maxPrice
+      ? `₹${formatPriceINR(estimate.minPrice)} to ₹${formatPriceINR(estimate.maxPrice)}`
+      : estimate.pricingConfigured === false
+      ? 'Pricing curation in progress (Consultation pending)'
+      : ''
+
+    const lines: string[] = [
       'Hello SYLEN DESIGNS,',
       '',
-      'I have completed the interior design cost estimator.',
+      'I have completed the interior design cost estimator on your website.',
       '',
-      'Customer Details:',
-      `- Name: ${estimate.customerName}`,
-      `- Mobile Number: ${estimate.country} (${estimate.countryCode}) ${estimate.mobileNumber}`,
-      `- Property Type: ${estimate.propertyType}`,
-      `- Project Requirements: ${PROJECT_DISPLAY_NAMES[estimate.projectType]}`,
-      `- Finish Level: ${FINISH_OPTIONS.find((f) => f.value === estimate.finishLevel)?.title || estimate.finishLevel}`,
-      `- Estimated Budget: ${budgetText}`,
-      '',
-      'I would like to discuss my project.',
-      '',
-      'Thank you.',
-    ].join('\n')
+      'Estimate Details:',
+    ]
 
-    return `mailto:${studioEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    if (estimate.customerName) {
+      lines.push(`- Customer Name: ${estimate.customerName}`)
+    }
+    if (phoneText) {
+      lines.push(`- Phone Number: ${phoneText}`)
+    }
+    if (estimate.propertyType) {
+      lines.push(`- Property Type: ${estimate.propertyType}`)
+    }
+    if (projectScope) {
+      lines.push(`- Project Scope: ${projectScope}`)
+    }
+    if (finishTitle) {
+      lines.push(`- Finish Level: ${finishTitle}`)
+    }
+    if (budgetRange) {
+      lines.push(`- Estimated Budget Range: ${budgetRange}`)
+    }
+
+    lines.push(
+      '',
+      'I would like to discuss my interior design requirements with your team.',
+      '',
+      'Thank you.'
+    )
+
+    const body = lines.join('\n')
+
+    const mailtoUrl = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+
+    return {
+      recipient,
+      subject,
+      body,
+      mailtoUrl,
+      gmailUrl,
+    }
+  }
+
+  async function copyStudioEmail(emailToCopy = 'sylen@sdesign.co.in') {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(emailToCopy)
+      } else {
+        const textArea = document.createElement('textarea')
+        textArea.value = emailToCopy
+        textArea.style.position = 'fixed'
+        textArea.style.left = '-999999px'
+        textArea.style.top = '-999999px'
+        document.body.appendChild(textArea)
+        textArea.focus()
+        textArea.select()
+        document.execCommand('copy')
+        textArea.remove()
+      }
+      toast.success('Email Address Copied', {
+        description: `${emailToCopy} copied to clipboard.`,
+      })
+    } catch {
+      toast.info('Studio Email Address', {
+        description: `Please email us at: ${emailToCopy}`,
+      })
+    }
   }
 
   const stepHeadings = [
@@ -357,6 +440,31 @@ export function EstimatorApp() {
     'Please enter the name we should use for your personal proposal.',
     'We will share your ballpark estimate immediately.',
   ]
+
+  const emailDetails = getEmailDetails()
+
+  function handleEmailClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (isMobileDevice) {
+      // On mobile devices (Android / iOS):
+      // The anchor will natively trigger the mailto: protocol handler to open the default email client.
+      // Display a supportive toast notification with a direct copy action in case the user has no configured mail client.
+      toast.info('Opening mail application...', {
+        description: 'If your mail app did not open, you can copy our studio email.',
+        duration: 5000,
+        action: {
+          label: 'Copy Email',
+          onClick: () => copyStudioEmail(emailDetails.recipient),
+        },
+      })
+      return
+    }
+
+    // On desktop devices:
+    // Prevent default mailto: click which is frequently swallowed silently when no OS client is installed.
+    // Instead, open the accessible Email Contact Modal with Gmail Web, Default Client, and Copy Address.
+    e.preventDefault()
+    setEmailModalOpen(true)
+  }
 
   const isStep3 = step === 3 && !estimate
 
@@ -510,18 +618,47 @@ export function EstimatorApp() {
                   <ArrowRight className="w-4 h-4" />
                 </a>
 
-                {/* Option B: Accessible Email Button */}
-                <a
-                  href={getEmailMailto()}
-                  className="w-full flex items-center justify-between px-5 py-3.5 bg-[#1f231d] text-white rounded-md text-sm font-semibold hover:bg-black transition shadow-sm"
-                  aria-label="Contact SYLEN DESIGNS studio through Email"
-                >
-                  <div className="flex items-center gap-3">
-                    <Mail className="w-4 h-4 text-white" />
-                    <span>Contact Through Email</span>
+                {/* Option B: Accessible Email Button with Desktop/Mobile Fallback */}
+                <div className="space-y-1.5">
+                  <a
+                    href={emailDetails.mailtoUrl}
+                    onClick={handleEmailClick}
+                    className="w-full flex items-center justify-between px-5 py-3.5 bg-[#1f231d] text-white rounded-md text-sm font-semibold hover:bg-black transition shadow-sm cursor-pointer"
+                    aria-label="Contact SYLEN DESIGNS studio through Email"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Mail className="w-4 h-4 text-white" />
+                      <span>Contact Through Email</span>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-white" />
+                  </a>
+
+                  {/* Accessible Studio Email & Fallback Copy Action */}
+                  <div className="flex items-center justify-between px-1 text-[11px] text-[#736046]">
+                    <span>
+                      Official email:{' '}
+                      <strong className="text-[#1f231d] font-semibold">{emailDetails.recipient}</strong>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEmailModalOpen(true)}
+                        className="underline hover:text-[#1f231d] font-semibold transition"
+                      >
+                        Email options
+                      </button>
+                      <span aria-hidden="true">•</span>
+                      <button
+                        type="button"
+                        onClick={() => copyStudioEmail(emailDetails.recipient)}
+                        className="underline hover:text-[#1f231d] font-semibold flex items-center gap-1 transition"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>Copy</span>
+                      </button>
+                    </div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-white" />
-                </a>
+                </div>
               </div>
 
               <div className="pt-2">
@@ -761,6 +898,18 @@ export function EstimatorApp() {
           <span>© SYLEN DESIGNS</span>
         </footer>
       </section>
+
+      {/* Email Contact Options Dialog (Desktop Gmail Web / Default App / Copy) */}
+      <EmailContactModal
+        isOpen={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        recipient={emailDetails.recipient}
+        subject={emailDetails.subject}
+        body={emailDetails.body}
+        mailtoUrl={emailDetails.mailtoUrl}
+        gmailUrl={emailDetails.gmailUrl}
+        onCopyEmail={() => copyStudioEmail(emailDetails.recipient)}
+      />
     </main>
   )
 }
