@@ -12,6 +12,7 @@ const defaultSettings: AppSettings = {
   defaultCountry: process.env.NEXT_PUBLIC_DEFAULT_COUNTRY || 'India',
   defaultCountryCode: process.env.NEXT_PUBLIC_DEFAULT_COUNTRY_CODE || '+91',
   estimatorEnabled: true,
+  fontFamily: 'Arial',
   updatedAt: new Date().toISOString(),
 }
 

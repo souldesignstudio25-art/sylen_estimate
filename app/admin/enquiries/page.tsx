@@ -499,13 +499,23 @@ export default function AdminEnquiriesPage() {
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-[#57594f]">{enquiry.propertyType}</td>
+                        <td className="py-3 px-4 text-[#57594f]">
+                          {enquiry.projectCategory === 'exterior'
+                            ? 'Exterior'
+                            : enquiry.spaceSelectionMode === 'custom' && enquiry.selectedSpaces
+                            ? `Custom (${enquiry.selectedSpaces.length})`
+                            : enquiry.propertyType || 'Standard'}
+                        </td>
                         <td className="py-3 px-4 text-[#57594f] truncate max-w-[120px]">
-                          {enquiry.projectType === 'new-space'
+                          {enquiry.projectCategory === 'exterior'
+                            ? enquiry.exteriorScope || enquiry.exteriorType || 'Exterior'
+                            : enquiry.projectType === 'new-space'
                             ? 'New Space'
                             : enquiry.projectType === 'whole-renovation'
                             ? 'Whole Renovation'
-                            : 'Partial Renovation'}
+                            : enquiry.projectType === 'partial-renovation'
+                            ? 'Partial Renovation'
+                            : 'Standard'}
                         </td>
                         <td className="py-3 px-4 capitalize text-[#57594f]">{enquiry.finishLevel}</td>
                         <td className="py-3 px-4 font-medium text-[#242821]">
@@ -823,13 +833,21 @@ export default function AdminEnquiriesPage() {
                       </h4>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#fbfaf7] border border-[#e5e2da] rounded-lg">
                         <div>
-                          <span className="text-[#88877d] block text-[10px]">Property</span>
-                          <span className="font-semibold text-[#242821] text-sm">{selectedEnquiry.propertyType}</span>
+                          <span className="text-[#88877d] block text-[10px]">Category & Space</span>
+                          <span className="font-semibold text-[#242821] text-sm">
+                            {selectedEnquiry.projectCategory === 'exterior'
+                              ? `Exterior (${selectedEnquiry.exteriorType || 'Villa'})`
+                              : selectedEnquiry.spaceSelectionMode === 'custom' && selectedEnquiry.selectedSpaces
+                              ? `Custom (${selectedEnquiry.selectedSpaces.length} Rooms)`
+                              : selectedEnquiry.propertyType || 'Standard'}
+                          </span>
                         </div>
                         <div>
                           <span className="text-[#88877d] block text-[10px]">Project Scope</span>
                           <span className="font-semibold text-[#242821] text-sm capitalize">
-                            {selectedEnquiry.projectType.replace('-', ' ')}
+                            {selectedEnquiry.projectCategory === 'exterior'
+                              ? (selectedEnquiry.exteriorScope || 'Exterior Scope').replace('-', ' ')
+                              : (selectedEnquiry.projectType || 'Standard').replace('-', ' ')}
                           </span>
                         </div>
                         <div>

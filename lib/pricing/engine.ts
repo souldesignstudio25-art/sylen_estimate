@@ -1,6 +1,21 @@
-import { getAdminDb } from '@/lib/firebase/admin'
-import type { FinishLevel, ProjectType, PropertyType, PricingConfiguration } from '@/types'
+import type {
+  CalculationBreakdown,
+  CustomSpaceId,
+  EstimatePricingSnapshot,
+  ExteriorPricingConfiguration,
+  ExteriorProjectType,
+  ExteriorScope,
+  FinishLevel,
+  PricingConfiguration,
+  ProjectCategory,
+  ProjectType,
+  PropertyType,
+  SpaceSelectionMode,
+} from '@/types'
 
+// ==========================================
+// INTERIOR CONSTANTS & LABELS
+// ==========================================
 export const PROPERTY_TYPES: PropertyType[] = ['1 BHK', '2 BHK', '3 BHK', '4 BHK+']
 export const PROJECT_TYPES: ProjectType[] = ['new-space', 'whole-renovation', 'partial-renovation']
 export const FINISH_LEVELS: FinishLevel[] = ['essential', 'premium', 'luxury']
@@ -17,6 +32,44 @@ export const FINISH_LEVEL_LABELS: Record<FinishLevel, string> = {
   luxury: 'Luxury — Full Customisation',
 }
 
+// ==========================================
+// EXTERIOR CONSTANTS & LABELS
+// ==========================================
+export const EXTERIOR_PROJECT_TYPES: ExteriorProjectType[] = [
+  'facade-elevation',
+  'villa-exterior',
+  'landscape-outdoor',
+  'structural-extension',
+]
+
+export const EXTERIOR_TYPE_LABELS: Record<ExteriorProjectType, string> = {
+  'facade-elevation': 'Facade & Front Elevation Redesign',
+  'villa-exterior': 'Complete Villa / House Exterior',
+  'landscape-outdoor': 'Landscape, Compound & Outdoor Spaces',
+  'structural-extension': 'Structural Extension & Addition',
+}
+
+export const EXTERIOR_SCOPES: ExteriorScope[] = [
+  'elevation-aesthetic',
+  'comprehensive-renovation',
+  'full-construction',
+]
+
+export const EXTERIOR_SCOPE_LABELS: Record<ExteriorScope, string> = {
+  'elevation-aesthetic': 'Elevation & Surface Aesthetics Only',
+  'comprehensive-renovation': 'Comprehensive Architectural Renovation',
+  'full-construction': 'Ground-up / Full Exterior Construction',
+}
+
+export const EXTERIOR_FINISH_LABELS: Record<FinishLevel, string> = {
+  essential: 'Essential — Durable All-Weather Quality',
+  premium: 'Premium — Architectural Cladding & Accents',
+  luxury: 'Luxury — Bespoke Stone & Louvered Architecture',
+}
+
+// ==========================================
+// INTERIOR 36 COMBINATIONS
+// ==========================================
 export interface PricingCombinationMeta {
   key: string
   propertyType: PropertyType
@@ -27,17 +80,14 @@ export interface PricingCombinationMeta {
 
 export interface PricingCompletenessStats {
   total: number // 36
-  configured: number // has document in firestore
-  active: number // isActive === true
-  inactive: number // isActive === false (drafts)
-  missing: number // total - configured
-  isComplete: boolean // active === 36
+  configured: number
+  active: number
+  inactive: number
+  missing: number
+  isComplete: boolean
   missingCombinations: PricingCombinationMeta[]
 }
 
-/**
- * Returns the exhaustive list of all 36 valid permutations
- */
 export function getAll36Combinations(): PricingCombinationMeta[] {
   const combinations: PricingCombinationMeta[] = []
   for (const propertyType of PROPERTY_TYPES) {
@@ -52,9 +102,6 @@ export function getAll36Combinations(): PricingCombinationMeta[] {
   return combinations
 }
 
-/**
- * Computes live completeness metrics comparing current Firestore documents against all 36 combinations
- */
 export function computePricingCompleteness(
   configs: PricingConfiguration[]
 ): PricingCompletenessStats {
@@ -63,7 +110,6 @@ export function computePricingCompleteness(
 
   for (const c of configs) {
     const key = `${c.propertyType}__${c.projectType}__${c.finishLevel}`
-    // If multiple documents exist, prioritize active one
     if (!existingMap.has(key) || (!existingMap.get(key)!.isActive && c.isActive)) {
       existingMap.set(key, c)
     }
@@ -98,100 +144,120 @@ export function computePricingCompleteness(
   }
 }
 
-export interface PricingResult {
+// ==========================================
+// EXTERIOR 36 COMBINATIONS
+// ==========================================
+export interface ExteriorCombinationMeta {
+  key: string
+  exteriorType: ExteriorProjectType
+  exteriorScope: ExteriorScope
+  finishLevel: FinishLevel
+  label: string
+}
+
+export interface ExteriorCompletenessStats {
+  total: number // 36
+  configured: number
+  active: number
+  inactive: number
+  missing: number
+  isComplete: boolean
+  missingCombinations: ExteriorCombinationMeta[]
+}
+
+export function getAll36ExteriorCombinations(): ExteriorCombinationMeta[] {
+  const combinations: ExteriorCombinationMeta[] = []
+  for (const exteriorType of EXTERIOR_PROJECT_TYPES) {
+    for (const exteriorScope of EXTERIOR_SCOPES) {
+      for (const finishLevel of FINISH_LEVELS) {
+        const key = `${exteriorType}__${exteriorScope}__${finishLevel}`
+        const label = `${EXTERIOR_TYPE_LABELS[exteriorType]} · ${EXTERIOR_SCOPE_LABELS[exteriorScope]} · ${EXTERIOR_FINISH_LABELS[finishLevel]}`
+        combinations.push({ key, exteriorType, exteriorScope, finishLevel, label })
+      }
+    }
+  }
+  return combinations
+}
+
+export function computeExteriorPricingCompleteness(
+  configs: ExteriorPricingConfiguration[]
+): ExteriorCompletenessStats {
+  const all36 = getAll36ExteriorCombinations()
+  const existingMap = new Map<string, ExteriorPricingConfiguration>()
+
+  for (const c of configs) {
+    const key = `${c.exteriorType}__${c.exteriorScope}__${c.finishLevel}`
+    if (!existingMap.has(key) || (!existingMap.get(key)!.isActive && c.isActive)) {
+      existingMap.set(key, c)
+    }
+  }
+
+  let activeCount = 0
+  let inactiveCount = 0
+  const missingCombinations: ExteriorCombinationMeta[] = []
+
+  for (const comb of all36) {
+    const found = existingMap.get(comb.key)
+    if (!found) {
+      missingCombinations.push(comb)
+    } else if (found.isActive) {
+      activeCount++
+    } else {
+      inactiveCount++
+    }
+  }
+
+  const configuredCount = existingMap.size
+  const missingCount = all36.length - configuredCount
+
+  return {
+    total: 36,
+    configured: configuredCount,
+    active: activeCount,
+    inactive: inactiveCount,
+    missing: missingCount,
+    isComplete: activeCount === 36,
+    missingCombinations,
+  }
+}
+
+// ==========================================
+// CALCULATION TYPES
+// ==========================================
+export interface PricingCalculationResult {
   pricingConfigured: boolean
   minPrice: number
   maxPrice: number
   currency: string
   message?: string
   configId?: string
+  snapshot?: EstimatePricingSnapshot
+  breakdown?: CalculationBreakdown
 }
 
-export function isValidPropertyType(val: unknown): val is PropertyType {
-  return typeof val === 'string' && PROPERTY_TYPES.includes(val as PropertyType)
-}
-
-export function isValidProjectType(val: unknown): val is ProjectType {
-  return typeof val === 'string' && PROJECT_TYPES.includes(val as ProjectType)
-}
-
-export function isValidFinishLevel(val: unknown): val is FinishLevel {
-  return typeof val === 'string' && FINISH_LEVELS.includes(val as FinishLevel)
-}
-
-/**
- * Server-side dynamic estimation calculation directly from Cloud Firestore.
- * Strictly queries for active configurations (isActive === true).
- * Inactive drafts or missing combinations return pricingConfigured = false.
- */
-export async function calculateEstimateServer(
-  propertyType: PropertyType,
-  projectType: ProjectType,
+export interface EstimationParameters {
+  projectCategory: ProjectCategory
+  spaceSelectionMode?: SpaceSelectionMode
+  propertyType?: PropertyType
+  selectedSpaces?: CustomSpaceId[]
+  projectType?: ProjectType
+  exteriorType?: ExteriorProjectType
+  exteriorScope?: ExteriorScope
   finishLevel: FinishLevel
-): Promise<PricingResult> {
-  const db = getAdminDb()
-
-  if (!db) {
-    return {
-      pricingConfigured: false,
-      minPrice: 0,
-      maxPrice: 0,
-      currency: 'INR',
-      message: 'Database connection is pending configuration. Please contact the administrator.',
-    }
-  }
-
-  try {
-    const snapshot = await db
-      .collection('pricingConfigurations')
-      .where('propertyType', '==', propertyType)
-      .where('projectType', '==', projectType)
-      .where('finishLevel', '==', finishLevel)
-      .where('isActive', '==', true)
-      .limit(1)
-      .get()
-
-    if (snapshot.empty) {
-      return {
-        pricingConfigured: false,
-        minPrice: 0,
-        maxPrice: 0,
-        currency: 'INR',
-        message: 'This specific space and finish combination has not yet been activated by SYLEN DESIGNS administrators.',
-      }
-    }
-
-    const doc = snapshot.docs[0]!
-    const data = doc.data() as PricingConfiguration
-
-    return {
-      pricingConfigured: true,
-      minPrice: data.minPrice,
-      maxPrice: data.maxPrice,
-      currency: data.currency || 'INR',
-      configId: doc.id,
-    }
-  } catch (error) {
-    console.error('Error fetching dynamic pricing configuration:', error)
-    return {
-      pricingConfigured: false,
-      minPrice: 0,
-      maxPrice: 0,
-      currency: 'INR',
-      message: 'Unable to retrieve pricing at this moment.',
-    }
-  }
 }
 
-/**
- * Generates all 36 baseline configurations.
- * ALWAYS creates configurations as INACTIVE DRAFTS (isActive: false) by default.
- * Administrators must review and explicitly activate them.
- */
-export function generateBaselinePricingMatrix(options?: { isActive?: boolean }): Omit<PricingConfiguration, 'id'>[] {
-  const isActive = options?.isActive !== undefined ? options.isActive : false
+// ==========================================
+// BASELINE MATRIX GENERATORS
+// ==========================================
 
-  const baseAnchor = { min: 1_000_000, max: 1_400_000 } // 2 BHK, whole renovation, premium anchor
+/**
+ * Baseline 36 Interior Configurations
+ */
+export function generateBaselinePricingMatrix(options?: {
+  isActive?: boolean
+}): Omit<PricingConfiguration, 'id'>[] {
+  const isActive = options?.isActive !== undefined ? options.isActive : false
+  const baseAnchor = { min: 1_000_000, max: 1_400_000 }
 
   const propertyMultipliers: Record<PropertyType, number> = {
     '1 BHK': 0.68,
@@ -233,7 +299,68 @@ export function generateBaselinePricingMatrix(options?: { isActive?: boolean }):
           minPrice,
           maxPrice,
           currency: 'INR',
-          isActive, // Inactive draft by default
+          isActive,
+          createdAt: now,
+          updatedAt: now,
+          updatedBy: 'System Seed Draft',
+        })
+      }
+    }
+  }
+
+  return matrix
+}
+
+/**
+ * Baseline 36 Exterior Configurations
+ */
+export function generateBaselineExteriorPricingMatrix(options?: {
+  isActive?: boolean
+}): Omit<ExteriorPricingConfiguration, 'id'>[] {
+  const isActive = options?.isActive !== undefined ? options.isActive : false
+  const baseAnchor = { min: 1_400_000, max: 2_200_000 }
+
+  const typeMultipliers: Record<ExteriorProjectType, number> = {
+    'facade-elevation': 0.7,
+    'villa-exterior': 1.0,
+    'landscape-outdoor': 0.55,
+    'structural-extension': 1.35,
+  }
+
+  const scopeMultipliers: Record<ExteriorScope, number> = {
+    'elevation-aesthetic': 0.6,
+    'comprehensive-renovation': 1.0,
+    'full-construction': 1.65,
+  }
+
+  const finishMultipliers: Record<FinishLevel, number> = {
+    essential: 0.75,
+    premium: 1.0,
+    luxury: 1.55,
+  }
+
+  const matrix: Omit<ExteriorPricingConfiguration, 'id'>[] = []
+  const now = new Date().toISOString()
+
+  for (const exteriorType of EXTERIOR_PROJECT_TYPES) {
+    for (const exteriorScope of EXTERIOR_SCOPES) {
+      for (const finishLevel of FINISH_LEVELS) {
+        const factor =
+          typeMultipliers[exteriorType] *
+          scopeMultipliers[exteriorScope] *
+          finishMultipliers[finishLevel]
+
+        const minPrice = Math.round((baseAnchor.min * factor) / 50_000) * 50_000
+        const maxPrice = Math.round((baseAnchor.max * factor) / 50_000) * 50_000
+
+        matrix.push({
+          exteriorType,
+          exteriorScope,
+          finishLevel,
+          minPrice,
+          maxPrice,
+          currency: 'INR',
+          isActive,
           createdAt: now,
           updatedAt: now,
           updatedBy: 'System Seed Draft',

@@ -8,6 +8,8 @@ import {
   Users,
   Tags,
   Sparkles,
+  LayoutGrid,
+  Type,
   ShieldCheck,
   Settings,
   History,
@@ -43,7 +45,9 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
     { label: 'Overview', href: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'All Enquiries', href: '/admin/enquiries', icon: Users },
     { label: 'Pricing Management', href: '/admin/pricing', icon: Tags },
+    { label: 'Space Options', href: '/admin/spaces', icon: LayoutGrid },
     { label: 'Finish Galleries', href: '/admin/finishes', icon: Sparkles },
+    { label: 'Appearance & Typography', href: '/admin/appearance', icon: Type },
     ...(adminProfile?.role === 'Super Admin'
       ? [
           { label: 'Admin Users', href: '/admin/users', icon: ShieldCheck },

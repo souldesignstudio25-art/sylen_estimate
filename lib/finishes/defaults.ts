@@ -111,3 +111,88 @@ export const DEFAULT_FINISH_GALLERIES: Record<FinishLevel, FinishLevelGallery> =
     updatedAt: new Date().toISOString(),
   },
 }
+
+export const DEFAULT_EXTERIOR_FINISH_GALLERIES: Record<FinishLevel, FinishLevelGallery> = {
+  essential: {
+    finishLevel: 'essential',
+    name: 'ESSENTIAL',
+    eyebrow: 'Everyday Weatherproof',
+    description: 'High-durability exterior mineral coatings, weather-resistant textured plaster, and clean architectural lines.',
+    images: [
+      {
+        id: 'ext-ess-1',
+        imageUrl: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80',
+        altText: 'Understated modern villa facade with neutral all-weather textured plaster',
+        sortOrder: 1,
+        isPrimary: true,
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+      {
+        id: 'ext-ess-2',
+        imageUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+        altText: 'Durable composite entry porch with clean geometric canopy lines',
+        sortOrder: 2,
+        isPrimary: false,
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    ],
+    updatedAt: new Date().toISOString(),
+  },
+  premium: {
+    finishLevel: 'premium',
+    name: 'PREMIUM',
+    eyebrow: 'Architectural Cladding',
+    description: 'Fiber-cement and timber-composite cladding, fluted accents, thermal window frames and integrated facade lighting.',
+    popular: true,
+    images: [
+      {
+        id: 'ext-prem-1',
+        imageUrl: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80',
+        altText: 'Contemporary residence featuring warm timber composite rainscreen cladding and soft ambient facade illumination',
+        sortOrder: 1,
+        isPrimary: true,
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+      {
+        id: 'ext-prem-2',
+        imageUrl: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80',
+        altText: 'Sculptural villa elevation with recessed linear balcony lighting and dark powder-coated frames',
+        sortOrder: 2,
+        isPrimary: false,
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    ],
+    updatedAt: new Date().toISOString(),
+  },
+  luxury: {
+    finishLevel: 'luxury',
+    name: 'LUXURY',
+    eyebrow: 'Bespoke Stone & Louvers',
+    description: 'Monolithic natural granite and travertine rainscreens, motorized bespoke metal louvers, and full landscape integration.',
+    images: [
+      {
+        id: 'ext-lux-1',
+        imageUrl: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80',
+        altText: 'Monumental architectural estate with honed travertine facade panels, expansive glass, and reflection pool',
+        sortOrder: 1,
+        isPrimary: true,
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+      {
+        id: 'ext-lux-2',
+        imageUrl: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1200&q=80',
+        altText: 'Luxury tropical villa exterior featuring natural stone monolithic walls and cantilevered terraces',
+        sortOrder: 2,
+        isPrimary: false,
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    ],
+    updatedAt: new Date().toISOString(),
+  },
+}

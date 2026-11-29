@@ -1,6 +1,52 @@
+export type ProjectCategory = 'interior' | 'exterior'
+export type SpaceSelectionMode = 'standard' | 'custom'
+
 export type PropertyType = '1 BHK' | '2 BHK' | '3 BHK' | '4 BHK+'
 export type ProjectType = 'new-space' | 'whole-renovation' | 'partial-renovation'
 export type FinishLevel = 'essential' | 'premium' | 'luxury'
+
+// Exactly 13 Custom Space Types in required order
+export type CustomSpaceId =
+  | 'living_room'
+  | 'bedroom'
+  | 'master_bedroom'
+  | 'bathroom'
+  | 'dressing_room'
+  | 'dining'
+  | 'open_kitchen'
+  | 'kitchen'
+  | 'utility'
+  | 'prayer_room'
+  | 'stair'
+  | 'courtyard'
+  | 'vanity'
+
+export interface CustomSpaceItem {
+  id: CustomSpaceId
+  name: string
+  subtitle: string
+  description: string
+  order: number
+  isActive: boolean
+  baseMinPrice?: number
+  baseMaxPrice?: number
+  iconName?: string
+  imageUrl?: string
+  updatedAt?: string
+  updatedBy?: string
+}
+
+// Exterior specific options
+export type ExteriorProjectType =
+  | 'facade-elevation'
+  | 'villa-exterior'
+  | 'landscape-outdoor'
+  | 'structural-extension'
+
+export type ExteriorScope =
+  | 'elevation-aesthetic'
+  | 'comprehensive-renovation'
+  | 'full-construction'
 
 export type LeadStatus =
   | 'New'
@@ -28,15 +74,74 @@ export interface PricingConfiguration {
   updatedBy?: string
 }
 
+export interface ExteriorPricingConfiguration {
+  id?: string
+  exteriorType: ExteriorProjectType
+  exteriorScope: ExteriorScope
+  finishLevel: FinishLevel
+  minPrice: number
+  maxPrice: number
+  currency: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  updatedBy?: string
+}
+
+export interface CustomSpaceRateConfiguration {
+  id?: string
+  spaceId: CustomSpaceId
+  projectType: ProjectType
+  finishLevel: FinishLevel
+  minPrice: number
+  maxPrice: number
+  currency: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  updatedBy?: string
+}
+
 export interface CustomerSubmission {
   fullName: string
   country: string
   countryCode: string
   mobileNumber: string
   e164PhoneNumber: string
-  propertyType: PropertyType
-  projectType: ProjectType
+  projectCategory: ProjectCategory
+  spaceSelectionMode?: SpaceSelectionMode
+  propertyType?: PropertyType
+  selectedSpaces?: CustomSpaceId[]
+  projectType?: ProjectType
+  exteriorType?: ExteriorProjectType
+  exteriorScope?: ExteriorScope
   finishLevel: FinishLevel
+}
+
+export interface EstimatePricingSnapshot {
+  minPrice: number
+  maxPrice: number
+  currency: string
+  calculatedAt: string
+  configId?: string
+  combinationKey?: string
+}
+
+export interface CalculationBreakdown {
+  category: ProjectCategory
+  mode?: SpaceSelectionMode
+  propertyType?: PropertyType
+  selectedSpaces?: Array<{
+    id: CustomSpaceId
+    name: string
+    minPrice: number
+    maxPrice: number
+  }>
+  spacesCount?: number
+  combinationDiscountPercent?: number
+  projectScope: string
+  finishLevel: FinishLevel
+  formulaDescription: string
 }
 
 export interface EstimateRecord {
@@ -46,8 +151,13 @@ export interface EstimateRecord {
   countryCode: string
   mobileNumber: string
   e164PhoneNumber: string
-  propertyType: PropertyType
-  projectType: ProjectType
+  projectCategory: ProjectCategory
+  spaceSelectionMode?: SpaceSelectionMode
+  propertyType?: PropertyType
+  selectedSpaces?: CustomSpaceId[]
+  projectType?: ProjectType
+  exteriorType?: ExteriorProjectType
+  exteriorScope?: ExteriorScope
   finishLevel: FinishLevel
   estimatedMinPrice: number
   estimatedMaxPrice: number
@@ -64,13 +174,20 @@ export interface EstimateRecord {
   assignedTo?: string
   isDeleted?: boolean
   deletedAt?: string
+  pricingSnapshot?: EstimatePricingSnapshot
+  calculationBreakdown?: CalculationBreakdown
   // Historical preservation
   originalSubmission?: {
     fullName: string
     mobileNumber: string
     e164PhoneNumber: string
-    propertyType: PropertyType
-    projectType: ProjectType
+    projectCategory: ProjectCategory
+    spaceSelectionMode?: SpaceSelectionMode
+    propertyType?: PropertyType
+    selectedSpaces?: CustomSpaceId[]
+    projectType?: ProjectType
+    exteriorType?: ExteriorProjectType
+    exteriorScope?: ExteriorScope
     finishLevel: FinishLevel
     estimatedMinPrice: number
     estimatedMaxPrice: number
@@ -95,6 +212,7 @@ export interface AppSettings {
   defaultCountry: string
   defaultCountryCode: string
   estimatorEnabled: boolean
+  fontFamily?: string
   updatedAt: string
   updatedBy?: string
 }

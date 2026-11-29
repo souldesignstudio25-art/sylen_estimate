@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server'
 import { authenticateAdminRequest, recordAuditLog } from '@/lib/auth/server'
 import { getAdminDb } from '@/lib/firebase/admin'
-import { calculateEstimateServer } from '@/lib/pricing/engine'
-import type { EstimateRecord, FinishLevel, ProjectType, PropertyType } from '@/types'
+import { calculateEstimateServer } from '@/lib/pricing/server'
+import type {
+  EstimateRecord,
+  ExteriorProjectType,
+  ExteriorScope,
+  FinishLevel,
+  ProjectType,
+  PropertyType,
+} from '@/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,14 +87,27 @@ export async function PATCH(
     const newProperty = (body.propertyType || previousData.propertyType) as PropertyType
     const newProject = (body.projectType || previousData.projectType) as ProjectType
     const newFinish = (body.finishLevel || previousData.finishLevel) as FinishLevel
+    const newExteriorType = (body.exteriorType !== undefined ? body.exteriorType : previousData.exteriorType) as ExteriorProjectType | undefined
+    const newExteriorScope = (body.exteriorScope !== undefined ? body.exteriorScope : previousData.exteriorScope) as ExteriorScope | undefined
 
     if (body.propertyType !== undefined) updates.propertyType = newProperty
     if (body.projectType !== undefined) updates.projectType = newProject
     if (body.finishLevel !== undefined) updates.finishLevel = newFinish
+    if (body.exteriorType !== undefined) updates.exteriorType = newExteriorType
+    if (body.exteriorScope !== undefined) updates.exteriorScope = newExteriorScope
 
     // If recalculateRequested is true or specifications changed
     if (body.recalculateEstimate) {
-      const recalculated = await calculateEstimateServer(newProperty, newProject, newFinish)
+      const recalculated = await calculateEstimateServer({
+        projectCategory: previousData.projectCategory || 'interior',
+        spaceSelectionMode: previousData.spaceSelectionMode || 'standard',
+        propertyType: newProperty,
+        selectedSpaces: previousData.selectedSpaces,
+        projectType: newProject,
+        exteriorType: newExteriorType,
+        exteriorScope: newExteriorScope,
+        finishLevel: newFinish,
+      })
       if (recalculated.pricingConfigured) {
         updates.estimatedMinPrice = recalculated.minPrice
         updates.estimatedMaxPrice = recalculated.maxPrice

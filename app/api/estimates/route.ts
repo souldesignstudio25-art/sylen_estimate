@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase/admin'
 import { estimateSubmissionSchema } from '@/lib/validations/estimate'
-import { calculateEstimateServer } from '@/lib/pricing/engine'
+import { calculateEstimateServer } from '@/lib/pricing/server'
 import { validatePhoneNumber } from '@/lib/utils/phone'
 import type { CountryCode } from 'libphonenumber-js'
-import type { EstimateRecord } from '@/types'
+import type { CustomSpaceId, EstimateRecord } from '@/types'
 
 export const runtime = 'nodejs'
 
@@ -32,11 +32,16 @@ export async function POST(request: Request) {
     const e164 = phoneVal.isValid ? phoneVal.e164 : input.mobileNumber
 
     // Dynamic pricing calculation from Firestore
-    const pricing = await calculateEstimateServer(
-      input.propertyType,
-      input.projectType,
-      input.finishLevel
-    )
+    const pricing = await calculateEstimateServer({
+      projectCategory: input.projectCategory,
+      spaceSelectionMode: input.spaceSelectionMode,
+      propertyType: input.propertyType,
+      selectedSpaces: input.selectedSpaces as CustomSpaceId[] | undefined,
+      projectType: input.projectType,
+      exteriorType: input.exteriorType,
+      exteriorScope: input.exteriorScope,
+      finishLevel: input.finishLevel,
+    })
 
     const estimateId = `est_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`
     const now = new Date().toISOString()
@@ -48,8 +53,13 @@ export async function POST(request: Request) {
       countryCode: input.countryCode,
       mobileNumber: input.mobileNumber,
       e164PhoneNumber: e164,
+      projectCategory: input.projectCategory,
+      spaceSelectionMode: input.spaceSelectionMode,
       propertyType: input.propertyType,
+      selectedSpaces: input.selectedSpaces as CustomSpaceId[] | undefined,
       projectType: input.projectType,
+      exteriorType: input.exteriorType,
+      exteriorScope: input.exteriorScope,
       finishLevel: input.finishLevel,
       estimatedMinPrice: pricing.minPrice,
       estimatedMaxPrice: pricing.maxPrice,
@@ -61,12 +71,19 @@ export async function POST(request: Request) {
       updatedAt: now,
       source: 'SYLEN DESIGNS Web Estimator',
       isDeleted: false,
+      pricingSnapshot: pricing.snapshot,
+      calculationBreakdown: pricing.breakdown,
       originalSubmission: {
         fullName: input.fullName,
         mobileNumber: input.mobileNumber,
         e164PhoneNumber: e164,
+        projectCategory: input.projectCategory,
+        spaceSelectionMode: input.spaceSelectionMode,
         propertyType: input.propertyType,
+        selectedSpaces: input.selectedSpaces as CustomSpaceId[] | undefined,
         projectType: input.projectType,
+        exteriorType: input.exteriorType,
+        exteriorScope: input.exteriorScope,
         finishLevel: input.finishLevel,
         estimatedMinPrice: pricing.minPrice,
         estimatedMaxPrice: pricing.maxPrice,
@@ -94,14 +111,20 @@ export async function POST(request: Request) {
         countryCode: input.countryCode,
         mobileNumber: input.mobileNumber,
         e164PhoneNumber: e164,
+        projectCategory: input.projectCategory,
+        spaceSelectionMode: input.spaceSelectionMode,
         propertyType: input.propertyType,
+        selectedSpaces: input.selectedSpaces,
         projectType: input.projectType,
+        exteriorType: input.exteriorType,
+        exteriorScope: input.exteriorScope,
         finishLevel: input.finishLevel,
         minPrice: pricing.minPrice,
         maxPrice: pricing.maxPrice,
         currency: pricing.currency,
         pricingConfigured: pricing.pricingConfigured,
         message: pricing.message,
+        breakdown: pricing.breakdown,
         savedToDatabase,
       },
     })

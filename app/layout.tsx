@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Toaster } from '@/components/ui/toaster'
+import { TypographyInjector } from '@/components/typography/typography-injector'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -106,12 +107,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body className="antialiased">
+        <TypographyInjector />
         {children}
         <Toaster />
         {process.env.NODE_ENV === 'production' && <Analytics />}

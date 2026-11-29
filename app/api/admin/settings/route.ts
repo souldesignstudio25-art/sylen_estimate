@@ -13,6 +13,7 @@ const defaultSettings: AppSettings = {
   defaultCountry: 'India',
   defaultCountryCode: '+91',
   estimatorEnabled: true,
+  fontFamily: 'Arial',
   updatedAt: new Date().toISOString(),
 }
 
@@ -65,6 +66,7 @@ export async function PUT(request: Request) {
       defaultCountry: body.defaultCountry || previous?.defaultCountry || 'India',
       defaultCountryCode: body.defaultCountryCode || previous?.defaultCountryCode || '+91',
       estimatorEnabled: body.estimatorEnabled !== undefined ? Boolean(body.estimatorEnabled) : true,
+      fontFamily: body.fontFamily || previous?.fontFamily || 'Arial',
       updatedAt: new Date().toISOString(),
       updatedBy: auth.admin!.email,
     }
