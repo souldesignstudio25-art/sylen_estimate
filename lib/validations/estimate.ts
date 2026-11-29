@@ -16,14 +16,10 @@ export const estimateSubmissionSchema = z
     projectCategory: z.enum(['interior', 'exterior']).default('interior'),
     spaceSelectionMode: z.enum(['standard', 'custom']).optional(),
     propertyType: z.enum(['1 BHK', '2 BHK', '3 BHK', '4 BHK+']).optional(),
-    selectedSpaces: z.array(z.enum(CUSTOM_SPACE_IDS as [string, ...string[]])).optional(),
+    selectedSpaces: z.array(z.string().min(1).max(64)).optional(),
     projectType: z.enum(['new-space', 'whole-renovation', 'partial-renovation']).optional(),
-    exteriorType: z
-      .enum(['facade-elevation', 'villa-exterior', 'landscape-outdoor', 'structural-extension'])
-      .optional(),
-    exteriorScope: z
-      .enum(['elevation-aesthetic', 'comprehensive-renovation', 'full-construction'])
-      .optional(),
+    exteriorType: z.string().min(1).max(64).optional(),
+    exteriorScope: z.string().min(1).max(64).optional(),
     finishLevel: z.enum(['essential', 'premium', 'luxury'], {
       message: 'Please choose a valid finish level.',
     }),

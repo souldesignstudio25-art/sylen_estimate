@@ -20,6 +20,7 @@ export type CustomSpaceId =
   | 'stair'
   | 'courtyard'
   | 'vanity'
+  | (string & {})
 
 export interface CustomSpaceItem {
   id: CustomSpaceId
@@ -36,17 +37,43 @@ export interface CustomSpaceItem {
   updatedBy?: string
 }
 
+// Unified Estimator Option Model (Interior & Exterior)
+export type OptionCategory = 'interior' | 'exterior'
+export type ExteriorOptionGroup = 'type' | 'scope'
+
+export interface EstimatorOptionItem {
+  id: string
+  slug: string
+  category: OptionCategory
+  group?: ExteriorOptionGroup
+  name: string
+  subtitle?: string
+  description: string
+  imageUrl?: string
+  displayOrder: number
+  baseMinPrice?: number
+  baseMaxPrice?: number
+  isActive: boolean
+  isArchived?: boolean
+  createdAt: string
+  updatedAt: string
+  createdBy?: string
+  updatedBy?: string
+}
+
 // Exterior specific options
 export type ExteriorProjectType =
   | 'facade-elevation'
   | 'villa-exterior'
   | 'landscape-outdoor'
   | 'structural-extension'
+  | (string & {})
 
 export type ExteriorScope =
   | 'elevation-aesthetic'
   | 'comprehensive-renovation'
   | 'full-construction'
+  | (string & {})
 
 export type LeadStatus =
   | 'New'

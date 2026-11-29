@@ -226,6 +226,8 @@ export function EstimatorApp() {
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null)
   const [finishGalleries, setFinishGalleries] = useState<Record<FinishLevel, FinishLevelGallery>>(DEFAULT_FINISH_GALLERIES)
   const [availableSpaces, setAvailableSpaces] = useState<CustomSpaceItem[]>(DEFAULT_CUSTOM_SPACES)
+  const [exteriorTypeOptions, setExteriorTypeOptions] = useState<{ value: ExteriorProjectType; title: string; note: string }[]>(EXTERIOR_TYPE_OPTIONS)
+  const [exteriorScopeOptions, setExteriorScopeOptions] = useState<{ value: ExteriorScope; title: string; note: string }[]>(EXTERIOR_SCOPE_OPTIONS)
   const [emailModalOpen, setEmailModalOpen] = useState(false)
   const [isMobileDevice, setIsMobileDevice] = useState(false)
 
@@ -238,7 +240,7 @@ export function EstimatorApp() {
     }
   }, [])
 
-  // Load settings, custom spaces & finish galleries
+  // Load settings, custom spaces, exterior options & finish galleries
   useEffect(() => {
     async function loadSettings() {
       try {
@@ -268,19 +270,37 @@ export function EstimatorApp() {
 
     async function loadSpaces() {
       try {
-        const res = await fetch('/api/spaces')
+        const res = await fetch('/api/spaces?category=interior')
         const data = await res.json()
         if (data.success && Array.isArray(data.data) && data.data.length > 0) {
-          setAvailableSpaces(data.data)
+          setAvailableSpaces(data.data as CustomSpaceItem[])
         }
       } catch (err) {
         console.warn('Could not load dynamic spaces, using standard defaults:', err)
       }
     }
 
+    async function loadExteriorOptions() {
+      try {
+        const res = await fetch('/api/spaces?category=exterior')
+        const data = await res.json()
+        if (data.success && data.data) {
+          if (Array.isArray(data.data.types) && data.data.types.length > 0) {
+            setExteriorTypeOptions(data.data.types as { value: ExteriorProjectType; title: string; note: string }[])
+          }
+          if (Array.isArray(data.data.scopes) && data.data.scopes.length > 0) {
+            setExteriorScopeOptions(data.data.scopes as { value: ExteriorScope; title: string; note: string }[])
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load dynamic exterior options, using standard defaults:', err)
+      }
+    }
+
     loadSettings()
     loadGalleries()
     loadSpaces()
+    loadExteriorOptions()
   }, [])
 
   // Step Titles and Progress calculation
@@ -356,7 +376,7 @@ export function EstimatorApp() {
   }
 
   function handleSelectAllSpaces() {
-    const allIds = availableSpaces.map((s) => s.id)
+    const allIds = availableSpaces.map((s) => s.id as CustomSpaceId)
     if (answers.selectedSpaces.length === allIds.length) {
       updateAnswer('selectedSpaces', [])
     } else {
@@ -548,10 +568,18 @@ export function EstimatorApp() {
       }
     } else {
       if (estimate.exteriorType) {
-        lines.push(`Exterior Type: ${EXTERIOR_TYPE_DISPLAY[estimate.exteriorType]}`)
+        const typeTitle =
+          exteriorTypeOptions.find((t) => t.value === estimate.exteriorType)?.title ||
+          EXTERIOR_TYPE_DISPLAY[estimate.exteriorType] ||
+          estimate.exteriorType
+        lines.push(`Exterior Type: ${typeTitle}`)
       }
       if (estimate.exteriorScope) {
-        lines.push(`Exterior Scope: ${EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope]}`)
+        const scopeTitle =
+          exteriorScopeOptions.find((s) => s.value === estimate.exteriorScope)?.title ||
+          EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope] ||
+          estimate.exteriorScope
+        lines.push(`Exterior Scope: ${scopeTitle}`)
       }
     }
 
@@ -620,10 +648,18 @@ export function EstimatorApp() {
       }
     } else {
       if (estimate.exteriorType) {
-        lines.push(`- Exterior Type: ${EXTERIOR_TYPE_DISPLAY[estimate.exteriorType]}`)
+        const typeTitle =
+          exteriorTypeOptions.find((t) => t.value === estimate.exteriorType)?.title ||
+          EXTERIOR_TYPE_DISPLAY[estimate.exteriorType] ||
+          estimate.exteriorType
+        lines.push(`- Exterior Type: ${typeTitle}`)
       }
       if (estimate.exteriorScope) {
-        lines.push(`- Exterior Scope: ${EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope]}`)
+        const scopeTitle =
+          exteriorScopeOptions.find((s) => s.value === estimate.exteriorScope)?.title ||
+          EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope] ||
+          estimate.exteriorScope
+        lines.push(`- Exterior Scope: ${scopeTitle}`)
       }
     }
 
@@ -834,12 +870,16 @@ export function EstimatorApp() {
                       <>
                         {estimate.exteriorType && (
                           <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-bold">
-                            {EXTERIOR_TYPE_DISPLAY[estimate.exteriorType]}
+                            {exteriorTypeOptions.find((t) => t.value === estimate.exteriorType)?.title ||
+                              EXTERIOR_TYPE_DISPLAY[estimate.exteriorType] ||
+                              estimate.exteriorType}
                           </span>
                         )}
                         {estimate.exteriorScope && (
                           <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-medium">
-                            {EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope]}
+                            {exteriorScopeOptions.find((s) => s.value === estimate.exteriorScope)?.title ||
+                              EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope] ||
+                              estimate.exteriorScope}
                           </span>
                         )}
                       </>
@@ -1161,11 +1201,11 @@ export function EstimatorApp() {
                       {/* 13 Custom Space Cards Grid */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                         {availableSpaces.map((space) => {
-                          const isSelected = answers.selectedSpaces.includes(space.id)
+                          const isSelected = answers.selectedSpaces.includes(space.id as CustomSpaceId)
                           return (
                             <div
                               key={space.id}
-                              onClick={() => toggleSpace(space.id)}
+                              onClick={() => toggleSpace(space.id as CustomSpaceId)}
                               className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
                                 isSelected
                                   ? 'border-[#1f231d] bg-white shadow-sm ring-1 ring-[#1f231d]'
@@ -1203,7 +1243,7 @@ export function EstimatorApp() {
               {/* STEP 2: EXTERIOR PROJECT TYPE */}
               {step === 2 && answers.projectCategory === 'exterior' && (
                 <div className="option-stack" role="group" aria-label="Select exterior project type">
-                  {EXTERIOR_TYPE_OPTIONS.map((opt, idx) => {
+                  {exteriorTypeOptions.map((opt, idx) => {
                     const isSelected = answers.exteriorType === opt.value
                     return (
                       <button
@@ -1258,7 +1298,7 @@ export function EstimatorApp() {
 
               {step === 3 && answers.projectCategory === 'exterior' && (
                 <div className="option-stack" role="group" aria-label="Select exterior architectural scope">
-                  {EXTERIOR_SCOPE_OPTIONS.map((opt, idx) => {
+                  {exteriorScopeOptions.map((opt, idx) => {
                     const isSelected = answers.exteriorScope === opt.value
                     return (
                       <button

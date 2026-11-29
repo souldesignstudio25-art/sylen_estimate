@@ -1,4 +1,4 @@
-import type { CustomSpaceId, CustomSpaceItem } from '@/types'
+import type { CustomSpaceId, CustomSpaceItem, EstimatorOptionItem } from '@/types'
 
 /**
  * Exactly 13 custom space types in required architectural order
@@ -149,7 +149,7 @@ export const DEFAULT_CUSTOM_SPACES: CustomSpaceItem[] = [
   },
 ]
 
-export const CUSTOM_SPACE_IDS: CustomSpaceId[] = DEFAULT_CUSTOM_SPACES.map((s) => s.id)
+export const CUSTOM_SPACE_IDS: CustomSpaceId[] = DEFAULT_CUSTOM_SPACES.map((s) => s.id as CustomSpaceId)
 
 export function isCustomSpaceId(val: unknown): val is CustomSpaceId {
   return typeof val === 'string' && CUSTOM_SPACE_IDS.includes(val as CustomSpaceId)
@@ -158,3 +158,131 @@ export function isCustomSpaceId(val: unknown): val is CustomSpaceId {
 export function getCustomSpaceById(id: CustomSpaceId): CustomSpaceItem | undefined {
   return DEFAULT_CUSTOM_SPACES.find((s) => s.id === id)
 }
+
+/**
+ * Baseline Exterior Options (Project Types and Architectural Scopes)
+ */
+export const DEFAULT_EXTERIOR_OPTIONS: EstimatorOptionItem[] = [
+  // Exterior Project Types
+  {
+    id: 'facade-elevation',
+    slug: 'facade-elevation',
+    category: 'exterior',
+    group: 'type',
+    name: 'Facade & Elevation Redesign',
+    subtitle: 'Elevation facelift & surface aesthetics',
+    description: 'Architectural facelift, front elevation, exterior cladding, louvers & lighting.',
+    displayOrder: 1,
+    isActive: true,
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    createdBy: 'SYLEN System',
+  },
+  {
+    id: 'villa-exterior',
+    slug: 'villa-exterior',
+    category: 'exterior',
+    group: 'type',
+    name: 'Complete Villa / House Exterior',
+    subtitle: 'Comprehensive exterior architecture',
+    description: 'Comprehensive exterior architecture, civil modifications, terraces & balconies.',
+    displayOrder: 2,
+    isActive: true,
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    createdBy: 'SYLEN System',
+  },
+  {
+    id: 'landscape-outdoor',
+    slug: 'landscape-outdoor',
+    category: 'exterior',
+    group: 'type',
+    name: 'Landscape, Compound & Outdoor Spaces',
+    subtitle: 'Curated gardens & entrance gates',
+    description: 'Curated gardens, entry gateways, boundary walls, walkways & outdoor seating.',
+    displayOrder: 3,
+    isActive: true,
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    createdBy: 'SYLEN System',
+  },
+  {
+    id: 'structural-extension',
+    slug: 'structural-extension',
+    category: 'exterior',
+    group: 'type',
+    name: 'Structural Extension & Addition',
+    subtitle: 'Floor additions & canopy enclosures',
+    description: 'Floor additions, cantilevered canopy architecture, porch & balcony enclosures.',
+    displayOrder: 4,
+    isActive: true,
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    createdBy: 'SYLEN System',
+  },
+
+  // Exterior Architectural Scopes
+  {
+    id: 'elevation-aesthetic',
+    slug: 'elevation-aesthetic',
+    category: 'exterior',
+    group: 'scope',
+    name: 'Elevation & Surface Aesthetics Only',
+    subtitle: 'Surface finishes & cladding',
+    description: 'Surface treatments, textured paint, cladding, architectural louvers & illumination.',
+    displayOrder: 1,
+    isActive: true,
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    createdBy: 'SYLEN System',
+  },
+  {
+    id: 'comprehensive-renovation',
+    slug: 'comprehensive-renovation',
+    category: 'exterior',
+    group: 'scope',
+    name: 'Comprehensive Architectural Renovation',
+    subtitle: 'Facade remodeling & civil rework',
+    description: 'Facade remodeling, civil modifications, waterproofing, window re-sizing & hardscaping.',
+    displayOrder: 2,
+    isActive: true,
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    createdBy: 'SYLEN System',
+  },
+  {
+    id: 'full-construction',
+    slug: 'full-construction',
+    category: 'exterior',
+    group: 'scope',
+    name: 'Ground-up / Full Exterior Construction',
+    subtitle: 'Complete ground-up execution',
+    description: 'Complete architectural execution from structural base to final handover.',
+    displayOrder: 3,
+    isActive: true,
+    createdAt: '2026-11-29T00:00:00.000Z',
+    updatedAt: '2026-11-29T00:00:00.000Z',
+    createdBy: 'SYLEN System',
+  },
+]
+
+/**
+ * Baseline Interior Options mapped from standard 13 custom spaces
+ */
+export const DEFAULT_INTERIOR_OPTIONS: EstimatorOptionItem[] = DEFAULT_CUSTOM_SPACES.map((s) => ({
+  id: s.id,
+  slug: s.id,
+  category: 'interior',
+  name: s.name,
+  subtitle: s.subtitle,
+  description: s.description,
+  imageUrl: s.imageUrl,
+  displayOrder: s.order,
+  baseMinPrice: s.baseMinPrice,
+  baseMaxPrice: s.baseMaxPrice,
+  isActive: s.isActive,
+  createdAt: '2026-11-29T00:00:00.000Z',
+  updatedAt: s.updatedAt || '2026-11-29T00:00:00.000Z',
+  createdBy: 'SYLEN System',
+  updatedBy: s.updatedBy,
+}))

@@ -5,7 +5,7 @@ import { AdminLayout } from '@/components/admin/admin-layout'
 import { SUPPORTED_FONTS, getFontByName, DEFAULT_FONT_NAME, type FontOption } from '@/lib/typography/fonts'
 import { toast } from '@/lib/notifications/toast'
 import { Check, Type, Sparkles, RefreshCw, Save, Eye } from 'lucide-react'
-import { auth } from '@/lib/firebase/client'
+import { getAdminIdToken } from '@/lib/auth/client'
 
 export default function TypographyAppearancePage() {
   const [selectedFont, setSelectedFont] = useState<string>(DEFAULT_FONT_NAME)
@@ -17,10 +17,10 @@ export default function TypographyAppearancePage() {
   useEffect(() => {
     async function loadCurrentSettings() {
       try {
-        const user = auth?.currentUser
-        const token = user ? await user.getIdToken() : ''
+        const token = await getAdminIdToken()
+        if (!token) return
         const res = await fetch('/api/admin/settings', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          headers: { Authorization: `Bearer ${token}` },
         })
         const data = await res.json()
         if (data.success && data.data) {
@@ -51,13 +51,15 @@ export default function TypographyAppearancePage() {
     const toastId = toast.loading('Applying studio typography globally...')
 
     try {
-      const user = auth?.currentUser
-      const token = user ? await user.getIdToken() : ''
+      const token = await getAdminIdToken()
+      if (!token) {
+        throw new Error('Authentication required. Please log in again.')
+      }
       const res = await fetch('/api/admin/settings', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ fontFamily: selectedFont }),
       })
