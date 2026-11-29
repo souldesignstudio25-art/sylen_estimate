@@ -109,7 +109,7 @@ export function FinishLightbox({
         {/* Scaled Responsive Image */}
         <div className="relative w-full max-w-4xl h-full max-h-[70vh] flex items-center justify-center">
           <Image
-            src={currentImage.imageUrl}
+            src={currentImage.secureUrl || currentImage.imageUrl}
             alt={currentImage.altText || `${finishTitle} reference`}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 85vw, 1000px"

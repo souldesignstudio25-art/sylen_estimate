@@ -114,12 +114,19 @@ export interface AuditLog {
 export interface FinishLevelImage {
   id: string
   imageUrl: string
+  publicId?: string
+  secureUrl?: string
+  format?: string
+  width?: number
+  height?: number
+  bytes?: number
   storagePath?: string
   altText: string
   sortOrder: number
   isPrimary: boolean
   isActive: boolean
   createdAt: string
+  updatedAt?: string
 }
 
 export interface FinishLevelGallery {

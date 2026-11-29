@@ -171,7 +171,13 @@ export function EstimatorApp() {
 
     async function loadGalleries() {
       try {
-        const res = await fetch('/api/finishes')
+        const res = await fetch(`/api/finishes?t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            Pragma: 'no-cache',
+          },
+        })
         const data = await res.json()
         if (data.success && data.data) {
           setFinishGalleries(data.data)

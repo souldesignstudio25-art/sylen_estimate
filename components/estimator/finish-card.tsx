@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import Image from 'next/image'
 import {
   Check,
@@ -29,6 +29,16 @@ export function FinishCard({ gallery, isSelected, onSelect }: FinishCardProps) {
 
   const activeImages = (gallery.images || []).filter((img) => img.isActive !== false)
   const hasImages = activeImages.length > 0
+
+  // Ensure index remains strictly within bounds whenever images change
+  useEffect(() => {
+    if (activeImages.length === 0) {
+      setActiveImageIndex(0)
+    } else if (activeImageIndex >= activeImages.length) {
+      setActiveImageIndex(Math.max(0, activeImages.length - 1))
+    }
+  }, [activeImages.length, activeImageIndex])
+
   const currentImage = hasImages ? activeImages[activeImageIndex] || activeImages[0]! : null
 
   function handleTouchStart(e: React.TouchEvent) {
@@ -112,7 +122,7 @@ export function FinishCard({ gallery, isSelected, onSelect }: FinishCardProps) {
             onTouchEnd={handleTouchEnd}
           >
             <Image
-              src={currentImage.imageUrl}
+              src={currentImage.secureUrl || currentImage.imageUrl}
               alt={currentImage.altText || `${gallery.name} reference`}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -186,6 +196,21 @@ export function FinishCard({ gallery, isSelected, onSelect }: FinishCardProps) {
                 <span>{activeImages.length} Photos</span>
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Empty gallery architectural fallback */}
+        {(!hasImages || !currentImage) && (
+          <div className="relative aspect-[16/10] bg-[#f5f2ea] border-b border-[#dedad0] flex flex-col items-center justify-center p-6 text-center select-none">
+            <div className="w-10 h-10 rounded-full bg-[#eae5d8] flex items-center justify-center mb-2">
+              <Layers className="w-5 h-5 text-[#736046]" />
+            </div>
+            <span className="text-xs font-bold text-[#1f231d]">
+              Curated Architectural Palette
+            </span>
+            <span className="text-[11px] text-[#5a5e52] mt-0.5 max-w-[220px]">
+              Bespoke finish references tailored during studio consultation.
+            </span>
           </div>
         )}
 
