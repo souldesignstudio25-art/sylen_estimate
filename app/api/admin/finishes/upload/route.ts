@@ -8,7 +8,6 @@ import {
 } from '@/lib/cloudinary'
 import { DEFAULT_FINISH_GALLERIES } from '@/lib/finishes/defaults'
 import type { FinishLevel, FinishLevelGallery, FinishLevelImage } from '@/types'
-import sharp from 'sharp'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,32 +91,14 @@ export async function POST(request: Request) {
 
     const rawBuffer = Buffer.from(await file.arrayBuffer())
 
-    // 5. Pre-process & optimize image where appropriate using sharp:
-    // Auto-orient based on EXIF, constrain extreme dimensions (max 2400x1800), preserve quality
-    let bufferToUpload: Buffer = rawBuffer
-    try {
-      bufferToUpload = await sharp(rawBuffer)
-        .rotate()
-        .resize({
-          width: 2400,
-          height: 1800,
-          fit: 'inside',
-          withoutEnlargement: true,
-        })
-        .toBuffer()
-    } catch (sharpError) {
-      console.warn('Sharp pre-processing non-fatal warning, uploading raw buffer:', sharpError)
-      bufferToUpload = rawBuffer
-    }
-
-    // 6. Upload to Cloudinary under folder: sylen-designs/finishes/{finishLevel}
+    // 5. Upload to Cloudinary under folder: sylen-designs/finishes/{finishLevel}
     const cleanBasename = file.name
       .replace(/[^a-zA-Z0-9_-]/g, '_')
       .replace(/\.[^/.]+$/, '')
       .slice(0, 40)
     const uniquePublicId = `${Date.now()}-${cleanBasename}`
 
-    const uploadResult = await uploadBufferToCloudinary(bufferToUpload, finishLevel, {
+    const uploadResult = await uploadBufferToCloudinary(rawBuffer, finishLevel, {
       publicId: uniquePublicId,
       tags: ['upload-api', auth.admin.email],
     })

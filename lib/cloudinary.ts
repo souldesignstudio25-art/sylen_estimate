@@ -72,8 +72,7 @@ export async function uploadBufferToCloudinary(
         resource_type: 'image',
         allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'avif'],
         transformation: [
-          { quality: 'auto:good' },
-          { fetch_format: 'auto' },
+          { width: 2400, height: 1800, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' },
         ],
         tags: ['sylen-designs', 'finish-level', finishLevel, ...(options.tags || [])],
         overwrite: options.overwrite ?? true,
