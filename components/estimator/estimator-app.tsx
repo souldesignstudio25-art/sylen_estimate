@@ -1343,7 +1343,16 @@ export function EstimatorApp() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2" role="group" aria-label="Select project category">
                   {/* Option 1: Interior */}
                   <div
+                    data-category="interior"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => updateAnswer('projectCategory', 'interior')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        updateAnswer('projectCategory', 'interior')
+                      }
+                    }}
                     className={`relative rounded-xl border-2 overflow-hidden cursor-pointer transition-all duration-300 group ${
                       answers.projectCategory === 'interior'
                         ? 'border-[#1f231d] bg-white shadow-lg ring-1 ring-[#1f231d]'
@@ -1391,7 +1400,16 @@ export function EstimatorApp() {
 
                   {/* Option 2: Exterior */}
                   <div
+                    data-category="exterior"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => updateAnswer('projectCategory', 'exterior')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        updateAnswer('projectCategory', 'exterior')
+                      }
+                    }}
                     className={`relative rounded-xl border-2 overflow-hidden cursor-pointer transition-all duration-300 group ${
                       answers.projectCategory === 'exterior'
                         ? 'border-[#1f231d] bg-white shadow-lg ring-1 ring-[#1f231d]'

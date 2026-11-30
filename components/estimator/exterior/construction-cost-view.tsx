@@ -172,14 +172,6 @@ export function ConstructionCostView({
                     </span>
                   </div>
 
-                  <div className="mt-3 py-2 px-3 rounded-lg bg-stone-950/80 border border-stone-800/80">
-                    <span className="text-xs text-stone-400 block">Quotation Rate Range</span>
-                    <span className="text-base font-semibold text-amber-400 block mt-0.5">
-                      ₹{min.toLocaleString('en-IN')} – ₹{max.toLocaleString('en-IN')}
-                      <span className="text-xs text-stone-400 font-normal"> / sq.ft</span>
-                    </span>
-                  </div>
-
                   <p className="text-xs text-stone-400 leading-relaxed mt-3">
                     {pkg.description}
                   </p>
@@ -194,29 +186,6 @@ export function ConstructionCostView({
           })}
         </div>
       </div>
-
-      {/* Live Estimated Quotation Preview */}
-      {validArea > 0 && (
-        <div className="bg-gradient-to-r from-stone-900 via-stone-900/95 to-stone-950 border border-amber-500/30 rounded-2xl p-6 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span className="text-xs uppercase tracking-wider font-semibold text-amber-400">
-                Indicative Quotation Preview ({packageTier.toUpperCase()})
-              </span>
-              <div className="text-2xl sm:text-3xl font-light text-stone-100 mt-1">
-                {formatPriceINR(minQuotation)} – {formatPriceINR(maxQuotation)}
-              </div>
-              <p className="text-xs text-stone-400 mt-1">
-                Based on {validArea.toLocaleString('en-IN')} sq.ft at ₹{currentRate.minRate.toLocaleString('en-IN')}–₹{currentRate.maxRate.toLocaleString('en-IN')}/sq.ft.
-              </p>
-            </div>
-
-            <div className="px-4 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/20 text-xs text-amber-300 self-start sm:self-auto">
-              ✓ Turnkey Construction & Design
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

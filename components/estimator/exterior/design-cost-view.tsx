@@ -89,21 +89,12 @@ export function DesignCostView({
                   {pkg.packageName}
                 </h4>
 
-                {/* Assigned Area & Rate badge */}
+                {/* Assigned Area badge */}
                 <div className="mt-3 p-3 bg-stone-950/80 rounded-xl border border-stone-800 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-stone-400">Assigned Area:</span>
                     <span className="font-semibold text-stone-200">
                       {hasArea ? `${pkg.assignedArea} sq.ft` : 'Admin Setting Pending'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-stone-400">Design Rate:</span>
-                    <span className="font-semibold text-amber-400">
-                      {pkg.minRate === pkg.maxRate
-                        ? `₹${pkg.minRate}/sq.ft`
-                        : `₹${pkg.minRate}–₹${pkg.maxRate}/sq.ft`}
                     </span>
                   </div>
                 </div>
@@ -133,43 +124,6 @@ export function DesignCostView({
           )
         })}
       </div>
-
-      {/* Live Fee Preview or Config Warning */}
-      {hasAssignedArea ? (
-        <div className="bg-gradient-to-r from-stone-900 via-stone-900/95 to-stone-950 border border-amber-500/30 rounded-2xl p-6 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span className="text-xs uppercase tracking-wider font-semibold text-amber-400">
-                Design Fee Quotation ({currentPkg.packageName})
-              </span>
-              <div className="text-2xl sm:text-3xl font-light text-stone-100 mt-1">
-                {minFee === maxFee
-                  ? formatPriceINR(minFee)
-                  : `${formatPriceINR(minFee)} – ${formatPriceINR(maxFee)}`}
-              </div>
-              <p className="text-xs text-stone-400 mt-1">
-                Calculated for assigned {assignedArea} sq.ft at{' '}
-                {currentPkg.minRate === currentPkg.maxRate
-                  ? `₹${currentPkg.minRate}/sq.ft`
-                  : `₹${currentPkg.minRate}–₹${currentPkg.maxRate}/sq.ft`}
-                .
-              </p>
-            </div>
-
-            <div className="px-4 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/20 text-xs text-amber-300 self-start sm:self-auto">
-              ✓ Full Architectural Blueprint Package
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-200">
-            <strong className="block font-medium mb-0.5">Assigned Square Footage Pending Configuration</strong>
-            The administrator has not yet assigned a square footage benchmark for the {currentPkg.packageName} package. You can configure this in the Admin Panel under Exterior Pricing.
-          </div>
-        </div>
-      )}
     </div>
   )
 }

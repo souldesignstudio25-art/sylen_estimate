@@ -176,6 +176,7 @@ export function ExteriorPackageSelector({
           return (
             <div
               key={tier}
+              data-package={tier}
               role="button"
               tabIndex={0}
               aria-pressed={isSelected}
@@ -208,7 +209,9 @@ export function ExteriorPackageSelector({
                 </div>
 
                 <h3 className="font-serif text-2xl font-bold text-[#1f231d] tracking-tight mt-1">
-                  {meta.name}
+                  {serviceType === 'design-cost' && designPkg?.packageName
+                    ? designPkg.packageName
+                    : meta.name}
                 </h3>
 
                 <p className="text-xs text-[#42463b] leading-relaxed mt-2.5">
@@ -233,75 +236,116 @@ export function ExteriorPackageSelector({
                     </div>
                   )}
 
-                  {/* Case B: Construction Cost */}
+                  {/* Case B: Construction Cost (No pricing rates shown; features & inclusions only) */}
                   {serviceType === 'construction-cost' && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-[#736046] font-bold uppercase tracking-wider text-[11px]">
-                          Quotation Rate:
-                        </span>
-                        <span className="font-bold text-[#1f231d] font-mono">
-                          ₹{minRate.toLocaleString('en-IN')} – ₹{maxRate.toLocaleString('en-IN')} / sq.ft
-                        </span>
+                    <div className="space-y-3">
+                      <div className="p-3 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#736046]">
+                            Planned Construction Area:
+                          </span>
+                          <span className="font-bold text-[#1f231d]">
+                            {totalSquareFootage.toLocaleString('en-IN')} sq.ft
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-[#1f231d] font-semibold pt-1 border-t border-[#ebe8df]">
+                          <ShieldCheck className="w-4 h-4 text-[#736046] shrink-0" />
+                          <span>Full Architectural Design Included</span>
+                        </div>
                       </div>
 
-                      <div className="p-3 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#736046] block mb-0.5">
-                          Turnkey Quotation Range ({totalSquareFootage.toLocaleString('en-IN')} sq.ft):
+                      {/* Package Deliverables / Features */}
+                      <div className="space-y-1.5 pt-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#42463b] block">
+                          Package Scope & Features:
                         </span>
-                        <span className="font-serif text-lg font-bold text-[#1f231d] block">
-                          ₹{formatPriceINR(minQuotation)} to ₹{formatPriceINR(maxQuotation)}
-                        </span>
-                        <span className="text-[10px] text-[#42463b] block mt-0.5 font-medium">
-                          Includes full architectural design
-                        </span>
+                        <ul className="space-y-1.5 text-[11px] text-[#42463b]">
+                          {tier === 'basic' && (
+                            <>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Complete structural planning & blueprint documentation</span>
+                              </li>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Durable RCC framing, brickwork & all-weather masonry</span>
+                              </li>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Turnkey project execution with quality supervision</span>
+                              </li>
+                            </>
+                          )}
+                          {tier === 'standard' && (
+                            <>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Comprehensive architectural blueprints & 3D exterior elevation</span>
+                              </li>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Upgraded civil specifications & weather-resistant exterior cladding</span>
+                              </li>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Dedicated on-site supervision & structural inspection</span>
+                              </li>
+                            </>
+                          )}
+                          {tier === 'premium' && (
+                            <>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Cinematic 3D CGI visualisations & bespoke architectural detailing</span>
+                              </li>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Bespoke stone louvers, luxury exterior finishes & smart automation conduits</span>
+                              </li>
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>Turnkey luxury concierge execution & end-to-end site management</span>
+                              </li>
+                            </>
+                          )}
+                        </ul>
                       </div>
                     </div>
                   )}
 
-                  {/* Case C: Design Cost */}
+                  {/* Case C: Design Cost (No pricing rates shown; assigned area benchmark & deliverables only) */}
                   {serviceType === 'design-cost' && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-[#736046] font-bold uppercase tracking-wider text-[11px]">
-                          Design Rate:
-                        </span>
-                        <span className="font-bold text-[#1f231d] font-mono">
-                          {designPkg?.minRate === designPkg?.maxRate
-                            ? `₹${designPkg?.minRate} / sq.ft`
-                            : `₹${designPkg?.minRate} – ₹${designPkg?.maxRate} / sq.ft`}
-                        </span>
-                      </div>
-
+                    <div className="space-y-3">
                       {isDesignConfigured ? (
                         <div className="p-3 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-[#736046] block mb-0.5">
-                            Assigned Area: {assignedArea} sq.ft
+                            Assigned Planning Benchmark:
                           </span>
                           <span className="font-serif text-lg font-bold text-[#1f231d] block">
-                            {designMinFee === designMaxFee
-                              ? `₹${designMinFee.toLocaleString('en-IN')}`
-                              : `₹${designMinFee.toLocaleString('en-IN')} – ₹${designMaxFee.toLocaleString('en-IN')}`}
+                            {assignedArea} sq.ft
+                          </span>
+                          <span className="text-[10px] text-[#42463b] block mt-0.5 font-medium">
+                            Pure Architectural Design Consultancy
                           </span>
                         </div>
                       ) : (
                         <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-900 flex items-start gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
-                          <span>Assigned area pending studio setup. Consult directly with our architects.</span>
+                          <span>Assigned area benchmark configured by SYLEN DESIGNS studio.</span>
                         </div>
                       )}
 
                       {/* Deliverables list */}
                       {designPkg?.deliverables && designPkg.deliverables.length > 0 && (
-                        <div className="space-y-1 pt-1">
+                        <div className="space-y-1.5 pt-1">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-[#42463b] block">
                             Included Deliverables:
                           </span>
-                          <ul className="space-y-1 text-[11px] text-[#42463b]">
-                            {designPkg.deliverables.slice(0, 3).map((d, i) => (
+                          <ul className="space-y-1.5 text-[11px] text-[#42463b]">
+                            {designPkg.deliverables.map((d, i) => (
                               <li key={i} className="flex items-start gap-1.5">
-                                <Check className="w-3 h-3 text-[#736046] shrink-0 mt-0.5" />
-                                <span className="line-clamp-1">{d}</span>
+                                <Check className="w-3.5 h-3.5 text-[#736046] shrink-0 mt-0.5" />
+                                <span>{d}</span>
                               </li>
                             ))}
                           </ul>

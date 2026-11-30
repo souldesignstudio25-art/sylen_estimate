@@ -198,8 +198,14 @@ export function ExteriorResultsView({
           {isDesign && designCalc && (
             <div>
               <p className="price-range">
-                ₹{formatPriceINR(designCalc.minDesignFee)} <span>to</span>{' '}
-                {formatPriceINR(designCalc.maxDesignFee)}
+                {designCalc.minDesignFee === designCalc.maxDesignFee ? (
+                  `₹${formatPriceINR(designCalc.minDesignFee)}`
+                ) : (
+                  <>
+                    ₹{formatPriceINR(designCalc.minDesignFee)} <span>to</span>{' '}
+                    {formatPriceINR(designCalc.maxDesignFee)}
+                  </>
+                )}
               </p>
               <p className="text-xs text-[#736046] font-bold uppercase tracking-wider -mt-2 mb-2">
                 Pure Architectural Design Consultancy Fee
@@ -259,7 +265,9 @@ export function ExteriorResultsView({
                   Assigned Area: {designCalc.assignedArea} sq.ft
                 </span>
                 <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-medium">
-                  Rate: ₹{designCalc.minRate} – ₹{designCalc.maxRate} / sq.ft
+                  Rate: {designCalc.minRate === designCalc.maxRate
+                    ? `₹${designCalc.minRate} / sq.ft`
+                    : `₹${designCalc.minRate} – ₹${designCalc.maxRate} / sq.ft`}
                 </span>
                 <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-semibold text-[#736046]">
                   Design Consultancy Only

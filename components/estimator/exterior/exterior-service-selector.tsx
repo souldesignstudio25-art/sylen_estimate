@@ -125,6 +125,7 @@ export function ExteriorServiceSelector({
         return (
           <div
             key={s.id}
+            data-service={s.id}
             role="button"
             tabIndex={0}
             aria-pressed={isSelected}
