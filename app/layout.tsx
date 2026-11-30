@@ -6,19 +6,19 @@ import './globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://sylendesign.com'),
-  title: 'SYLEN DESIGNS | Interior Design Cost Estimator',
+  title: 'SYLEN ENQUIRIES | Architecture & Interior Cost Estimator',
   description:
-    'Discover an indicative architectural investment shaped around the way you live. Explore tailored cost estimates and curated finish levels with SYLEN DESIGNS.',
+    'Discover an indicative architectural investment shaped around the way you live. Explore tailored cost estimates and curated finish levels on SYLEN ENQUIRIES by SYLEN DESIGNS.',
   generator: 'Next.js',
   alternates: {
     canonical: 'https://sylendesign.com',
   },
   openGraph: {
-    title: 'SYLEN DESIGNS | Interior Design Cost Estimator',
+    title: 'SYLEN ENQUIRIES | Architecture & Interior Cost Estimator',
     description:
-      'Discover an indicative architectural investment shaped around the way you live. Tailored ballpark estimates by SYLEN DESIGNS.',
+      'Discover an indicative architectural investment shaped around the way you live. Tailored ballpark estimates on SYLEN ENQUIRIES by SYLEN DESIGNS.',
     url: 'https://sylendesign.com',
-    siteName: 'SYLEN DESIGNS',
+    siteName: 'SYLEN ENQUIRIES',
     locale: 'en_IN',
     type: 'website',
     images: [
@@ -26,15 +26,15 @@ export const metadata: Metadata = {
         url: '/images/sylen-editorial-room.png',
         width: 1200,
         height: 630,
-        alt: 'SYLEN DESIGNS Interior Cost Estimator',
+        alt: 'SYLEN ENQUIRIES — Architecture & Interior Cost Estimator',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SYLEN DESIGNS | Interior Design Cost Estimator',
+    title: 'SYLEN ENQUIRIES | Architecture & Interior Cost Estimator',
     description:
-      'Discover an indicative budget for your interior design project with SYLEN DESIGNS.',
+      'Discover an indicative budget for your interior design and exterior architecture on SYLEN ENQUIRIES by SYLEN DESIGNS.',
     images: ['/images/sylen-editorial-room.png'],
   },
   icons: {
@@ -77,7 +77,7 @@ const jsonLd = {
       '@type': 'WebSite',
       '@id': 'https://sylendesign.com/#website',
       url: 'https://sylendesign.com',
-      name: 'SYLEN DESIGNS',
+      name: 'SYLEN ENQUIRIES',
       publisher: {
         '@id': 'https://sylendesign.com/#organization',
       },
@@ -86,7 +86,7 @@ const jsonLd = {
       '@type': 'WebApplication',
       '@id': 'https://sylendesign.com/#estimator',
       url: 'https://sylendesign.com',
-      name: 'SYLEN DESIGNS Interior Cost Estimator',
+      name: 'SYLEN ENQUIRIES — Architecture & Interior Cost Estimator',
       applicationCategory: 'DesignApplication',
       operatingSystem: 'All',
       browserRequirements: 'Requires JavaScript',

@@ -13,6 +13,8 @@ export const estimateSubmissionSchema = z
     country: z.string().min(1, 'Country name is required.'),
     countryCode: z.string().length(2, 'Country ISO code must be 2 characters.'),
     mobileNumber: z.string().min(4, 'Mobile number is required.'),
+    email: z.string().email('Please enter a valid email address.').optional().or(z.literal('')),
+    idempotencyKey: z.string().max(128).optional(),
     projectCategory: z.enum(['interior', 'exterior']).default('interior'),
     spaceSelectionMode: z.enum(['standard', 'custom']).optional(),
     propertyType: z.enum(['1 BHK', '2 BHK', '3 BHK', '4 BHK+']).optional(),

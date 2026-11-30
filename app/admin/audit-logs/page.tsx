@@ -51,9 +51,9 @@ export default function AdminAuditLogsPage() {
       subtitle="Immutable security trail of administrative actions, edits, status transitions and pricing updates"
     >
       <div className="space-y-6">
-        <div className="bg-white border border-[#e5e2da] p-4 rounded-lg shadow-sm flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-[#57594f]">
-            <History className="w-4 h-4 text-[#8b7659]" />
+        <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-xs flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <History className="w-4 h-4 text-slate-400" />
             <span>Immutable system audit log preserved in Cloud Firestore</span>
           </div>
 
@@ -63,32 +63,32 @@ export default function AdminAuditLogsPage() {
               fetchLogs()
               toast.info('Audit trail refreshed')
             }}
-            className="btn-admin-secondary p-2 rounded transition"
+            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
             title="Refresh audit log entries"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="bg-white border border-[#e5e2da] rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center text-[#77786e] space-y-3">
-              <div className="w-6 h-6 border-2 border-[#343a30] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs uppercase tracking-wider">Loading audit logs...</span>
+            <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
+              <div className="w-5 h-5 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs uppercase tracking-wider font-medium">Loading audit logs...</span>
             </div>
           ) : error ? (
-            <div className="p-6 text-center text-xs text-rose-700 bg-rose-50 flex items-center justify-center gap-2">
+            <div className="p-6 text-center text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-center gap-2">
               <AlertCircle className="w-4 h-4" />
               <span>{error}</span>
             </div>
           ) : logs.length === 0 ? (
-            <div className="p-12 text-center text-xs text-[#88877d]">
+            <div className="p-12 text-center text-xs text-slate-500">
               No audit logs recorded yet. Administrative modifications and actions will automatically generate immutable entries.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#fbfaf7] text-[#77786e] uppercase tracking-wider border-b border-[#e5e2da]">
+                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-200">
                   <tr>
                     <th className="py-3 px-4">Timestamp</th>
                     <th className="py-3 px-4">Admin Email</th>
@@ -98,27 +98,27 @@ export default function AdminAuditLogsPage() {
                     <th className="py-3 px-4 text-right">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f7f5f0]">
+                <tbody className="divide-y divide-slate-100">
                   {logs.map((log, idx) => (
-                    <tr key={log.id || idx} className="hover:bg-[#fbfaf7] transition">
-                      <td className="py-3 px-4 text-[#88877d] whitespace-nowrap font-mono text-[11px]">
+                    <tr key={log.id || idx} className="hover:bg-slate-50/70 transition">
+                      <td className="py-3 px-4 text-slate-500 whitespace-nowrap font-mono text-[11px]">
                         {new Date(log.timestamp).toLocaleString()}
                       </td>
-                      <td className="py-3 px-4 font-medium text-[#242821]">{log.adminEmail}</td>
+                      <td className="py-3 px-4 font-medium text-slate-900">{log.adminEmail}</td>
                       <td className="py-3 px-4">
-                        <span className="font-mono px-2 py-0.5 rounded text-[10px] font-semibold bg-[#f1efe8] text-[#343a30]">
+                        <span className="font-mono px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700">
                           {log.action}
                         </span>
                       </td>
-                      <td className="py-3 px-4 capitalize text-[#57594f]">{log.collectionName}</td>
-                      <td className="py-3 px-4 text-[#88877d] font-mono text-[11px] truncate max-w-[120px]">
+                      <td className="py-3 px-4 capitalize text-slate-600">{log.collectionName}</td>
+                      <td className="py-3 px-4 text-slate-400 font-mono text-[11px] truncate max-w-[120px]">
                         {log.documentId}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
                           type="button"
                           onClick={() => setInspectLog(log)}
-                          className="btn-admin-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold transition"
+                          className="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1 cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>Inspect</span>
@@ -134,19 +134,19 @@ export default function AdminAuditLogsPage() {
 
         {/* Inspect Modal */}
         {inspectLog && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div className="bg-white border border-[#e5e2da] rounded-lg shadow-xl w-full max-w-lg p-6 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#e5e2da]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-[#8b7659] font-semibold">
+                  <span className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">
                     Audit Entry
                   </span>
-                  <h3 className="font-mono text-sm text-[#242821]">{inspectLog.action}</h3>
+                  <h3 className="font-mono text-sm font-semibold text-slate-900">{inspectLog.action}</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setInspectLog(null)}
-                  className="p-1 text-[#88877d] hover:text-[#242821]"
+                  className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                 >
                   ✕
                 </button>
@@ -154,16 +154,16 @@ export default function AdminAuditLogsPage() {
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <span className="text-[#88877d] block text-[10px]">Actor:</span>
-                  <span className="font-medium text-[#242821]">{inspectLog.adminEmail}</span> ({inspectLog.adminUid})
+                  <span className="text-slate-400 block text-[10px]">Actor:</span>
+                  <span className="font-medium text-slate-900">{inspectLog.adminEmail}</span> ({inspectLog.adminUid})
                 </div>
 
                 {inspectLog.previousData && (
                   <div>
-                    <span className="text-[#88877d] block text-[10px] uppercase font-semibold mb-1">
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold mb-1">
                       Previous State:
                     </span>
-                    <pre className="p-2.5 bg-[#fbfaf7] border border-[#e5e2da] rounded font-mono text-[11px] text-[#57594f] overflow-x-auto max-h-36">
+                    <pre className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-[11px] text-slate-600 overflow-x-auto max-h-36">
                       {JSON.stringify(inspectLog.previousData, null, 2)}
                     </pre>
                   </div>
@@ -171,21 +171,21 @@ export default function AdminAuditLogsPage() {
 
                 {inspectLog.updatedData && (
                   <div>
-                    <span className="text-[#88877d] block text-[10px] uppercase font-semibold mb-1">
+                    <span className="text-slate-500 block text-[10px] uppercase font-semibold mb-1">
                       Updated State:
                     </span>
-                    <pre className="p-2.5 bg-[#fbfaf7] border border-[#e5e2da] rounded font-mono text-[11px] text-[#242821] overflow-x-auto max-h-36">
+                    <pre className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-[11px] text-slate-900 overflow-x-auto max-h-36">
                       {JSON.stringify(inspectLog.updatedData, null, 2)}
                     </pre>
                   </div>
                 )}
               </div>
 
-              <div className="pt-3 border-t border-[#e5e2da] flex justify-end">
+              <div className="pt-3 border-t border-slate-100 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setInspectLog(null)}
-                  className="btn-admin-secondary px-4 py-1.5 rounded text-xs font-semibold transition"
+                  className="px-4 py-1.5 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                 >
                   Close
                 </button>

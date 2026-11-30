@@ -30,6 +30,54 @@ export async function POST(request: Request) {
     const input = parsed.data
     const phoneVal = validatePhoneNumber(input.mobileNumber, input.countryCode as CountryCode)
     const e164 = phoneVal.isValid ? phoneVal.e164 : input.mobileNumber
+    const email = input.email && input.email.trim() ? input.email.trim().toLowerCase() : undefined
+    const idempotencyKey = input.idempotencyKey && input.idempotencyKey.trim() ? input.idempotencyKey.trim() : undefined
+
+    const db = getAdminDb()
+
+    // 1. Safe idempotency check: prevent duplicate submissions from rapid double-clicks or identical retries
+    if (idempotencyKey && db) {
+      try {
+        const existingSnap = await db
+          .collection('estimates')
+          .where('idempotencyKey', '==', idempotencyKey)
+          .limit(1)
+          .get()
+
+        if (!existingSnap.empty) {
+          const existing = existingSnap.docs[0].data() as EstimateRecord
+          return NextResponse.json({
+            success: true,
+            isIdempotentReplay: true,
+            data: {
+              estimateId: existing.estimateId,
+              customerName: existing.fullName,
+              country: existing.country,
+              countryCode: existing.countryCode,
+              mobileNumber: existing.mobileNumber,
+              e164PhoneNumber: existing.e164PhoneNumber,
+              email: existing.email,
+              projectCategory: existing.projectCategory,
+              spaceSelectionMode: existing.spaceSelectionMode,
+              propertyType: existing.propertyType,
+              selectedSpaces: existing.selectedSpaces,
+              projectType: existing.projectType,
+              exteriorType: existing.exteriorType,
+              exteriorScope: existing.exteriorScope,
+              finishLevel: existing.finishLevel,
+              minPrice: existing.estimatedMinPrice,
+              maxPrice: existing.estimatedMaxPrice,
+              currency: existing.currency,
+              pricingConfigured: existing.pricingConfigured,
+              breakdown: existing.calculationBreakdown,
+              savedToDatabase: true,
+            },
+          })
+        }
+      } catch (idempotencyError) {
+        console.warn('Idempotency query notice:', idempotencyError)
+      }
+    }
 
     // Dynamic pricing calculation from Firestore
     const pricing = await calculateEstimateServer({
@@ -53,6 +101,8 @@ export async function POST(request: Request) {
       countryCode: input.countryCode,
       mobileNumber: input.mobileNumber,
       e164PhoneNumber: e164,
+      email,
+      idempotencyKey,
       projectCategory: input.projectCategory,
       spaceSelectionMode: input.spaceSelectionMode,
       propertyType: input.propertyType,
@@ -69,7 +119,7 @@ export async function POST(request: Request) {
       contactStatus: 'Pending',
       createdAt: now,
       updatedAt: now,
-      source: 'SYLEN DESIGNS Web Estimator',
+      source: 'SYLEN ENQUIRIES Web Platform',
       isDeleted: false,
       pricingSnapshot: pricing.snapshot,
       calculationBreakdown: pricing.breakdown,
@@ -77,6 +127,7 @@ export async function POST(request: Request) {
         fullName: input.fullName,
         mobileNumber: input.mobileNumber,
         e164PhoneNumber: e164,
+        email,
         projectCategory: input.projectCategory,
         spaceSelectionMode: input.spaceSelectionMode,
         propertyType: input.propertyType,
@@ -91,7 +142,6 @@ export async function POST(request: Request) {
     }
 
     // Persist to Cloud Firestore if configured
-    const db = getAdminDb()
     let savedToDatabase = false
     if (db) {
       try {
@@ -111,6 +161,7 @@ export async function POST(request: Request) {
         countryCode: input.countryCode,
         mobileNumber: input.mobileNumber,
         e164PhoneNumber: e164,
+        email,
         projectCategory: input.projectCategory,
         spaceSelectionMode: input.spaceSelectionMode,
         propertyType: input.propertyType,

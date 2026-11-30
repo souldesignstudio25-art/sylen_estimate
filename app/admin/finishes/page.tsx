@@ -506,10 +506,10 @@ export default function AdminFinishesPage() {
         )}
 
         {/* Top Controls & Cloudinary Status Bar */}
-        <div className="bg-white border border-[#dcd7cb] p-4 rounded-lg shadow-sm space-y-4">
+        <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             {/* Tabs */}
-            <div className="flex items-center gap-1.5 bg-[#f7f5f0] p-1 rounded-md text-xs">
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs">
               {(
                 [
                   { key: 'essential', label: 'Essential' },
@@ -521,10 +521,10 @@ export default function AdminFinishesPage() {
                   key={key}
                   type="button"
                   onClick={() => setActiveTab(key)}
-                  className={`px-4 py-2 rounded font-bold transition text-xs ${
+                  className={`px-3.5 py-1.5 rounded-md font-medium transition text-xs cursor-pointer ${
                     activeTab === key
-                      ? 'bg-[#1f231d] text-white shadow-sm'
-                      : 'text-[#42463b] hover:text-[#1f231d]'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {label} ({galleries ? galleries[key]?.images.length || 0 : '—'})
@@ -535,13 +535,13 @@ export default function AdminFinishesPage() {
             {/* Cloudinary Status Indicator & Actions */}
             <div className="flex flex-wrap items-center gap-2">
               {cloudinaryConfigured ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-xs font-medium">
                   <Cloud className="w-3.5 h-3.5 text-sky-600" />
                   <span>Cloudinary Connected</span>
                 </span>
               ) : (
                 <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 text-xs font-medium"
                   title="Configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Vercel"
                 >
                   <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
@@ -554,7 +554,7 @@ export default function AdminFinishesPage() {
                   type="button"
                   onClick={handleRunMigration}
                   disabled={migrating}
-                  className="btn-admin-secondary inline-flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold shadow-sm transition"
+                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
                   title="Migrate legacy images to Cloudinary"
                 >
                   <CloudUpload className="w-3.5 h-3.5 text-sky-600" />
@@ -565,7 +565,7 @@ export default function AdminFinishesPage() {
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
-                className="btn-admin-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-semibold shadow-sm transition"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Image(s)</span>
@@ -575,7 +575,7 @@ export default function AdminFinishesPage() {
                 type="button"
                 onClick={handleSaveGallery}
                 disabled={saving || !currentGallery}
-                className="btn-admin-primary inline-flex items-center gap-1.5 px-4 py-2 rounded text-xs font-bold shadow-sm transition disabled:opacity-50"
+                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-xs inline-flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{saving ? 'Saving...' : 'Save Gallery Changes'}</span>
@@ -587,7 +587,7 @@ export default function AdminFinishesPage() {
                   fetchGalleries()
                   toast.info('Galleries reloaded from Firestore')
                 }}
-                className="btn-admin-secondary p-2 rounded transition"
+                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                 title="Refresh from Firestore"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -597,9 +597,9 @@ export default function AdminFinishesPage() {
 
           {/* Current Finish Summary Info */}
           {currentGallery && (
-            <div className="pt-3 border-t border-[#dedad0] grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block text-[10px] uppercase font-bold text-[#575a4f] mb-1">
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">
                   Eyebrow &amp; Designation
                 </label>
                 <input
@@ -612,12 +612,12 @@ export default function AdminFinishesPage() {
                       [activeTab]: { ...currentGallery, eyebrow: e.target.value },
                     })
                   }}
-                  className="w-full h-9 px-3 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d] font-semibold"
+                  className="w-full h-8 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] uppercase font-bold text-[#575a4f] mb-1">
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">
                   Customer Description (Shown on Card)
                 </label>
                 <input
@@ -630,7 +630,7 @@ export default function AdminFinishesPage() {
                       [activeTab]: { ...currentGallery, description: e.target.value },
                     })
                   }}
-                  className="w-full h-9 px-3 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d]"
+                  className="w-full h-8 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-950"
                 />
               </div>
             </div>
@@ -638,39 +638,39 @@ export default function AdminFinishesPage() {
         </div>
 
         {/* Gallery Image Grid with Drag-and-Drop */}
-        <div className="bg-white border border-[#dcd7cb] rounded-lg p-5 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#dedad0] gap-2">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
             <div>
-              <h3 className="text-sm font-bold text-[#1f231d] uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                 <span>{currentGallery?.name} Image Carousel Sequence</span>
-                <span className="text-[10px] font-normal lowercase bg-[#f7f5f0] text-[#575a4f] px-2 py-0.5 rounded border border-[#dedad0]">
+                <span className="text-[10px] font-normal lowercase bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">
                   drag & drop cards to reorder
                 </span>
               </h3>
-              <p className="text-xs text-[#575a4f]">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Images are delivered via Cloudinary CDN and ordered sequentially. The primary image is the cover shot.
               </p>
             </div>
-            <span className="text-xs font-bold text-[#736046]">
+            <span className="text-xs font-mono font-medium text-slate-500">
               {currentGallery?.images.length || 0} Total Images
             </span>
           </div>
 
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center text-[#575a4f] space-y-3">
-              <div className="w-6 h-6 border-2 border-[#1f231d] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs uppercase tracking-wider font-semibold">Loading finish images...</span>
+            <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
+              <div className="w-5 h-5 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs font-medium">Loading finish images...</span>
             </div>
           ) : error ? (
-            <div className="p-6 text-center text-xs text-rose-700 bg-rose-50 flex items-center justify-center gap-2">
+            <div className="p-6 text-center text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-center gap-2">
               <AlertCircle className="w-4 h-4" />
               <span>{error}</span>
             </div>
           ) : !currentGallery || currentGallery.images.length === 0 ? (
-            <div className="p-12 text-center text-xs text-[#575a4f] space-y-3">
-              <Layers className="w-8 h-8 mx-auto text-[#736046]" />
-              <p className="font-bold text-sm text-[#1f231d]">No images configured for {activeTab}.</p>
-              <p className="max-w-md mx-auto text-xs text-[#42463b]">
+            <div className="p-12 text-center text-xs text-slate-500 space-y-2">
+              <Layers className="w-8 h-8 mx-auto text-slate-400" />
+              <p className="font-semibold text-sm text-slate-900">No images configured for {activeTab}.</p>
+              <p className="max-w-md mx-auto text-xs text-slate-500">
                 Add architectural reference images using the &ldquo;Add Image(s)&rdquo; button above.
               </p>
             </div>
@@ -702,16 +702,16 @@ export default function AdminFinishesPage() {
                       setDraggedIndex(null)
                       setDragOverIndex(null)
                     }}
-                    className={`bg-[#faf9f6] border rounded-lg overflow-hidden flex flex-col justify-between transition-all shadow-sm ${
+                    className={`bg-white border rounded-xl overflow-hidden flex flex-col justify-between transition-all shadow-xs ${
                       isDragOver
                         ? 'border-sky-500 ring-2 ring-sky-300 scale-[1.02]'
                         : img.isPrimary
-                        ? 'border-[#736046] ring-1 ring-[#736046]'
-                        : 'border-[#dcd7cb]'
+                        ? 'border-slate-900 ring-1 ring-slate-900'
+                        : 'border-slate-200'
                     } ${isDragging ? 'opacity-40' : ''} ${!img.isActive ? 'opacity-60' : ''}`}
                   >
                     {/* Image Container with Badges */}
-                    <div className="relative aspect-[16/10] bg-[#eae7de] overflow-hidden group">
+                    <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden group">
                       <Image
                         src={img.secureUrl || img.imageUrl}
                         alt={img.altText || 'Finish Reference'}
@@ -722,20 +722,20 @@ export default function AdminFinishesPage() {
                       />
 
                       {/* Sequence Badge + Drag Handle */}
-                      <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 text-white font-mono text-[10px] font-bold cursor-grab active:cursor-grabbing">
-                        <GripVertical className="w-3 h-3 text-neutral-300" />
+                      <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950/75 text-white font-mono text-[10px] font-semibold cursor-grab active:cursor-grabbing backdrop-blur-xs">
+                        <GripVertical className="w-3 h-3 text-slate-300" />
                         <span>#{index + 1}</span>
                       </div>
 
                       {/* Primary Cover Badge */}
                       {img.isPrimary && (
-                        <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-[#736046] text-white text-[10px] font-bold flex items-center gap-1 shadow">
-                          <Star className="w-3 h-3 fill-current" /> Cover Photo
+                        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-slate-950 text-white text-[10px] font-medium flex items-center gap-1 shadow-xs">
+                          <Star className="w-3 h-3 fill-current text-amber-400" /> Cover Photo
                         </span>
                       )}
 
                       {/* Storage / Cloudinary Provider Badge */}
-                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-white text-[9px] font-mono flex items-center gap-1">
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-950/70 text-white text-[9px] font-mono flex items-center gap-1 backdrop-blur-xs">
                         {isCloudinary ? (
                           <>
                             <Cloud className="w-2.5 h-2.5 text-sky-400" />
@@ -750,8 +750,8 @@ export default function AdminFinishesPage() {
 
                       {/* Inactive Badge */}
                       {!img.isActive && (
-                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-amber-800 text-white text-[10px] font-bold">
-                          Hidden from Customers
+                        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-medium">
+                          Hidden
                         </span>
                       )}
                     </div>
@@ -759,32 +759,32 @@ export default function AdminFinishesPage() {
                     {/* Image Details */}
                     <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between text-xs">
                       <div>
-                        <p className="font-semibold text-[#1f231d] text-xs line-clamp-2">
+                        <p className="font-medium text-slate-900 text-xs line-clamp-2">
                           {img.altText || 'No descriptive alt text'}
                         </p>
                         {img.width && img.height && (
-                          <p className="text-[10px] text-[#575a4f] font-mono mt-0.5">
+                          <p className="text-[10px] text-slate-400 font-mono mt-0.5">
                             {img.width} × {img.height} px
                           </p>
                         )}
                         <button
                           type="button"
                           onClick={() => setEditingImage(img)}
-                          className="text-[11px] text-[#736046] hover:underline font-bold mt-1 inline-block"
+                          className="text-[11px] text-slate-600 hover:text-slate-900 hover:underline font-medium mt-1 inline-block cursor-pointer"
                         >
                           Edit caption / alt text
                         </button>
                       </div>
 
                       {/* Action Bar */}
-                      <div className="pt-3 border-t border-[#dedad0] flex items-center justify-between gap-1">
+                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-1">
                         {/* Reorder Buttons (for mobile accessibility) */}
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             disabled={index === 0}
                             onClick={() => handleMove(index, 'up')}
-                            className="btn-admin-secondary p-1 rounded disabled:opacity-30"
+                            className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition disabled:opacity-30 cursor-pointer"
                             title="Move earlier"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
@@ -793,7 +793,7 @@ export default function AdminFinishesPage() {
                             type="button"
                             disabled={index === currentGallery.images.length - 1}
                             onClick={() => handleMove(index, 'down')}
-                            className="btn-admin-secondary p-1 rounded disabled:opacity-30"
+                            className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition disabled:opacity-30 cursor-pointer"
                             title="Move later"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
@@ -808,7 +808,7 @@ export default function AdminFinishesPage() {
                               setReplacingImage(img)
                               setReplaceAlt(img.altText)
                             }}
-                            className="btn-admin-secondary px-2 py-1 rounded text-[10px] font-bold inline-flex items-center gap-1"
+                            className="px-2 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                             title="Replace this image file in-place on Cloudinary"
                           >
                             <ArrowLeftRight className="w-3 h-3" />
@@ -819,7 +819,7 @@ export default function AdminFinishesPage() {
                             <button
                               type="button"
                               onClick={() => handleSetPrimary(img.id)}
-                              className="btn-admin-secondary px-2 py-1 rounded text-[10px] font-bold"
+                              className="px-2 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition text-[11px] font-medium cursor-pointer"
                               title="Make this the cover image"
                             >
                               Set Cover
@@ -829,16 +829,16 @@ export default function AdminFinishesPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleActive(img.id)}
-                            className="btn-admin-secondary p-1 rounded"
+                            className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                             title={img.isActive ? 'Hide image' : 'Show image'}
                           >
-                            {img.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                            {img.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleDelete(img.id)}
-                            className="btn-admin-danger p-1 rounded"
+                            className="p-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                             title="Delete image from Cloudinary & Firestore"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -855,31 +855,31 @@ export default function AdminFinishesPage() {
 
         {/* Add Image Modal */}
         {isAddModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white border border-[#dcd7cb] rounded-lg shadow-xl w-full max-w-md p-6 animate-in fade-in-50 zoom-in-95">
-              <div className="flex items-center justify-between pb-3 border-b border-[#dedad0] mb-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-md p-6 animate-in fade-in zoom-in-95">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                 <div>
-                  <h3 className="font-serif text-base font-bold text-[#1f231d]">
+                  <h3 className="font-semibold text-base text-slate-900">
                     Add Image(s) to {currentGallery?.name}
                   </h3>
-                  <p className="text-xs text-[#575a4f]">Upload multiple files to Cloudinary or provide an image URL.</p>
+                  <p className="text-xs text-slate-500">Upload multiple files to Cloudinary or provide an image URL.</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="p-1 text-[#575a4f] hover:text-[#1f231d]"
+                  className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Source Toggle */}
-              <div className="flex items-center gap-2 mb-4 bg-[#f7f5f0] p-1 rounded text-xs font-bold">
+              <div className="flex items-center gap-1.5 mb-4 bg-slate-100 p-1 rounded-lg text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setAddMode('upload')}
-                  className={`flex-1 py-1.5 rounded transition ${
-                    addMode === 'upload' ? 'bg-[#1f231d] text-white shadow-sm' : 'text-[#42463b]'
+                  className={`flex-1 py-1.5 rounded-md transition cursor-pointer ${
+                    addMode === 'upload' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Upload File(s) to Cloudinary
@@ -887,8 +887,8 @@ export default function AdminFinishesPage() {
                 <button
                   type="button"
                   onClick={() => setAddMode('url')}
-                  className={`flex-1 py-1.5 rounded transition ${
-                    addMode === 'url' ? 'bg-[#1f231d] text-white shadow-sm' : 'text-[#42463b]'
+                  className={`flex-1 py-1.5 rounded-md transition cursor-pointer ${
+                    addMode === 'url' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Image URL / CDN
@@ -898,7 +898,7 @@ export default function AdminFinishesPage() {
               <form onSubmit={handleAddImageSubmit} className="space-y-4 text-xs">
                 {addMode === 'upload' ? (
                   <div>
-                    <label className="block text-xs uppercase font-bold text-[#1f231d] mb-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
                       Select Photos (Supports multiple, max 12MB each)
                     </label>
                     <input
@@ -907,17 +907,17 @@ export default function AdminFinishesPage() {
                       multiple
                       required
                       onChange={(e) => setUploadFiles(Array.from(e.target.files || []))}
-                      className="w-full p-2 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d]"
+                      className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900"
                     />
                     {uploadFiles.length > 0 && (
-                      <p className="text-[11px] text-[#736046] font-semibold mt-1">
+                      <p className="text-[11px] text-emerald-600 font-medium mt-1">
                         ✓ {uploadFiles.length} file(s) selected for Cloudinary upload
                       </p>
                     )}
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs uppercase font-bold text-[#1f231d] mb-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
                       Direct Image URL
                     </label>
                     <input
@@ -926,13 +926,13 @@ export default function AdminFinishesPage() {
                       placeholder="https://images.unsplash.com/photo-..."
                       value={newImageUrl}
                       onChange={(e) => setNewImageUrl(e.target.value)}
-                      className="w-full h-10 px-3 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d]"
+                      className="w-full h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-950"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[#1f231d] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Image Caption / Alt Text
                   </label>
                   <input
@@ -940,36 +940,36 @@ export default function AdminFinishesPage() {
                     placeholder="e.g. Master suite with fluted wall paneling and warm architectural lighting"
                     value={newImageAlt}
                     onChange={(e) => setNewImageAlt(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d]"
+                    className="w-full h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-950"
                   />
                 </div>
 
                 <div>
-                  <label className="flex items-center gap-2 cursor-pointer p-2.5 bg-[#faf9f6] border border-[#dcd7cb] rounded">
+                  <label className="flex items-center gap-2 cursor-pointer p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
                     <input
                       type="checkbox"
                       checked={newImageIsPrimary}
                       onChange={(e) => setNewImageIsPrimary(e.target.checked)}
-                      className="w-4 h-4 text-[#1f231d]"
+                      className="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-950"
                     />
-                    <span className="font-semibold text-xs text-[#1f231d]">
+                    <span className="font-medium text-xs text-slate-700">
                       Set as primary cover photo for {currentGallery?.name}
                     </span>
                   </label>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#dedad0]">
+                <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="btn-admin-secondary px-4 py-2 rounded font-semibold text-xs"
+                    className="px-4 py-2 rounded-lg font-medium text-xs border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={uploading}
-                    className="btn-admin-primary px-4 py-2 rounded font-bold text-xs"
+                    className="px-4 py-2 rounded-lg font-medium text-xs bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs cursor-pointer"
                   >
                     {uploading ? 'Uploading to Cloudinary...' : 'Add to Gallery'}
                   </button>
@@ -981,27 +981,27 @@ export default function AdminFinishesPage() {
 
         {/* Replace Image Modal */}
         {replacingImage && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white border border-[#dcd7cb] rounded-lg shadow-xl w-full max-w-md p-6 animate-in fade-in-50 zoom-in-95 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#dedad0]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <h3 className="font-serif text-base font-bold text-[#1f231d]">Replace Finish Photo</h3>
-                  <p className="text-xs text-[#575a4f]">
+                  <h3 className="font-semibold text-base text-slate-900">Replace Finish Photo</h3>
+                  <p className="text-xs text-slate-500">
                     Upload a new photo to replace this asset in-place on Cloudinary.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setReplacingImage(null)}
-                  className="p-1 text-[#575a4f] hover:text-[#1f231d]"
+                  className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Current Preview */}
-              <div className="flex items-center gap-3 p-2 bg-[#f7f5f0] border border-[#dcd7cb] rounded">
-                <div className="relative w-16 h-12 bg-[#eae7de] rounded overflow-hidden shrink-0">
+              <div className="flex items-center gap-3 p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                <div className="relative w-16 h-12 bg-slate-100 rounded overflow-hidden shrink-0">
                   <Image
                     src={replacingImage.secureUrl || replacingImage.imageUrl}
                     alt="Current image"
@@ -1011,8 +1011,8 @@ export default function AdminFinishesPage() {
                   />
                 </div>
                 <div className="text-xs overflow-hidden">
-                  <p className="font-bold text-[#1f231d] truncate">{replacingImage.altText || 'Untitled photo'}</p>
-                  <p className="text-[10px] text-[#575a4f] font-mono">
+                  <p className="font-medium text-slate-900 truncate">{replacingImage.altText || 'Untitled photo'}</p>
+                  <p className="text-[10px] text-slate-500 font-mono">
                     Sort Order: #{replacingImage.sortOrder} {replacingImage.isPrimary && '• Primary Cover'}
                   </p>
                 </div>
@@ -1020,7 +1020,7 @@ export default function AdminFinishesPage() {
 
               <form onSubmit={handleReplaceSubmit} className="space-y-4 text-xs">
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[#1f231d] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Select Replacement Photo (Max 12MB)
                   </label>
                   <input
@@ -1028,12 +1028,12 @@ export default function AdminFinishesPage() {
                     accept="image/jpeg,image/png,image/webp,image/avif"
                     required
                     onChange={(e) => setReplaceFile(e.target.files?.[0] || null)}
-                    className="w-full p-2 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d]"
+                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs uppercase font-bold text-[#1f231d] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Update Caption / Alt Text (Optional)
                   </label>
                   <input
@@ -1041,22 +1041,22 @@ export default function AdminFinishesPage() {
                     value={replaceAlt}
                     onChange={(e) => setReplaceAlt(e.target.value)}
                     placeholder={replacingImage.altText}
-                    className="w-full h-10 px-3 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d]"
+                    className="w-full h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-950"
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[#dedad0]">
+                <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setReplacingImage(null)}
-                    className="btn-admin-secondary px-4 py-2 rounded text-xs font-semibold"
+                    className="px-4 py-2 rounded-lg font-medium text-xs border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={replacing || !replaceFile}
-                    className="btn-admin-primary px-4 py-2 rounded text-xs font-bold"
+                    className="px-4 py-2 rounded-lg font-medium text-xs bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs cursor-pointer"
                   >
                     {replacing ? 'Uploading to Cloudinary...' : 'Confirm Replacement'}
                   </button>
@@ -1068,36 +1068,36 @@ export default function AdminFinishesPage() {
 
         {/* Edit Alt Modal */}
         {editingImage && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white border border-[#dcd7cb] rounded-lg shadow-xl w-full max-w-md p-6 animate-in fade-in-50 zoom-in-95 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#dedad0]">
-                <h3 className="font-serif text-base font-bold text-[#1f231d]">Edit Image Caption</h3>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 className="font-semibold text-base text-slate-900">Edit Image Caption</h3>
                 <button
                   type="button"
                   onClick={() => setEditingImage(null)}
-                  className="p-1 text-[#575a4f] hover:text-[#1f231d]"
+                  className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div>
-                <label className="block text-xs uppercase font-bold text-[#1f231d] mb-1">
+                <label className="block text-xs font-medium text-slate-700 mb-1">
                   Accessible Description (Alt Text)
                 </label>
                 <textarea
                   rows={3}
                   value={editingImage.altText}
                   onChange={(e) => setEditingImage({ ...editingImage, altText: e.target.value })}
-                  className="w-full p-3 bg-[#faf9f6] border border-[#dcd7cb] rounded text-xs text-[#1f231d]"
+                  className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-950"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#dedad0]">
+              <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingImage(null)}
-                  className="btn-admin-secondary px-4 py-2 rounded text-xs font-semibold"
+                  className="px-4 py-2 rounded-lg font-medium text-xs border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1112,7 +1112,7 @@ export default function AdminFinishesPage() {
                     setEditingImage(null)
                     toast.success('Caption updated', { description: 'Click "Save Gallery Changes" to persist.' })
                   }}
-                  className="btn-admin-primary px-4 py-2 rounded text-xs font-bold"
+                  className="px-4 py-2 rounded-lg font-medium text-xs bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs cursor-pointer"
                 >
                   Done
                 </button>

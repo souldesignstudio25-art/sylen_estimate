@@ -135,6 +135,7 @@ export interface CustomerSubmission {
   countryCode: string
   mobileNumber: string
   e164PhoneNumber: string
+  email?: string
   projectCategory: ProjectCategory
   spaceSelectionMode?: SpaceSelectionMode
   propertyType?: PropertyType
@@ -178,6 +179,9 @@ export interface EstimateRecord {
   countryCode: string
   mobileNumber: string
   e164PhoneNumber: string
+  email?: string
+  idempotencyKey?: string
+  customerEnquiryCount?: number
   projectCategory: ProjectCategory
   spaceSelectionMode?: SpaceSelectionMode
   propertyType?: PropertyType
@@ -208,6 +212,7 @@ export interface EstimateRecord {
     fullName: string
     mobileNumber: string
     e164PhoneNumber: string
+    email?: string
     projectCategory: ProjectCategory
     spaceSelectionMode?: SpaceSelectionMode
     propertyType?: PropertyType

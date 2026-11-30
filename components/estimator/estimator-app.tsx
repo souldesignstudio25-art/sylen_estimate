@@ -20,6 +20,7 @@ import {
   Square,
   Layers,
   Sliders,
+  Plus,
 } from 'lucide-react'
 import { CountrySelector } from './country-selector'
 import { FinishCard } from './finish-card'
@@ -55,6 +56,7 @@ interface QuestionnaireAnswers {
   fullName: string
   country: CountryInfo
   mobileNumber: string
+  email?: string
 }
 
 interface EstimateResult {
@@ -64,6 +66,7 @@ interface EstimateResult {
   countryCode: string
   mobileNumber: string
   e164PhoneNumber: string
+  email?: string
   projectCategory: ProjectCategory
   spaceSelectionMode?: SpaceSelectionMode
   propertyType?: PropertyType
@@ -92,6 +95,7 @@ const initialAnswers: QuestionnaireAnswers = {
   fullName: '',
   country: COUNTRIES[0]!, // India (+91)
   mobileNumber: '',
+  email: '',
 }
 
 const PROPERTY_OPTIONS: { value: PropertyType; title: string; note: string }[] = [
@@ -230,6 +234,19 @@ export function EstimatorApp() {
   const [exteriorScopeOptions, setExteriorScopeOptions] = useState<{ value: ExteriorScope; title: string; note: string }[]>(EXTERIOR_SCOPE_OPTIONS)
   const [emailModalOpen, setEmailModalOpen] = useState(false)
   const [isMobileDevice, setIsMobileDevice] = useState(false)
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(
+    () => 'idemp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9)
+  )
+
+  function handleStartNewEnquiry() {
+    setEstimate(null)
+    setStep(1)
+    setIdempotencyKey('idemp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9))
+    setError('')
+    toast.info('Starting New Enquiry', {
+      description: 'You can calculate another project with the same or different details.',
+    })
+  }
 
   // Mobile detection
   useEffect(() => {
@@ -473,6 +490,7 @@ export function EstimatorApp() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (loading) return
     setError('')
 
     const phoneValidation = validatePhoneNumber(answers.mobileNumber, answers.country.code)
@@ -491,6 +509,8 @@ export function EstimatorApp() {
         country: answers.country.name,
         countryCode: answers.country.code,
         mobileNumber: answers.mobileNumber.trim(),
+        email: answers.email?.trim() || undefined,
+        idempotencyKey,
         projectCategory: answers.projectCategory,
         spaceSelectionMode: answers.spaceSelectionMode,
         propertyType: answers.spaceSelectionMode === 'standard' ? answers.propertyType : undefined,
@@ -546,9 +566,10 @@ export function EstimatorApp() {
     const lines: string[] = [
       'Hello SYLEN DESIGNS,',
       '',
-      `I have completed your ${estimate.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'} cost estimator.`,
+      `I have submitted an enquiry through SYLEN ENQUIRIES for ${estimate.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'}.`,
       '',
       'My project details:',
+      `Enquiry ID: ${estimate.estimateId}`,
       `Name: ${estimate.customerName}`,
       `Mobile: ${estimate.country} (${estimate.countryCode}) ${estimate.mobileNumber}`,
       `Category: ${estimate.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'}`,
@@ -600,7 +621,7 @@ export function EstimatorApp() {
   function getEmailDetails() {
     const recipient = appSettings?.officialEmail || 'sylen@sdesign.co.in'
     const categoryTitle = estimate?.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'
-    const subject = `${categoryTitle} Estimate Enquiry — SYLEN DESIGNS`
+    const subject = `${categoryTitle} Estimate Enquiry — SYLEN ENQUIRIES`
 
     if (!estimate) {
       return {
@@ -626,9 +647,10 @@ export function EstimatorApp() {
     const lines: string[] = [
       'Hello SYLEN DESIGNS,',
       '',
-      `I have completed the ${categoryTitle} cost estimator on your website.`,
+      `I have submitted an enquiry through the SYLEN ENQUIRIES application.`,
       '',
-      'Estimate Details:',
+      'Enquiry Details:',
+      `- Enquiry Reference: ${estimate.estimateId}`,
       `- Customer Name: ${estimate.customerName}`,
       `- Phone Number: ${phoneText}`,
       `- Project Category: ${categoryTitle}`,
@@ -747,7 +769,7 @@ export function EstimatorApp() {
   return (
     <main className="estimator-shell">
       {/* Main Questionnaire / Result Panel (Full Width Across All Steps) */}
-      <section className="form-panel" aria-label="Cost Estimator Form">
+      <section className="form-panel" aria-label="SYLEN ENQUIRIES Form">
         <header className="panel-topline">
           <div className="flex items-center gap-3">
             <a
@@ -765,7 +787,7 @@ export function EstimatorApp() {
           </div>
           <div className="flex items-center gap-4">
             <span className="text-[11px] font-bold tracking-widest uppercase text-[#736046] hidden md:inline-block">
-              COST ESTIMATOR
+              SYLEN ENQUIRIES
             </span>
             <a
               href="https://sylendesign.com"
@@ -984,14 +1006,22 @@ export function EstimatorApp() {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
+                <button
+                  type="button"
+                  onClick={handleStartNewEnquiry}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#1f231d] text-white hover:bg-[#343a30] transition font-sans text-xs font-semibold tracking-wider uppercase shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Submit Another Enquiry</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleBack}
                   className="inline-flex items-center gap-2 text-xs font-semibold text-[#42463b] hover:text-[#1f231d] transition underline"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Change my answers &amp; recalculate</span>
+                  <span>Change answers &amp; recalculate</span>
                 </button>
               </div>
             </div>
@@ -1409,6 +1439,22 @@ export function EstimatorApp() {
                   <p className="field-note">
                     Country code can be selected independently. Standard international validation is applied.
                   </p>
+
+                  <div>
+                    <label htmlFor="customer-email-address">
+                      Email Address <span className="text-[11px] font-normal text-[#736046]">(Optional)</span>
+                    </label>
+                    <input
+                      id="customer-email-address"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="e.g. maya@example.com"
+                      value={answers.email || ''}
+                      onChange={(e) => updateAnswer('email', e.target.value)}
+                      disabled={loading}
+                      suppressHydrationWarning
+                    />
+                  </div>
 
                   <button
                     type="submit"

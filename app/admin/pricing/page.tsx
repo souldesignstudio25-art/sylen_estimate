@@ -456,14 +456,14 @@ export default function AdminPricingPage() {
     >
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Category Tabs: Interior vs Exterior */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-b border-[#dcd7cb] pb-4">
-          <div className="flex items-center gap-2 bg-[#ebe8df] p-1 rounded-xl">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-1.5 bg-slate-200/60 p-1 rounded-xl">
             <button
               onClick={() => setActiveTab('interior')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'interior'
-                  ? 'bg-[#1f231d] text-white shadow-sm'
-                  : 'text-[#42463b] hover:text-[#1f231d]'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Home className="w-4 h-4" />
@@ -471,10 +471,10 @@ export default function AdminPricingPage() {
             </button>
             <button
               onClick={() => setActiveTab('exterior')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
                 activeTab === 'exterior'
-                  ? 'bg-[#1f231d] text-white shadow-sm'
-                  : 'text-[#42463b] hover:text-[#1f231d]'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Building className="w-4 h-4" />
@@ -486,7 +486,7 @@ export default function AdminPricingPage() {
             {activeTab === 'interior' ? (
               <button
                 onClick={() => openCreateInteriorModal()}
-                className="btn-admin-primary px-4 py-2 text-xs rounded-lg inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition shadow-xs inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Interior Rule</span>
@@ -494,7 +494,7 @@ export default function AdminPricingPage() {
             ) : (
               <button
                 onClick={() => openCreateExteriorModal()}
-                className="btn-admin-primary px-4 py-2 text-xs rounded-lg inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition shadow-xs inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Exterior Rule</span>
@@ -509,17 +509,17 @@ export default function AdminPricingPage() {
         {activeTab === 'interior' && (
           <div className="space-y-6">
             {/* Interior Completeness Metrics */}
-            <div className="bg-white border border-[#dcd7cb] rounded-xl p-5 shadow-sm">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#ebe8df]">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#736046]">
-                    <Tags className="w-4 h-4 text-[#736046]" />
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <Tags className="w-3.5 h-3.5 text-slate-400" />
                     <span>Interior Coverage</span>
                   </div>
-                  <h3 className="text-xl font-serif font-bold text-[#1f231d] mt-1">
+                  <h3 className="text-lg font-semibold text-slate-900 mt-1">
                     Interior 36-Combination Matrix
                   </h3>
-                  <p className="text-xs text-[#42463b] mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Covers 4 Property Types × 3 Scopes × 3 Finishes. Only Active combinations generate live estimates.
                   </p>
                 </div>
@@ -536,9 +536,9 @@ export default function AdminPricingPage() {
                           'Populate missing combinations with architectural baseline price anchors as Inactive Drafts. Administrators can review each before activation.',
                       })
                     }
-                    className="btn-admin-secondary px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#736046]" />
+                    <Sparkles className="w-3.5 h-3.5 text-slate-500" />
                     <span>Seed Missing Drafts</span>
                   </button>
                   <button
@@ -552,7 +552,7 @@ export default function AdminPricingPage() {
                           'Are you sure you want to activate all interior pricing drafts? These will immediately become available in the live customer estimator.',
                       })
                     }
-                    className="btn-admin-success px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs inline-flex items-center gap-1.5 transition"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Bulk Activate</span>
@@ -568,7 +568,7 @@ export default function AdminPricingPage() {
                           'Temporarily pause all interior automatic pricing. Clients will be prompted for custom consultations.',
                       })
                     }
-                    className="btn-admin-secondary px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5 text-amber-800"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-amber-700 hover:bg-amber-50 shadow-xs inline-flex items-center gap-1.5 transition"
                   >
                     <Power className="w-3.5 h-3.5" />
                     <span>Deactivate All</span>
@@ -578,26 +578,26 @@ export default function AdminPricingPage() {
 
               {/* Progress Bar & Counters */}
               {interiorCompleteness && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
-                  <div className="p-3 bg-[#f7f5f0] border border-[#ebe8df] rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#42463b] block">Total Permutations</span>
-                    <span className="text-xl font-bold text-[#1f231d] mt-1 block">36 Combinations</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">Total Permutations</span>
+                    <span className="text-xl font-semibold text-slate-900 mt-1 block">36 Combinations</span>
                   </div>
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">Active Online</span>
-                    <span className="text-xl font-bold text-emerald-900 mt-1 block">
+                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-emerald-800 uppercase tracking-wider block">Active Online</span>
+                    <span className="text-xl font-semibold text-emerald-900 mt-1 block">
                       {interiorCompleteness.active} / 36
                     </span>
                   </div>
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 block">Inactive Drafts</span>
-                    <span className="text-xl font-bold text-amber-900 mt-1 block">
+                  <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-amber-800 uppercase tracking-wider block">Inactive Drafts</span>
+                    <span className="text-xl font-semibold text-amber-900 mt-1 block">
                       {interiorCompleteness.inactive}
                     </span>
                   </div>
-                  <div className="p-3 bg-stone-100 border border-stone-200 rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#42463b] block">Missing Configs</span>
-                    <span className="text-xl font-bold text-[#1f231d] mt-1 block">
+                  <div className="p-3.5 bg-slate-100 border border-slate-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-slate-600 uppercase tracking-wider block">Missing Configs</span>
+                    <span className="text-xl font-semibold text-slate-900 mt-1 block">
                       {interiorCompleteness.missing}
                     </span>
                   </div>
@@ -606,15 +606,15 @@ export default function AdminPricingPage() {
             </div>
 
             {/* Interior Filter Bar */}
-            <div className="bg-white border border-[#dcd7cb] rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#42463b] flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5" /> Filters:
+            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs flex flex-wrap items-center gap-3">
+              <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-slate-400" /> Filters:
               </span>
 
               <select
                 value={propertyFilter}
                 onChange={(e) => setPropertyFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="">All Properties</option>
                 {PROPERTY_TYPES.map((p) => (
@@ -625,7 +625,7 @@ export default function AdminPricingPage() {
               <select
                 value={projectFilter}
                 onChange={(e) => setProjectFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="">All Scopes</option>
                 {PROJECT_TYPES.map((t) => (
@@ -636,7 +636,7 @@ export default function AdminPricingPage() {
               <select
                 value={finishFilter}
                 onChange={(e) => setFinishFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="">All Finishes</option>
                 {FINISH_LEVELS.map((f) => (
@@ -647,24 +647,24 @@ export default function AdminPricingPage() {
               <select
                 value={interiorViewFilter}
                 onChange={(e) => setInteriorViewFilter(e.target.value as any)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active Only</option>
                 <option value="inactive">Inactive Drafts Only</option>
               </select>
 
-              <span className="ml-auto text-xs font-mono text-[#736046]">
+              <span className="ml-auto text-xs font-mono text-slate-500">
                 Showing {interiorConfigs.length} configurations
               </span>
             </div>
 
             {/* Interior Configurations Table */}
-            <div className="bg-white border border-[#dcd7cb] rounded-xl shadow-sm overflow-hidden">
+            <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#f7f5f0] border-b border-[#dcd7cb] text-[#42463b] uppercase tracking-wider font-bold">
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
                       <th className="py-3 px-4">Property</th>
                       <th className="py-3 px-4">Project Scope</th>
                       <th className="py-3 px-4">Finish Level</th>
@@ -673,56 +673,56 @@ export default function AdminPricingPage() {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ebe8df]">
+                  <tbody className="divide-y divide-slate-100">
                     {interiorLoading ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-[#42463b]">
-                          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#736046]" />
+                        <td colSpan={6} className="py-10 text-center text-slate-500">
+                          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-slate-400" />
                           <span>Loading interior pricing configurations...</span>
                         </td>
                       </tr>
                     ) : interiorConfigs.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-[#42463b]">
+                        <td colSpan={6} className="py-10 text-center text-slate-500">
                           No configurations match current filters.
                         </td>
                       </tr>
                     ) : (
                       interiorConfigs.map((cfg) => (
-                        <tr key={cfg.id} className="hover:bg-[#faf9f5] transition-colors">
-                          <td className="py-3 px-4 font-bold text-[#1f231d]">{cfg.propertyType}</td>
-                          <td className="py-3 px-4 text-[#42463b]">{PROJECT_TYPE_LABELS[cfg.projectType]}</td>
+                        <tr key={cfg.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4 font-semibold text-slate-900">{cfg.propertyType}</td>
+                          <td className="py-3 px-4 text-slate-600">{PROJECT_TYPE_LABELS[cfg.projectType]}</td>
                           <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-[#ebe8df] text-[#1f231d]">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium capitalize bg-slate-100 text-slate-700">
                               {cfg.finishLevel}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-mono font-bold text-[#1f231d]">
+                          <td className="py-3 px-4 font-mono font-semibold text-slate-900">
                             {formatPriceINR(cfg.minPrice)} – {formatPriceINR(cfg.maxPrice)}
                           </td>
                           <td className="py-3 px-4 text-center">
                             <button
                               onClick={() => handleToggleInteriorActive(cfg)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase transition-colors ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${
                                 cfg.isActive
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                  : 'bg-stone-200 text-stone-700 border border-stone-300'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
                               }`}
                             >
-                              {cfg.isActive ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                              {cfg.isActive ? <CheckCircle2 className="w-3 h-3 text-emerald-500" /> : <XCircle className="w-3 h-3 text-slate-400" />}
                               <span>{cfg.isActive ? 'Active' : 'Draft'}</span>
                             </button>
                           </td>
-                          <td className="py-3 px-4 text-right space-x-2">
+                          <td className="py-3 px-4 text-right space-x-1.5">
                             <button
                               onClick={() => openEditInteriorModal(cfg)}
-                              className="btn-admin-secondary px-2 py-1 text-xs rounded"
+                              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1"
                             >
-                              <Edit2 className="w-3 h-3 inline mr-1" /> Edit
+                              <Edit2 className="w-3 h-3 inline" /> Edit
                             </button>
                             <button
                               onClick={() => handleDeleteInterior(cfg)}
-                              className="px-2 py-1 text-xs rounded text-rose-700 hover:bg-rose-50"
+                              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition inline-flex items-center"
                             >
                               <Trash2 className="w-3 h-3 inline" />
                             </button>
@@ -743,17 +743,17 @@ export default function AdminPricingPage() {
         {activeTab === 'exterior' && (
           <div className="space-y-6">
             {/* Exterior Completeness Metrics */}
-            <div className="bg-white border border-[#dcd7cb] rounded-xl p-5 shadow-sm">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#ebe8df]">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#736046]">
-                    <Building className="w-4 h-4 text-[#736046]" />
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <Building className="w-3.5 h-3.5 text-slate-400" />
                     <span>Exterior Coverage</span>
                   </div>
-                  <h3 className="text-xl font-serif font-bold text-[#1f231d] mt-1">
+                  <h3 className="text-lg font-semibold text-slate-900 mt-1">
                     Exterior 36-Combination Matrix
                   </h3>
-                  <p className="text-xs text-[#42463b] mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Covers 4 Exterior Project Types × 3 Exterior Scopes × 3 Finishes. Only Active rules compute estimates.
                   </p>
                 </div>
@@ -770,9 +770,9 @@ export default function AdminPricingPage() {
                           'Populate missing exterior combinations with standard architectural anchors as Inactive Drafts.',
                       })
                     }
-                    className="btn-admin-secondary px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#736046]" />
+                    <Sparkles className="w-3.5 h-3.5 text-slate-500" />
                     <span>Seed Missing Exterior Drafts</span>
                   </button>
                   <button
@@ -786,7 +786,7 @@ export default function AdminPricingPage() {
                           'Are you sure you want to activate all exterior pricing drafts? These will become live immediately in the exterior customer journey.',
                       })
                     }
-                    className="btn-admin-success px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs inline-flex items-center gap-1.5 transition"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Bulk Activate</span>
@@ -801,7 +801,7 @@ export default function AdminPricingPage() {
                         description: 'Temporarily pause all exterior automatic estimates.',
                       })
                     }
-                    className="btn-admin-secondary px-3 py-1.5 text-xs rounded-md flex items-center gap-1.5 text-amber-800"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-amber-700 hover:bg-amber-50 shadow-xs inline-flex items-center gap-1.5 transition"
                   >
                     <Power className="w-3.5 h-3.5" />
                     <span>Deactivate All</span>
@@ -811,26 +811,26 @@ export default function AdminPricingPage() {
 
               {/* Progress Bar & Counters */}
               {exteriorCompleteness && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
-                  <div className="p-3 bg-[#f7f5f0] border border-[#ebe8df] rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#42463b] block">Total Permutations</span>
-                    <span className="text-xl font-bold text-[#1f231d] mt-1 block">36 Combinations</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">Total Permutations</span>
+                    <span className="text-xl font-semibold text-slate-900 mt-1 block">36 Combinations</span>
                   </div>
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">Active Online</span>
-                    <span className="text-xl font-bold text-emerald-900 mt-1 block">
+                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-emerald-800 uppercase tracking-wider block">Active Online</span>
+                    <span className="text-xl font-semibold text-emerald-900 mt-1 block">
                       {exteriorCompleteness.active} / 36
                     </span>
                   </div>
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 block">Inactive Drafts</span>
-                    <span className="text-xl font-bold text-amber-900 mt-1 block">
+                  <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-amber-800 uppercase tracking-wider block">Inactive Drafts</span>
+                    <span className="text-xl font-semibold text-amber-900 mt-1 block">
                       {exteriorCompleteness.inactive}
                     </span>
                   </div>
-                  <div className="p-3 bg-stone-100 border border-stone-200 rounded-lg">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#42463b] block">Missing Configs</span>
-                    <span className="text-xl font-bold text-[#1f231d] mt-1 block">
+                  <div className="p-3.5 bg-slate-100 border border-slate-200 rounded-xl">
+                    <span className="text-[11px] font-medium text-slate-600 uppercase tracking-wider block">Missing Configs</span>
+                    <span className="text-xl font-semibold text-slate-900 mt-1 block">
                       {exteriorCompleteness.missing}
                     </span>
                   </div>
@@ -839,15 +839,15 @@ export default function AdminPricingPage() {
             </div>
 
             {/* Exterior Filter Bar */}
-            <div className="bg-white border border-[#dcd7cb] rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#42463b] flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5" /> Filters:
+            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs flex flex-wrap items-center gap-3">
+              <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-slate-400" /> Filters:
               </span>
 
               <select
                 value={exteriorTypeFilter}
                 onChange={(e) => setExteriorTypeFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="">All Exterior Types</option>
                 {EXTERIOR_PROJECT_TYPES.map((t) => (
@@ -858,7 +858,7 @@ export default function AdminPricingPage() {
               <select
                 value={exteriorScopeFilter}
                 onChange={(e) => setExteriorScopeFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="">All Scopes</option>
                 {EXTERIOR_SCOPES.map((s) => (
@@ -869,7 +869,7 @@ export default function AdminPricingPage() {
               <select
                 value={exteriorFinishFilter}
                 onChange={(e) => setExteriorFinishFilter(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="">All Finishes</option>
                 {FINISH_LEVELS.map((f) => (
@@ -880,24 +880,24 @@ export default function AdminPricingPage() {
               <select
                 value={exteriorViewFilter}
                 onChange={(e) => setExteriorViewFilter(e.target.value as any)}
-                className="px-3 py-1.5 text-xs bg-[#f7f5f0] border border-[#dcd7cb] rounded-md font-medium"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-950"
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active Only</option>
                 <option value="inactive">Inactive Drafts Only</option>
               </select>
 
-              <span className="ml-auto text-xs font-mono text-[#736046]">
+              <span className="ml-auto text-xs font-mono text-slate-500">
                 Showing {exteriorConfigs.length} exterior configurations
               </span>
             </div>
 
             {/* Exterior Table */}
-            <div className="bg-white border border-[#dcd7cb] rounded-xl shadow-sm overflow-hidden">
+            <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#f7f5f0] border-b border-[#dcd7cb] text-[#42463b] uppercase tracking-wider font-bold">
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
                       <th className="py-3 px-4">Exterior Type</th>
                       <th className="py-3 px-4">Exterior Scope</th>
                       <th className="py-3 px-4">Finish Level</th>
@@ -906,60 +906,60 @@ export default function AdminPricingPage() {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ebe8df]">
+                  <tbody className="divide-y divide-slate-100">
                     {exteriorLoading ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-[#42463b]">
-                          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#736046]" />
+                        <td colSpan={6} className="py-10 text-center text-slate-500">
+                          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-slate-400" />
                           <span>Loading exterior pricing configurations...</span>
                         </td>
                       </tr>
                     ) : exteriorConfigs.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-[#42463b]">
+                        <td colSpan={6} className="py-10 text-center text-slate-500">
                           No exterior configurations match current filters.
                         </td>
                       </tr>
                     ) : (
                       exteriorConfigs.map((cfg) => (
-                        <tr key={cfg.id} className="hover:bg-[#faf9f5] transition-colors">
-                          <td className="py-3 px-4 font-bold text-[#1f231d]">
+                        <tr key={cfg.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4 font-semibold text-slate-900">
                             {EXTERIOR_TYPE_LABELS[cfg.exteriorType]}
                           </td>
-                          <td className="py-3 px-4 text-[#42463b]">
+                          <td className="py-3 px-4 text-slate-600">
                             {EXTERIOR_SCOPE_LABELS[cfg.exteriorScope]}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-[#ebe8df] text-[#1f231d]">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium capitalize bg-slate-100 text-slate-700">
                               {cfg.finishLevel}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-mono font-bold text-[#1f231d]">
+                          <td className="py-3 px-4 font-mono font-semibold text-slate-900">
                             {formatPriceINR(cfg.minPrice)} – {formatPriceINR(cfg.maxPrice)}
                           </td>
                           <td className="py-3 px-4 text-center">
                             <button
                               onClick={() => handleToggleExteriorActive(cfg)}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase transition-colors ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${
                                 cfg.isActive
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                  : 'bg-stone-200 text-stone-700 border border-stone-300'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
                               }`}
                             >
-                              {cfg.isActive ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                              {cfg.isActive ? <CheckCircle2 className="w-3 h-3 text-emerald-500" /> : <XCircle className="w-3 h-3 text-slate-400" />}
                               <span>{cfg.isActive ? 'Active' : 'Draft'}</span>
                             </button>
                           </td>
-                          <td className="py-3 px-4 text-right space-x-2">
+                          <td className="py-3 px-4 text-right space-x-1.5">
                             <button
                               onClick={() => openEditExteriorModal(cfg)}
-                              className="btn-admin-secondary px-2 py-1 text-xs rounded"
+                              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1"
                             >
-                              <Edit2 className="w-3 h-3 inline mr-1" /> Edit
+                              <Edit2 className="w-3 h-3 inline" /> Edit
                             </button>
                             <button
                               onClick={() => handleDeleteExterior(cfg)}
-                              className="px-2 py-1 text-xs rounded text-rose-700 hover:bg-rose-50"
+                              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition inline-flex items-center"
                             >
                               <Trash2 className="w-3 h-3 inline" />
                             </button>
@@ -978,26 +978,26 @@ export default function AdminPricingPage() {
         {/* INTERIOR MODAL */}
         {/* ========================================================================= */}
         {isInteriorModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#dcd7cb] shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 bg-[#f7f5f0] border-b border-[#dcd7cb] flex items-center justify-between">
-                <h3 className="font-serif font-bold text-lg text-[#1f231d]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
+              <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 className="font-semibold text-base text-slate-900">
                   {editingInteriorConfig ? 'Edit Interior Pricing' : 'New Interior Rule'}
                 </h3>
-                <button onClick={() => setIsInteriorModalOpen(false)} className="p-1 text-[#42463b] hover:bg-[#ebe8df] rounded">
-                  <X className="w-5 h-5" />
+                <button onClick={() => setIsInteriorModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition">
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleSubmitInteriorConfig} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Property Type
                   </label>
                   <select
                     value={interiorFormData.propertyType}
                     onChange={(e) => setInteriorFormData({ ...interiorFormData, propertyType: e.target.value as PropertyType })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                   >
                     {PROPERTY_TYPES.map((p) => (
                       <option key={p} value={p}>{p}</option>
@@ -1006,13 +1006,13 @@ export default function AdminPricingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Project Scope
                   </label>
                   <select
                     value={interiorFormData.projectType}
                     onChange={(e) => setInteriorFormData({ ...interiorFormData, projectType: e.target.value as ProjectType })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                   >
                     {PROJECT_TYPES.map((t) => (
                       <option key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</option>
@@ -1021,13 +1021,13 @@ export default function AdminPricingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Finish Level
                   </label>
                   <select
                     value={interiorFormData.finishLevel}
                     onChange={(e) => setInteriorFormData({ ...interiorFormData, finishLevel: e.target.value as FinishLevel })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                   >
                     {FINISH_LEVELS.map((f) => (
                       <option key={f} value={f}>{FINISH_LEVEL_LABELS[f]}</option>
@@ -1037,7 +1037,7 @@ export default function AdminPricingPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
                       Min Price (₹)
                     </label>
                     <input
@@ -1045,11 +1045,11 @@ export default function AdminPricingPage() {
                       step={50000}
                       value={interiorFormData.minPrice}
                       onChange={(e) => setInteriorFormData({ ...interiorFormData, minPrice: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
                       Max Price (₹)
                     </label>
                     <input
@@ -1057,33 +1057,33 @@ export default function AdminPricingPage() {
                       step={50000}
                       value={interiorFormData.maxPrice}
                       onChange={(e) => setInteriorFormData({ ...interiorFormData, maxPrice: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-2">
+                <div className="flex items-center gap-2.5 pt-2">
                   <input
                     type="checkbox"
                     id="interior-is-active"
                     checked={interiorFormData.isActive}
                     onChange={(e) => setInteriorFormData({ ...interiorFormData, isActive: e.target.checked })}
-                    className="w-4 h-4 rounded text-[#1f231d] border-[#dcd7cb]"
+                    className="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-950"
                   />
-                  <label htmlFor="interior-is-active" className="text-xs font-bold uppercase tracking-wider text-[#1f231d]">
+                  <label htmlFor="interior-is-active" className="text-xs font-medium text-slate-700">
                     Activate rule immediately in live estimator
                   </label>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#ebe8df]">
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setIsInteriorModalOpen(false)}
-                    className="btn-admin-secondary px-4 py-2 text-xs rounded-lg"
+                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn-admin-primary px-5 py-2 text-xs rounded-lg">
+                  <button type="submit" className="px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs">
                     Save Interior Configuration
                   </button>
                 </div>
@@ -1096,26 +1096,26 @@ export default function AdminPricingPage() {
         {/* EXTERIOR MODAL */}
         {/* ========================================================================= */}
         {isExteriorModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#dcd7cb] shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 bg-[#f7f5f0] border-b border-[#dcd7cb] flex items-center justify-between">
-                <h3 className="font-serif font-bold text-lg text-[#1f231d]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
+              <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 className="font-semibold text-base text-slate-900">
                   {editingExteriorConfig ? 'Edit Exterior Pricing' : 'New Exterior Rule'}
                 </h3>
-                <button onClick={() => setIsExteriorModalOpen(false)} className="p-1 text-[#42463b] hover:bg-[#ebe8df] rounded">
-                  <X className="w-5 h-5" />
+                <button onClick={() => setIsExteriorModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition">
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleSubmitExteriorConfig} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Exterior Project Type
                   </label>
                   <select
                     value={exteriorFormData.exteriorType}
                     onChange={(e) => setExteriorFormData({ ...exteriorFormData, exteriorType: e.target.value as ExteriorProjectType })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                   >
                     {EXTERIOR_PROJECT_TYPES.map((t) => (
                       <option key={t} value={t}>{EXTERIOR_TYPE_LABELS[t]}</option>
@@ -1124,13 +1124,13 @@ export default function AdminPricingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Exterior Scope
                   </label>
                   <select
                     value={exteriorFormData.exteriorScope}
                     onChange={(e) => setExteriorFormData({ ...exteriorFormData, exteriorScope: e.target.value as ExteriorScope })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                   >
                     {EXTERIOR_SCOPES.map((s) => (
                       <option key={s} value={s}>{EXTERIOR_SCOPE_LABELS[s]}</option>
@@ -1139,13 +1139,13 @@ export default function AdminPricingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Finish Level
                   </label>
                   <select
                     value={exteriorFormData.finishLevel}
                     onChange={(e) => setExteriorFormData({ ...exteriorFormData, finishLevel: e.target.value as FinishLevel })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                   >
                     {FINISH_LEVELS.map((f) => (
                       <option key={f} value={f}>{FINISH_LEVEL_LABELS[f]}</option>
@@ -1155,7 +1155,7 @@ export default function AdminPricingPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
                       Min Price (₹)
                     </label>
                     <input
@@ -1163,11 +1163,11 @@ export default function AdminPricingPage() {
                       step={50000}
                       value={exteriorFormData.minPrice}
                       onChange={(e) => setExteriorFormData({ ...exteriorFormData, minPrice: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
                       Max Price (₹)
                     </label>
                     <input
@@ -1175,33 +1175,33 @@ export default function AdminPricingPage() {
                       step={50000}
                       value={exteriorFormData.maxPrice}
                       onChange={(e) => setExteriorFormData({ ...exteriorFormData, maxPrice: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:outline-none focus:border-[#736046]"
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-2">
+                <div className="flex items-center gap-2.5 pt-2">
                   <input
                     type="checkbox"
                     id="exterior-is-active"
                     checked={exteriorFormData.isActive}
                     onChange={(e) => setExteriorFormData({ ...exteriorFormData, isActive: e.target.checked })}
-                    className="w-4 h-4 rounded text-[#1f231d] border-[#dcd7cb]"
+                    className="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-950"
                   />
-                  <label htmlFor="exterior-is-active" className="text-xs font-bold uppercase tracking-wider text-[#1f231d]">
+                  <label htmlFor="exterior-is-active" className="text-xs font-medium text-slate-700">
                     Activate rule immediately in live exterior estimator
                   </label>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#ebe8df]">
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setIsExteriorModalOpen(false)}
-                    className="btn-admin-secondary px-4 py-2 text-xs rounded-lg"
+                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn-admin-primary px-5 py-2 text-xs rounded-lg">
+                  <button type="submit" className="px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs">
                     Save Exterior Configuration
                   </button>
                 </div>
@@ -1214,27 +1214,27 @@ export default function AdminPricingPage() {
         {/* BULK CONFIRMATION MODAL */}
         {/* ========================================================================= */}
         {bulkConfirmModal.open && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#dcd7cb] shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in-95">
-              <div className="flex items-center gap-3 text-amber-700 mb-3">
-                <ShieldAlert className="w-6 h-6 shrink-0" />
-                <h3 className="font-serif font-bold text-lg text-[#1f231d]">{bulkConfirmModal.title}</h3>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in-95">
+              <div className="flex items-center gap-3 text-amber-600 mb-3">
+                <ShieldAlert className="w-5 h-5 shrink-0" />
+                <h3 className="font-semibold text-base text-slate-900">{bulkConfirmModal.title}</h3>
               </div>
-              <p className="text-sm text-[#42463b] mb-6 leading-relaxed">
+              <p className="text-xs text-slate-600 mb-6 leading-relaxed">
                 {bulkConfirmModal.description}
               </p>
-              <div className="flex items-center justify-end gap-3">
+              <div className="flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setBulkConfirmModal((prev) => ({ ...prev, open: false }))}
-                  className="btn-admin-secondary px-4 py-2 text-xs rounded-lg"
+                  className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleExecuteBulkAction}
-                  className="btn-admin-primary px-5 py-2 text-xs rounded-lg"
+                  className="px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs"
                 >
                   Confirm & Execute
                 </button>

@@ -362,13 +362,13 @@ export default function AdminSpacesPage() {
     >
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Category Navigation Tabs */}
-        <div className="flex border-b border-[#dcd7cb] bg-[#faf9f6] p-1.5 rounded-xl">
+        <div className="flex bg-slate-200/60 p-1 rounded-xl border border-slate-200">
           <button
             onClick={() => setActiveTab('interior')}
-            className={`flex-1 py-3 px-4 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
               activeTab === 'interior'
-                ? 'bg-[#1f231d] text-white shadow-xs'
-                : 'text-[#42463b] hover:text-[#1f231d] hover:bg-[#ebe8df]'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Home className="w-4 h-4" />
@@ -376,10 +376,10 @@ export default function AdminSpacesPage() {
           </button>
           <button
             onClick={() => setActiveTab('exterior')}
-            className={`flex-1 py-3 px-4 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
               activeTab === 'exterior'
-                ? 'bg-[#1f231d] text-white shadow-xs'
-                : 'text-[#42463b] hover:text-[#1f231d] hover:bg-[#ebe8df]'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Trees className="w-4 h-4" />
@@ -388,21 +388,21 @@ export default function AdminSpacesPage() {
         </div>
 
         {/* Action & Filter Toolbar */}
-        <div className="bg-white border border-[#dcd7cb] rounded-xl p-5 shadow-xs space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#736046]">
-                <LayoutGrid className="w-4 h-4 text-[#736046]" />
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <LayoutGrid className="w-3.5 h-3.5 text-slate-400" />
                 <span>
                   {activeTab === 'interior' ? 'Interior Space Catalog' : 'Exterior Options Catalog'}
                 </span>
               </div>
-              <h2 className="text-xl font-serif font-bold text-[#1f231d] mt-1">
+              <h2 className="text-lg font-semibold text-slate-900 mt-1">
                 {activeTab === 'interior'
                   ? `Interior Spaces (${options.length} Configured)`
                   : `Exterior Options (${options.length} Configured)`}
               </h2>
-              <p className="text-xs text-[#42463b] mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 {activeTab === 'interior'
                   ? 'Active spaces appear under "Customize" during the customer Interior journey.'
                   : 'Active options populate Step 2 (Project Type) and Step 3 (Architectural Scope) in the Exterior journey.'}
@@ -413,7 +413,7 @@ export default function AdminSpacesPage() {
               <button
                 onClick={handleSeedDefaults}
                 disabled={syncing}
-                className="btn-admin-secondary px-3.5 py-2 text-xs rounded-lg flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
                 title={`Sync architectural default ${activeTab} options`}
               >
                 {syncing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
@@ -421,7 +421,7 @@ export default function AdminSpacesPage() {
               </button>
               <button
                 onClick={handleOpenCreate}
-                className="btn-admin-primary px-4 py-2 text-xs rounded-lg flex items-center gap-1.5"
+                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Add {activeTab === 'interior' ? 'Interior Space' : 'Exterior Option'}</span>
@@ -430,20 +430,20 @@ export default function AdminSpacesPage() {
           </div>
 
           {/* Search & Filter Bar */}
-          <div className="pt-3 border-t border-[#ebe8df] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#736046]" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder={`Search ${activeTab} options by name, description, or slug...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs border border-[#dcd7cb] rounded-lg bg-[#faf9f6] focus:border-[#736046] focus:bg-white focus:outline-none"
+                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900 placeholder:text-slate-400"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#736046] hover:text-[#1f231d]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -453,33 +453,33 @@ export default function AdminSpacesPage() {
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {/* Exterior Group Filter */}
               {activeTab === 'exterior' && (
-                <div className="inline-flex rounded-lg border border-[#dcd7cb] p-0.5 bg-[#faf9f6]">
+                <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
                   <button
                     onClick={() => setExteriorGroupFilter('all')}
-                    className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider transition ${
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
                       exteriorGroupFilter === 'all'
-                        ? 'bg-[#1f231d] text-white'
-                        : 'text-[#42463b] hover:text-[#1f231d]'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     All Groups
                   </button>
                   <button
                     onClick={() => setExteriorGroupFilter('type')}
-                    className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider transition ${
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
                       exteriorGroupFilter === 'type'
-                        ? 'bg-[#1f231d] text-white'
-                        : 'text-[#42463b] hover:text-[#1f231d]'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Project Types
                   </button>
                   <button
                     onClick={() => setExteriorGroupFilter('scope')}
-                    className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider transition ${
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
                       exteriorGroupFilter === 'scope'
-                        ? 'bg-[#1f231d] text-white'
-                        : 'text-[#42463b] hover:text-[#1f231d]'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Scopes
@@ -488,33 +488,33 @@ export default function AdminSpacesPage() {
               )}
 
               {/* Status Filter */}
-              <div className="inline-flex rounded-lg border border-[#dcd7cb] p-0.5 bg-[#faf9f6]">
+              <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
                 <button
                   onClick={() => setStatusFilter('all')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider transition ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
                     statusFilter === 'all'
-                      ? 'bg-[#1f231d] text-white'
-                      : 'text-[#42463b] hover:text-[#1f231d]'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   All Status
                 </button>
                 <button
                   onClick={() => setStatusFilter('active')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider transition ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
                     statusFilter === 'active'
-                      ? 'bg-[#1f231d] text-white'
-                      : 'text-[#42463b] hover:text-[#1f231d]'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Active Only
                 </button>
                 <button
                   onClick={() => setStatusFilter('inactive')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider transition ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
                     statusFilter === 'inactive'
-                      ? 'bg-[#1f231d] text-white'
-                      : 'text-[#42463b] hover:text-[#1f231d]'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Disabled Only
@@ -525,37 +525,37 @@ export default function AdminSpacesPage() {
         </div>
 
         {/* Options Table */}
-        <div className="bg-white border border-[#dcd7cb] rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#f7f5f0] border-b border-[#dcd7cb] text-[#42463b] uppercase tracking-wider font-bold">
-                  <th className="py-3.5 px-4 w-12 text-center">Order</th>
-                  <th className="py-3.5 px-4">Option Name &amp; Slug</th>
-                  {activeTab === 'exterior' && <th className="py-3.5 px-4">Group</th>}
-                  <th className="py-3.5 px-4 hidden md:table-cell">Subtitle &amp; Description</th>
-                  {activeTab === 'interior' && <th className="py-3.5 px-4">Baseline Price</th>}
-                  <th className="py-3.5 px-4 text-center">Status</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                  <th className="py-3 px-4 w-12 text-center">Order</th>
+                  <th className="py-3 px-4">Option Name &amp; Slug</th>
+                  {activeTab === 'exterior' && <th className="py-3 px-4">Group</th>}
+                  <th className="py-3 px-4 hidden md:table-cell">Subtitle &amp; Description</th>
+                  {activeTab === 'interior' && <th className="py-3 px-4">Baseline Price</th>}
+                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ebe8df]">
+              <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-14 text-center text-[#42463b]">
+                    <td colSpan={7} className="py-14 text-center text-slate-500">
                       <div className="flex flex-col items-center gap-2">
-                        <RefreshCw className="w-5 h-5 animate-spin text-[#736046]" />
+                        <RefreshCw className="w-5 h-5 animate-spin text-slate-400" />
                         <span>Loading {activeTab} options...</span>
                       </div>
                     </td>
                   </tr>
                 ) : filteredOptions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#42463b]">
+                    <td colSpan={7} className="py-12 text-center text-slate-500">
                       <div className="flex flex-col items-center gap-2">
-                        <Layers className="w-6 h-6 text-[#736046] opacity-60" />
-                        <span className="font-bold text-sm">No options match your criteria</span>
-                        <p className="text-xs text-[#736046]">
+                        <Layers className="w-6 h-6 text-slate-400 opacity-60" />
+                        <span className="font-semibold text-sm text-slate-800">No options match your criteria</span>
+                        <p className="text-xs text-slate-500">
                           {searchQuery
                             ? 'Try refining your search keyword or clearing filters.'
                             : `Click "Add ${activeTab === 'interior' ? 'Interior Space' : 'Exterior Option'}" or "Restore Defaults" to begin.`}
@@ -567,25 +567,25 @@ export default function AdminSpacesPage() {
                   filteredOptions.map((item) => (
                     <tr
                       key={item.id}
-                      className={`hover:bg-[#faf9f5] transition-colors ${
-                        !item.isActive ? 'opacity-65 bg-[#fbfbfa]' : ''
+                      className={`hover:bg-slate-50/70 transition-colors ${
+                        !item.isActive ? 'opacity-65 bg-slate-50/30' : ''
                       }`}
                     >
-                      <td className="py-3.5 px-4 text-center font-bold text-[#736046]">
+                      <td className="py-3 px-4 text-center font-mono font-medium text-slate-400">
                         {item.displayOrder}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-sm text-[#1f231d]">{item.name}</div>
-                        <div className="font-mono text-[10px] text-[#736046] mt-0.5">{item.slug}</div>
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-slate-900">{item.name}</div>
+                        <div className="font-mono text-[10px] text-slate-400 mt-0.5">{item.slug}</div>
                       </td>
 
                       {activeTab === 'exterior' && (
-                        <td className="py-3.5 px-4">
+                        <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider ${
                               item.group === 'type'
-                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                : 'bg-blue-100 text-blue-900 border border-blue-300'
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : 'bg-blue-50 text-blue-800 border border-blue-200'
                             }`}
                           >
                             {item.group === 'type' ? 'Project Type' : 'Scope'}
@@ -593,49 +593,49 @@ export default function AdminSpacesPage() {
                         </td>
                       )}
 
-                      <td className="py-3.5 px-4 hidden md:table-cell max-w-xs">
-                        {item.subtitle && <div className="font-medium text-[#1f231d]">{item.subtitle}</div>}
-                        <div className="text-[11px] text-[#42463b] line-clamp-2 leading-relaxed">
+                      <td className="py-3 px-4 hidden md:table-cell max-w-xs">
+                        {item.subtitle && <div className="font-medium text-slate-900">{item.subtitle}</div>}
+                        <div className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
                           {item.description}
                         </div>
                       </td>
 
                       {activeTab === 'interior' && (
-                        <td className="py-3.5 px-4 font-mono font-bold text-[#1f231d]">
+                        <td className="py-3 px-4 font-mono font-semibold text-slate-900">
                           {formatPrice(item.baseMinPrice)} – {formatPrice(item.baseMaxPrice)}
                         </td>
                       )}
 
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3 px-4 text-center">
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(item)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                             item.isActive
-                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
-                              : 'bg-stone-200 text-stone-700 border border-stone-300 hover:bg-stone-300'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
                           }`}
                         >
                           {item.isActive ? (
                             <>
-                              <Eye className="w-3 h-3" />
+                              <Eye className="w-3 h-3 text-emerald-500" />
                               <span>Active</span>
                             </>
                           ) : (
                             <>
-                              <EyeOff className="w-3 h-3" />
+                              <EyeOff className="w-3 h-3 text-slate-400" />
                               <span>Disabled</span>
                             </>
                           )}
                         </button>
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(item)}
-                            className="btn-admin-secondary px-2.5 py-1 text-xs rounded inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1 cursor-pointer"
                             title="Edit this option"
                           >
                             <Edit2 className="w-3 h-3" />
@@ -644,10 +644,10 @@ export default function AdminSpacesPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteModalItem(item)}
-                            className="p-1 rounded text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-medium rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                             title="Delete or Archive this option"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
                       </td>
@@ -663,25 +663,25 @@ export default function AdminSpacesPage() {
         {/* CREATE / EDIT MODAL */}
         {/* ========================================================== */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#dcd7cb] shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 bg-[#f7f5f0] border-b border-[#dcd7cb] flex items-center justify-between">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
+              <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                  <h3 className="font-serif font-bold text-lg text-[#1f231d]">
+                  <h3 className="font-semibold text-base text-slate-900">
                     {editingItem
                       ? `Edit ${formData.category === 'interior' ? 'Interior Space' : 'Exterior Option'}: ${formData.name}`
                       : `Add New ${formData.category === 'interior' ? 'Interior Space' : 'Exterior Option'}`}
                   </h3>
-                  <p className="text-xs text-[#736046]">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {editingItem ? `Slug: ${editingItem.slug}` : 'Define option parameters for customer questionnaires'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1 rounded-md text-[#42463b] hover:bg-[#ebe8df] cursor-pointer"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer transition"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
@@ -689,7 +689,7 @@ export default function AdminSpacesPage() {
                 {/* Exterior Group Selector */}
                 {formData.category === 'exterior' && (
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
                       Exterior Option Group
                     </label>
                     <select
@@ -697,7 +697,7 @@ export default function AdminSpacesPage() {
                       onChange={(e) =>
                         setFormData({ ...formData, group: e.target.value as ExteriorOptionGroup })
                       }
-                      className="w-full px-3 py-2 text-xs border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none bg-white"
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                     >
                       <option value="type">Step 2: Exterior Project Type (e.g. Facade, Villa, Landscape)</option>
                       <option value="scope">Step 3: Architectural Scope (e.g. Surface, Renovation, Full Build)</option>
@@ -707,7 +707,7 @@ export default function AdminSpacesPage() {
 
                 {/* Display Name */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Display Name *
                   </label>
                   <input
@@ -716,13 +716,13 @@ export default function AdminSpacesPage() {
                     placeholder="e.g. Powder Room or Rooftop Terrace"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                   />
                 </div>
 
                 {/* Identifier / Slug */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Unique Identifier / Slug {editingItem && '(Locked)'}
                   </label>
                   <input
@@ -731,16 +731,16 @@ export default function AdminSpacesPage() {
                     placeholder="e.g. powder-room (auto-generated from name if blank)"
                     value={formData.slug}
                     onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                    className="w-full px-3 py-2 text-xs font-mono border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none disabled:bg-[#f7f5f0]"
+                    className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 disabled:bg-slate-100 disabled:text-slate-500 text-slate-900"
                   />
-                  <p className="text-[11px] text-[#736046] mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Permanent slug used for pricing lookups and inquiry references.
                   </p>
                 </div>
 
                 {/* Subtitle / Scope Tag */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Subtitle / Badge Tag
                   </label>
                   <input
@@ -748,13 +748,13 @@ export default function AdminSpacesPage() {
                     placeholder="e.g. Executive guest suite or Entrance gate hardscape"
                     value={formData.subtitle}
                     onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                   />
                 </div>
 
                 {/* Architectural Description */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Architectural Description *
                   </label>
                   <textarea
@@ -763,13 +763,13 @@ export default function AdminSpacesPage() {
                     placeholder="Detail the materials, scope, lighting and architectural execution..."
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                   />
                 </div>
 
                 {/* Optional Image URL */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Image URL (Optional)
                   </label>
                   <input
@@ -777,13 +777,13 @@ export default function AdminSpacesPage() {
                     placeholder="https://res.cloudinary.com/... or /images/..."
                     value={formData.imageUrl}
                     onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                   />
                 </div>
 
                 {/* Display Order */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     Display Order (#)
                   </label>
                   <input
@@ -791,15 +791,15 @@ export default function AdminSpacesPage() {
                     min={1}
                     value={formData.displayOrder}
                     onChange={(e) => setFormData({ ...formData, displayOrder: Number(e.target.value) })}
-                    className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                   />
                 </div>
 
                 {/* Interior Pricing Range */}
                 {formData.category === 'interior' && (
-                  <div className="grid grid-cols-2 gap-3 pt-1 border-t border-[#ebe8df]">
+                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
                         Baseline Min Price (₹)
                       </label>
                       <input
@@ -807,11 +807,11 @@ export default function AdminSpacesPage() {
                         step={5000}
                         value={formData.baseMinPrice}
                         onChange={(e) => setFormData({ ...formData, baseMinPrice: Number(e.target.value) })}
-                        className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-[#42463b] mb-1">
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
                         Baseline Max Price (₹)
                       </label>
                       <input
@@ -819,42 +819,42 @@ export default function AdminSpacesPage() {
                         step={5000}
                         value={formData.baseMaxPrice}
                         onChange={(e) => setFormData({ ...formData, baseMaxPrice: Number(e.target.value) })}
-                        className="w-full px-3 py-2 text-sm border border-[#dcd7cb] rounded-md focus:border-[#736046] focus:outline-none"
+                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                       />
                     </div>
                   </div>
                 )}
 
                 {/* Active Checkbox */}
-                <div className="flex items-center gap-3 pt-2">
+                <div className="flex items-center gap-2.5 pt-2">
                   <input
                     type="checkbox"
                     id="option-active-toggle"
                     checked={formData.isActive}
                     onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                    className="w-4 h-4 rounded text-[#1f231d] border-[#dcd7cb] focus:ring-[#736046] cursor-pointer"
+                    className="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-950 cursor-pointer"
                   />
                   <label
                     htmlFor="option-active-toggle"
-                    className="text-xs font-bold uppercase tracking-wider text-[#1f231d] cursor-pointer"
+                    className="text-xs font-medium text-slate-700 cursor-pointer"
                   >
                     Enable this option in the customer questionnaire
                   </label>
                 </div>
 
                 {/* Modal Actions */}
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#ebe8df]">
+                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="btn-admin-secondary px-4 py-2 text-xs rounded-lg cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="btn-admin-primary px-5 py-2 text-xs rounded-lg flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs flex items-center gap-1.5 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -873,32 +873,32 @@ export default function AdminSpacesPage() {
         {/* DELETE / ARCHIVE CONFIRMATION MODAL */}
         {/* ========================================================== */}
         {deleteModalItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#dcd7cb] shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
               <div className="p-6 space-y-4">
-                <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center mx-auto">
-                  <AlertTriangle className="w-6 h-6" />
+                <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                  <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="text-center">
-                  <h3 className="font-serif font-bold text-lg text-[#1f231d]">
+                  <h3 className="font-semibold text-base text-slate-900">
                     Delete Option: {deleteModalItem.name}
                   </h3>
-                  <p className="text-xs text-[#736046] font-mono mt-0.5">{deleteModalItem.slug}</p>
+                  <p className="text-xs text-slate-500 font-mono mt-0.5">{deleteModalItem.slug}</p>
                 </div>
 
-                <div className="p-3.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg text-xs text-[#42463b] space-y-2">
-                  <p className="font-semibold text-[#1f231d]">Historical Reference Safeguard:</p>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-1.5">
+                  <p className="font-medium text-slate-800">Historical Reference Safeguard:</p>
                   <p className="leading-relaxed">
                     If this option has been selected in past customer estimates, it will be <strong>archived &amp; deactivated</strong> to protect historical inquiries. If no inquiries reference it, it will be permanently deleted.
                   </p>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-2">
+                <div className="flex items-center justify-end gap-2.5 pt-2">
                   <button
                     type="button"
                     onClick={() => setDeleteModalItem(null)}
                     disabled={isDeleting}
-                    className="btn-admin-secondary px-4 py-2 text-xs rounded-lg cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -906,7 +906,7 @@ export default function AdminSpacesPage() {
                     type="button"
                     onClick={handleConfirmDelete}
                     disabled={isDeleting}
-                    className="btn-admin-danger px-5 py-2 text-xs rounded-lg flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition shadow-xs flex items-center gap-1.5 cursor-pointer"
                   >
                     {isDeleting ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />

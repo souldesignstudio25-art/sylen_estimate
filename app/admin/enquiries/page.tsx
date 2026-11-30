@@ -68,6 +68,40 @@ export default function AdminEnquiriesPage() {
   const [showDeleted, setShowDeleted] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
+  // Customer History Modal State
+  const [customerHistoryContact, setCustomerHistoryContact] = useState<{ name: string; phone: string; email?: string } | null>(null)
+  const [customerHistoryList, setCustomerHistoryList] = useState<EstimateRecord[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+
+  // Fetch all historical enquiries for a specific customer contact
+  async function openCustomerHistory(enquiry: EstimateRecord) {
+    const contact = enquiry.e164PhoneNumber || enquiry.mobileNumber || enquiry.email || ''
+    if (!contact) return
+    setCustomerHistoryContact({
+      name: enquiry.fullName,
+      phone: enquiry.e164PhoneNumber || enquiry.mobileNumber,
+      email: enquiry.email,
+    })
+    setHistoryLoading(true)
+    try {
+      const token = await getAdminIdToken()
+      const res = await fetch(`/api/admin/enquiries?customerContact=${encodeURIComponent(contact)}&limit=100`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const payload = await res.json()
+      if (payload.success && payload.data?.enquiries) {
+        setCustomerHistoryList(payload.data.enquiries)
+      } else {
+        setCustomerHistoryList([])
+      }
+    } catch (err) {
+      console.error('Error fetching customer history:', err)
+      toast.error('History Error', { description: 'Could not load customer history.' })
+    } finally {
+      setHistoryLoading(false)
+    }
+  }
+
   const fetchEnquiries = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -285,11 +319,11 @@ export default function AdminEnquiriesPage() {
     >
       <div className="space-y-6">
         {/* Controls Bar */}
-        <div className="bg-white border border-[#e5e2da] p-4 rounded-lg shadow-sm space-y-4">
+        <div className="bg-white border border-slate-200/80 p-4 rounded-xl shadow-xs space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Search */}
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[#a49d8e] absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <input
                 type="text"
                 value={search}
@@ -297,8 +331,8 @@ export default function AdminEnquiriesPage() {
                   setSearch(e.target.value)
                   setPage(1)
                 }}
-                placeholder="Search by customer name, phone or country..."
-                className="w-full h-10 pl-10 pr-4 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs text-[#242821] focus:outline-none focus:ring-1 focus:ring-[#9b805e]"
+                placeholder="Search by customer name, phone, email or country..."
+                className="w-full h-10 pl-10 pr-4 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition"
               />
             </div>
 
@@ -307,19 +341,19 @@ export default function AdminEnquiriesPage() {
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="btn-admin-secondary inline-flex items-center gap-2 px-3.5 py-2 rounded text-xs transition"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-xs"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export to CSV</span>
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Export CSV</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
                   fetchEnquiries()
-                  toast.info('Enquiries list refreshed')
+                  toast.info('Enquiries refreshed')
                 }}
-                className="btn-admin-secondary p-2 rounded transition"
+                className="p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition shadow-xs"
                 title="Refresh table"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -328,10 +362,10 @@ export default function AdminEnquiriesPage() {
           </div>
 
           {/* Filter Row */}
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#e5e2da] text-xs">
-            <div className="flex items-center gap-1.5 text-[#77786e]">
-              <Filter className="w-3.5 h-3.5 text-[#8b7659]" />
-              <span className="font-semibold uppercase tracking-wider text-[10px]">Filter by:</span>
+          <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100 text-xs">
+            <div className="flex items-center gap-1.5 text-slate-500">
+              <Filter className="w-3.5 h-3.5 text-slate-400" />
+              <span className="font-semibold uppercase tracking-wider text-[10px]">Filter:</span>
             </div>
 
             {/* Lead Status */}
@@ -341,7 +375,7 @@ export default function AdminEnquiriesPage() {
                 setStatusFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-8 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs text-[#242821] focus:outline-none"
+              className="h-8 px-2.5 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:border-indigo-600"
             >
               <option value="">All Statuses</option>
               {LEAD_STATUSES.map((s) => (
@@ -358,9 +392,9 @@ export default function AdminEnquiriesPage() {
                 setPropertyFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-8 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs text-[#242821] focus:outline-none"
+              className="h-8 px-2.5 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:border-indigo-600"
             >
-              <option value="">All Spaces</option>
+              <option value="">All Spaces / Types</option>
               <option value="1 BHK">1 BHK</option>
               <option value="2 BHK">2 BHK</option>
               <option value="3 BHK">3 BHK</option>
@@ -374,7 +408,7 @@ export default function AdminEnquiriesPage() {
                 setFinishFilter(e.target.value)
                 setPage(1)
               }}
-              className="h-8 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs text-[#242821] focus:outline-none"
+              className="h-8 px-2.5 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:border-indigo-600"
             >
               <option value="">All Finishes</option>
               <option value="essential">Essential</option>
@@ -386,7 +420,7 @@ export default function AdminEnquiriesPage() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="h-8 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs text-[#242821] focus:outline-none ml-auto"
+              className="h-8 px-2.5 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:border-indigo-600 sm:ml-auto"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="oldest">Sort: Oldest First</option>
@@ -395,12 +429,12 @@ export default function AdminEnquiriesPage() {
             </select>
 
             {/* Include Soft-Deleted */}
-            <label className="flex items-center gap-1.5 text-[#57594f] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-slate-600 cursor-pointer font-medium">
               <input
                 type="checkbox"
                 checked={showDeleted}
                 onChange={(e) => setShowDeleted(e.target.checked)}
-                className="rounded border-[#e5e2da] text-[#343a30]"
+                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               <span>Show Archived</span>
             </label>
@@ -408,11 +442,11 @@ export default function AdminEnquiriesPage() {
         </div>
 
         {/* Data Table */}
-        <div className="bg-white border border-[#e5e2da] rounded-lg shadow-sm overflow-hidden">
+        <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs overflow-hidden">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center text-[#77786e] space-y-3">
-              <div className="w-6 h-6 border-2 border-[#343a30] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs uppercase tracking-wider">Fetching enquiries...</span>
+            <div className="py-24 flex flex-col items-center justify-center text-slate-400 space-y-3">
+              <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs uppercase tracking-wider font-semibold text-slate-500">Fetching enquiries...</span>
             </div>
           ) : error ? (
             <div className="p-8 text-center text-xs text-rose-700 bg-rose-50 flex items-center justify-center gap-2">
@@ -420,7 +454,7 @@ export default function AdminEnquiriesPage() {
               <span>{error}</span>
             </div>
           ) : enquiries.length === 0 ? (
-            <div className="py-16 text-center text-xs text-[#88877d] space-y-2">
+            <div className="py-20 text-center text-xs text-slate-500 space-y-2">
               <p>No customer enquiries match your current search and filters.</p>
               {(search || statusFilter || propertyFilter || finishFilter) && (
                 <button
@@ -432,7 +466,7 @@ export default function AdminEnquiriesPage() {
                     setFinishFilter('')
                     setPage(1)
                   }}
-                  className="text-[#8b7659] underline font-medium"
+                  className="text-indigo-600 hover:underline font-semibold"
                 >
                   Clear all filters
                 </button>
@@ -442,32 +476,33 @@ export default function AdminEnquiriesPage() {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#fbfaf7] text-[#77786e] uppercase tracking-wider border-b border-[#e5e2da]">
+                  <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200 text-[11px] font-semibold">
                     <tr>
                       <th className="py-3 px-4 w-10">
                         <input
                           type="checkbox"
                           checked={selectedIds.length === enquiries.length && enquiries.length > 0}
                           onChange={toggleSelectAll}
+                          className="rounded border-slate-300 text-indigo-600"
                         />
                       </th>
-                      <th className="py-3 px-4">Customer Name</th>
+                      <th className="py-3 px-4">Customer</th>
                       <th className="py-3 px-4">Contact Phone</th>
-                      <th className="py-3 px-4">Space</th>
+                      <th className="py-3 px-4">Category / Space</th>
                       <th className="py-3 px-4">Scope</th>
                       <th className="py-3 px-4">Finish</th>
                       <th className="py-3 px-4">Ballpark Range</th>
-                      <th className="py-3 px-4">Lead Status</th>
+                      <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4">Date</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f7f5f0]">
+                  <tbody className="divide-y divide-slate-100">
                     {enquiries.map((enquiry) => (
                       <tr
                         key={enquiry.estimateId}
-                        className={`hover:bg-[#fbfaf7] transition ${
-                          enquiry.isDeleted ? 'bg-rose-50/40 opacity-75' : ''
+                        className={`hover:bg-slate-50/70 transition ${
+                          enquiry.isDeleted ? 'bg-rose-50/30 opacity-75' : ''
                         }`}
                       >
                         <td className="py-3 px-4">
@@ -475,38 +510,54 @@ export default function AdminEnquiriesPage() {
                             type="checkbox"
                             checked={selectedIds.includes(enquiry.estimateId)}
                             onChange={() => toggleSelectOne(enquiry.estimateId)}
+                            className="rounded border-slate-300 text-indigo-600"
                           />
                         </td>
-                        <td className="py-3 px-4 font-medium text-[#242821]">
-                          <button
-                            type="button"
-                            onClick={() => openDetail(enquiry)}
-                            className="hover:text-[#8b7659] hover:underline text-left"
-                          >
-                            {enquiry.fullName}
-                          </button>
-                          {enquiry.isDeleted && (
-                            <span className="ml-2 px-1.5 py-0.5 bg-rose-100 text-rose-800 text-[9px] rounded uppercase font-semibold">
-                              Archived
-                            </span>
-                          )}
+                        <td className="py-3 px-4">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openDetail(enquiry)}
+                              className="font-semibold text-slate-900 hover:text-indigo-600 hover:underline text-left"
+                            >
+                              {enquiry.fullName}
+                            </button>
+                            {enquiry.customerEnquiryCount && enquiry.customerEnquiryCount > 1 ? (
+                              <button
+                                type="button"
+                                onClick={() => openCustomerHistory(enquiry)}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+                                title="Click to view all submissions from this customer"
+                              >
+                                <span>{enquiry.customerEnquiryCount} Enquiries</span>
+                              </button>
+                            ) : null}
+                            {enquiry.isDeleted && (
+                              <span className="px-1.5 py-0.5 bg-rose-100 text-rose-700 text-[9px] rounded uppercase font-semibold">
+                                Archived
+                              </span>
+                            )}
+                          </div>
+                          {enquiry.email ? (
+                            <span className="block text-[11px] text-slate-400 mt-0.5">{enquiry.email}</span>
+                          ) : null}
                         </td>
-                        <td className="py-3 px-4 text-[#57594f]">
+                        <td className="py-3 px-4 text-slate-600">
                           <div className="flex items-center gap-1.5">
-                            <span>{enquiry.country}</span>
-                            <span className="font-mono text-[11px] text-[#242821]">
+                            <span className="text-slate-400">{enquiry.country}</span>
+                            <span className="font-mono text-[11px] text-slate-900 font-medium">
                               {enquiry.e164PhoneNumber || enquiry.mobileNumber}
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-[#57594f]">
+                        <td className="py-3 px-4 text-slate-600 font-medium">
                           {enquiry.projectCategory === 'exterior'
-                            ? 'Exterior'
+                            ? `Exterior (${enquiry.exteriorType || 'Villa'})`
                             : enquiry.spaceSelectionMode === 'custom' && enquiry.selectedSpaces
                             ? `Custom (${enquiry.selectedSpaces.length})`
                             : enquiry.propertyType || 'Standard'}
                         </td>
-                        <td className="py-3 px-4 text-[#57594f] truncate max-w-[120px]">
+                        <td className="py-3 px-4 text-slate-600 font-medium truncate max-w-[120px]">
                           {enquiry.projectCategory === 'exterior'
                             ? enquiry.exteriorScope || enquiry.exteriorType || 'Exterior'
                             : enquiry.projectType === 'new-space'
@@ -517,37 +568,47 @@ export default function AdminEnquiriesPage() {
                             ? 'Partial Renovation'
                             : 'Standard'}
                         </td>
-                        <td className="py-3 px-4 capitalize text-[#57594f]">{enquiry.finishLevel}</td>
-                        <td className="py-3 px-4 font-medium text-[#242821]">
+                        <td className="py-3 px-4 capitalize text-slate-600 font-medium">{enquiry.finishLevel}</td>
+                        <td className="py-3 px-4 font-mono font-semibold text-slate-900">
                           {enquiry.pricingConfigured ? (
                             `₹${formatPriceINR(enquiry.estimatedMinPrice)} - ${formatPriceINR(enquiry.estimatedMaxPrice)}`
                           ) : (
-                            <span className="text-[#a49d8e] italic">Pending Curation</span>
+                            <span className="text-amber-700 italic">Pending Curation</span>
                           )}
                         </td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${
                               enquiry.leadStatus === 'New'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : enquiry.leadStatus === 'Converted'
-                                ? 'bg-blue-100 text-blue-800'
+                                ? 'bg-purple-50 text-purple-700 border border-purple-200'
                                 : enquiry.leadStatus === 'Closed' || enquiry.leadStatus === 'Not Interested'
-                                ? 'bg-gray-100 text-gray-700'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-slate-100 text-slate-700 border border-slate-200'
+                                : 'bg-blue-50 text-blue-700 border border-blue-200'
                             }`}
                           >
                             {enquiry.leadStatus}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-[#88877d] whitespace-nowrap">
+                        <td className="py-3 px-4 text-slate-400 whitespace-nowrap text-[11px]">
                           {new Date(enquiry.createdAt).toLocaleDateString()}
                         </td>
                         <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                          {enquiry.customerEnquiryCount && enquiry.customerEnquiryCount > 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => openCustomerHistory(enquiry)}
+                              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-indigo-600 transition"
+                              title="Customer History"
+                            >
+                              <UserCheck className="w-3.5 h-3.5" />
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => openDetail(enquiry)}
-                            className="btn-admin-secondary p-1.5 rounded transition"
+                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 transition"
                             title="View details"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -556,7 +617,7 @@ export default function AdminEnquiriesPage() {
                             <button
                               type="button"
                               onClick={() => handleToggleDelete(enquiry)}
-                              className="btn-admin-success p-1.5 rounded transition"
+                              className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
                               title="Restore archived enquiry"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -565,7 +626,7 @@ export default function AdminEnquiriesPage() {
                             <button
                               type="button"
                               onClick={() => handleToggleDelete(enquiry)}
-                              className="btn-admin-danger p-1.5 rounded transition"
+                              className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition"
                               title="Archive enquiry"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -579,7 +640,7 @@ export default function AdminEnquiriesPage() {
               </div>
 
               {/* Pagination */}
-              <div className="p-4 border-t border-[#dcd7cb] flex items-center justify-between text-xs text-[#1f231d] font-bold">
+              <div className="p-4 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-700 font-medium">
                 <span>
                   Showing {enquiries.length} of {totalCount} enquiries
                 </span>
@@ -588,19 +649,19 @@ export default function AdminEnquiriesPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="btn-admin-secondary p-1.5 rounded disabled:opacity-40 transition"
+                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition"
                     aria-label="Previous page"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="font-bold px-1">
+                  <span className="font-semibold px-1 text-slate-900">
                     Page {page} of {totalPages}
                   </span>
                   <button
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="btn-admin-secondary p-1.5 rounded disabled:opacity-40 transition"
+                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition"
                     aria-label="Next page"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -613,23 +674,37 @@ export default function AdminEnquiriesPage() {
 
         {/* Detail & Edit Modal / Drawer */}
         {selectedEnquiry && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div className="bg-white border border-[#e5e2da] rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 font-sans">
               {/* Modal Header */}
-              <div className="p-5 border-b border-[#e5e2da] flex items-center justify-between bg-[#fbfaf7]">
+              <div className="p-5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70">
                 <div>
-                  <span className="text-[10px] uppercase tracking-widest text-[#8b7659] font-semibold">
-                    Enquiry ID: {selectedEnquiry.estimateId}
-                  </span>
-                  <h3 className="text-base font-serif font-normal text-[#242821] mt-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
+                      ID: {selectedEnquiry.estimateId}
+                    </span>
+                    {selectedEnquiry.customerEnquiryCount && selectedEnquiry.customerEnquiryCount > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => openCustomerHistory(selectedEnquiry)}
+                        className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+                      >
+                        {selectedEnquiry.customerEnquiryCount} Submissions
+                      </button>
+                    ) : null}
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900 mt-1 font-sans">
                     {selectedEnquiry.fullName}
                   </h3>
+                  {selectedEnquiry.email ? (
+                    <p className="text-xs text-slate-500">{selectedEnquiry.email}</p>
+                  ) : null}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsEditing((prev) => !prev)}
-                    className="btn-admin-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-xs"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     <span>{isEditing ? 'Cancel Edit' : 'Edit Enquiry'}</span>
@@ -637,7 +712,7 @@ export default function AdminEnquiriesPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedEnquiry(null)}
-                    className="p-1.5 text-[#88877d] hover:text-[#242821]"
+                    className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -645,13 +720,13 @@ export default function AdminEnquiriesPage() {
               </div>
 
               {/* Direct Quick Action Contact CTAs */}
-              <div className="p-4 bg-[#f7f5f0] border-b border-[#e5e2da] flex flex-wrap items-center gap-3">
-                {/* WhatsApp (Accessible WCAG AA 8.3:1) */}
+              <div className="p-4 bg-slate-50/50 border-b border-slate-100 flex flex-wrap items-center gap-3">
+                {/* WhatsApp */}
                 <a
                   href={`https://wa.me/${(selectedEnquiry.e164PhoneNumber || selectedEnquiry.mobileNumber).replace(/\D/g, '')}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn-whatsapp-accessible inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#25D366] text-[#073516] rounded text-xs font-bold hover:bg-[#20ba5a] hover:text-[#03210d] transition shadow-sm"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#25D366] text-[#073516] rounded-lg text-xs font-bold hover:bg-[#20ba5a] transition shadow-xs"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-[#073516]" />
                   <span>WhatsApp Client</span>
@@ -660,11 +735,22 @@ export default function AdminEnquiriesPage() {
                 {/* Call */}
                 <a
                   href={`tel:${selectedEnquiry.e164PhoneNumber || selectedEnquiry.mobileNumber}`}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#343a30] text-white rounded text-xs font-medium hover:bg-[#242821] transition shadow-sm"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition shadow-xs"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>Call {selectedEnquiry.mobileNumber}</span>
                 </a>
+
+                {selectedEnquiry.customerEnquiryCount && selectedEnquiry.customerEnquiryCount > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => openCustomerHistory(selectedEnquiry)}
+                    className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold hover:bg-indigo-100 transition"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>View Customer History</span>
+                  </button>
+                ) : null}
               </div>
 
               {/* Modal Body */}
@@ -674,38 +760,38 @@ export default function AdminEnquiriesPage() {
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                           Customer Full Name
                         </label>
                         <input
                           type="text"
                           value={editFormData.fullName || ''}
                           onChange={(e) => setEditFormData({ ...editFormData, fullName: e.target.value })}
-                          className="w-full h-9 px-3 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                          className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                           Mobile Number
                         </label>
                         <input
                           type="text"
                           value={editFormData.mobileNumber || ''}
                           onChange={(e) => setEditFormData({ ...editFormData, mobileNumber: e.target.value })}
-                          className="w-full h-9 px-3 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                          className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div>
-                        <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                           Property Type
                         </label>
                         <select
                           value={editFormData.propertyType || ''}
                           onChange={(e) => setEditFormData({ ...editFormData, propertyType: e.target.value as PropertyType })}
-                          className="w-full h-9 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                          className="w-full h-9 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                         >
                           <option value="1 BHK">1 BHK</option>
                           <option value="2 BHK">2 BHK</option>
@@ -715,13 +801,13 @@ export default function AdminEnquiriesPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                           Project Scope
                         </label>
                         <select
                           value={editFormData.projectType || ''}
                           onChange={(e) => setEditFormData({ ...editFormData, projectType: e.target.value as ProjectType })}
-                          className="w-full h-9 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                          className="w-full h-9 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                         >
                           <option value="new-space">Designing a new space</option>
                           <option value="whole-renovation">Renovating the whole space</option>
@@ -730,13 +816,13 @@ export default function AdminEnquiriesPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                           Finish Level
                         </label>
                         <select
                           value={editFormData.finishLevel || ''}
                           onChange={(e) => setEditFormData({ ...editFormData, finishLevel: e.target.value as FinishLevel })}
-                          className="w-full h-9 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                          className="w-full h-9 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                         >
                           <option value="essential">Essential</option>
                           <option value="premium">Premium</option>
@@ -746,10 +832,10 @@ export default function AdminEnquiriesPage() {
                     </div>
 
                     {/* Recalculate option */}
-                    <div className="p-3 bg-[#f7f5f0] border border-[#e5e2da] rounded flex items-center justify-between">
+                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
                       <div>
-                        <span className="font-semibold text-[#242821]">Recalculate Ballpark Estimate</span>
-                        <p className="text-[11px] text-[#77786e]">
+                        <span className="font-semibold text-slate-900">Recalculate Ballpark Estimate</span>
+                        <p className="text-[11px] text-slate-500">
                           Update ballpark pricing automatically using current active Firestore pricing configurations
                         </p>
                       </div>
@@ -757,19 +843,19 @@ export default function AdminEnquiriesPage() {
                         type="checkbox"
                         checked={recalculateOnSave}
                         onChange={(e) => setRecalculateOnSave(e.target.checked)}
-                        className="w-4 h-4 text-[#343a30]"
+                        className="w-4 h-4 rounded text-indigo-600"
                       />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                           Lead Status
                         </label>
                         <select
                           value={editFormData.leadStatus || ''}
                           onChange={(e) => setEditFormData({ ...editFormData, leadStatus: e.target.value as LeadStatus })}
-                          className="w-full h-9 px-2 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                          className="w-full h-9 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                         >
                           {LEAD_STATUSES.map((s) => (
                             <option key={s} value={s}>
@@ -780,7 +866,7 @@ export default function AdminEnquiriesPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                           Assign To Team Member
                         </label>
                         <input
@@ -788,13 +874,13 @@ export default function AdminEnquiriesPage() {
                           value={editFormData.assignedTo || ''}
                           onChange={(e) => setEditFormData({ ...editFormData, assignedTo: e.target.value })}
                           placeholder="e.g. Senior Architect"
-                          className="w-full h-9 px-3 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                          className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[10px] uppercase font-semibold text-[#77786e] mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                         Internal Admin Notes
                       </label>
                       <textarea
@@ -802,7 +888,7 @@ export default function AdminEnquiriesPage() {
                         value={editFormData.adminNotes || ''}
                         onChange={(e) => setEditFormData({ ...editFormData, adminNotes: e.target.value })}
                         placeholder="Add notes about client conversation, site location, timeline..."
-                        className="w-full p-3 bg-[#fbfaf7] border border-[#e5e2da] rounded text-xs"
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-indigo-600 outline-none"
                       />
                     </div>
 
@@ -810,14 +896,14 @@ export default function AdminEnquiriesPage() {
                       <button
                         type="button"
                         onClick={() => setIsEditing(false)}
-                        className="btn-admin-secondary px-4 py-2 rounded text-xs font-semibold transition"
+                        className="px-4 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={handleSaveEdit}
-                        className="btn-admin-primary px-4 py-2 rounded text-xs font-semibold transition"
+                        className="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition shadow-xs"
                       >
                         Save Changes &amp; Log Audit
                       </button>
@@ -828,13 +914,13 @@ export default function AdminEnquiriesPage() {
                   <div className="space-y-6">
                     {/* Current Specifications & Pricing */}
                     <div>
-                      <h4 className="text-[10px] uppercase tracking-wider font-semibold text-[#88877d] mb-3">
+                      <h4 className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 mb-2">
                         Project &amp; Estimate Summary
                       </h4>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-[#fbfaf7] border border-[#e5e2da] rounded-lg">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50/80 border border-slate-200/80 rounded-xl">
                         <div>
-                          <span className="text-[#88877d] block text-[10px]">Category & Space</span>
-                          <span className="font-semibold text-[#242821] text-sm">
+                          <span className="text-slate-400 block text-[10px]">Category &amp; Space</span>
+                          <span className="font-semibold text-slate-900 text-xs">
                             {selectedEnquiry.projectCategory === 'exterior'
                               ? `Exterior (${selectedEnquiry.exteriorType || 'Villa'})`
                               : selectedEnquiry.spaceSelectionMode === 'custom' && selectedEnquiry.selectedSpaces
@@ -843,22 +929,22 @@ export default function AdminEnquiriesPage() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-[#88877d] block text-[10px]">Project Scope</span>
-                          <span className="font-semibold text-[#242821] text-sm capitalize">
+                          <span className="text-slate-400 block text-[10px]">Project Scope</span>
+                          <span className="font-semibold text-slate-900 text-xs capitalize">
                             {selectedEnquiry.projectCategory === 'exterior'
                               ? (selectedEnquiry.exteriorScope || 'Exterior Scope').replace('-', ' ')
                               : (selectedEnquiry.projectType || 'Standard').replace('-', ' ')}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[#88877d] block text-[10px]">Finish Level</span>
-                          <span className="font-semibold text-[#242821] text-sm capitalize">
+                          <span className="text-slate-400 block text-[10px]">Finish Level</span>
+                          <span className="font-semibold text-slate-900 text-xs capitalize">
                             {selectedEnquiry.finishLevel}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[#88877d] block text-[10px]">Ballpark Budget</span>
-                          <span className="font-serif font-normal text-sm text-[#242821]">
+                          <span className="text-slate-400 block text-[10px]">Ballpark Budget</span>
+                          <span className="font-semibold text-xs text-slate-900 font-mono">
                             ₹{formatPriceINR(selectedEnquiry.estimatedMinPrice)} - {formatPriceINR(selectedEnquiry.estimatedMaxPrice)}
                           </span>
                         </div>
@@ -867,29 +953,29 @@ export default function AdminEnquiriesPage() {
 
                     {/* Historical Preservation: Original Customer-Submitted Answers */}
                     {selectedEnquiry.originalSubmission && (
-                      <div className="p-4 bg-[#f7f5f0] border border-[#e5e2da] rounded-lg">
-                        <span className="text-[10px] uppercase tracking-widest text-[#8b7659] font-semibold block mb-1">
-                          Original Submitted Questionnaire Data (Preserved)
+                      <div className="p-4 bg-slate-50/60 border border-slate-200 rounded-xl">
+                        <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold block mb-1">
+                          Original Submitted Questionnaire Data (Preserved Snapshot)
                         </span>
-                        <p className="text-[11px] text-[#77786e] mb-2">
-                          Client submitted on {new Date(selectedEnquiry.createdAt).toLocaleString()}
+                        <p className="text-[11px] text-slate-400 mb-2">
+                          Submitted on {new Date(selectedEnquiry.createdAt).toLocaleString()}
                         </p>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                           <div>
-                            <span className="text-[#88877d]">Original Space:</span>{' '}
-                            <strong>{selectedEnquiry.originalSubmission.propertyType}</strong>
+                            <span className="text-slate-400">Original Space:</span>{' '}
+                            <strong className="text-slate-800">{selectedEnquiry.originalSubmission.propertyType || 'Standard'}</strong>
                           </div>
                           <div>
-                            <span className="text-[#88877d]">Original Scope:</span>{' '}
-                            <strong>{selectedEnquiry.originalSubmission.projectType}</strong>
+                            <span className="text-slate-400">Original Scope:</span>{' '}
+                            <strong className="text-slate-800">{selectedEnquiry.originalSubmission.projectType || 'Scope'}</strong>
                           </div>
                           <div>
-                            <span className="text-[#88877d]">Original Finish:</span>{' '}
-                            <strong>{selectedEnquiry.originalSubmission.finishLevel}</strong>
+                            <span className="text-slate-400">Original Finish:</span>{' '}
+                            <strong className="text-slate-800 capitalize">{selectedEnquiry.originalSubmission.finishLevel}</strong>
                           </div>
                           <div>
-                            <span className="text-[#88877d]">Original Min/Max:</span>{' '}
-                            <strong>
+                            <span className="text-slate-400">Original Min/Max:</span>{' '}
+                            <strong className="text-slate-800 font-mono">
                               ₹{formatPriceINR(selectedEnquiry.originalSubmission.estimatedMinPrice)} -{' '}
                               {formatPriceINR(selectedEnquiry.originalSubmission.estimatedMaxPrice)}
                             </strong>
@@ -900,37 +986,161 @@ export default function AdminEnquiriesPage() {
 
                     {/* Internal Notes & Assignment */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="p-4 bg-[#fbfaf7] border border-[#e5e2da] rounded-lg">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-[#88877d] block mb-2">
+                      <div className="p-4 bg-slate-50/80 border border-slate-200/80 rounded-xl">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 block mb-2">
                           Lead Tracking &amp; Assignment
                         </span>
                         <div className="space-y-1.5">
                           <div>
-                            <span className="text-[#88877d]">Lead Status:</span>{' '}
-                            <span className="font-semibold text-[#242821]">{selectedEnquiry.leadStatus}</span>
+                            <span className="text-slate-400">Lead Status:</span>{' '}
+                            <span className="font-semibold text-slate-900">{selectedEnquiry.leadStatus}</span>
                           </div>
                           <div>
-                            <span className="text-[#88877d]">Assigned To:</span>{' '}
-                            <span className="font-medium text-[#242821]">
+                            <span className="text-slate-400">Assigned To:</span>{' '}
+                            <span className="font-medium text-slate-900">
                               {selectedEnquiry.assignedTo || 'Unassigned'}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[#88877d]">Source:</span>{' '}
-                            <span className="text-[#57594f]">{selectedEnquiry.source}</span>
+                            <span className="text-slate-400">Source:</span>{' '}
+                            <span className="text-slate-600">{selectedEnquiry.source}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="p-4 bg-[#fbfaf7] border border-[#e5e2da] rounded-lg">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-[#88877d] block mb-2">
+                      <div className="p-4 bg-slate-50/80 border border-slate-200/80 rounded-xl">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 block mb-2">
                           Internal Studio Notes
                         </span>
-                        <p className="text-xs text-[#57594f] leading-relaxed italic">
-                          {selectedEnquiry.adminNotes || 'No notes added yet. Click "Edit Enquiry" to add notes.'}
+                        <p className="text-xs text-slate-600 leading-relaxed italic">
+                          {selectedEnquiry.adminNotes || 'No notes added yet. Click "Edit Enquiry" to record notes.'}
                         </p>
                       </div>
                     </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Customer History Modal (Multi-Enquiry Relationship) */}
+        {customerHistoryContact && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs font-sans">
+            <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95">
+              <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      Repeat Customer History
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      {customerHistoryList.length} total submission{customerHistoryList.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 mt-1">
+                    {customerHistoryContact.name} ({customerHistoryContact.phone})
+                  </h3>
+                  {customerHistoryContact.email ? (
+                    <p className="text-xs text-slate-500">{customerHistoryContact.email}</p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCustomerHistoryContact(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
+                {historyLoading ? (
+                  <div className="py-16 flex flex-col items-center justify-center text-slate-400 space-y-2">
+                    <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                    <span>Loading customer submissions...</span>
+                  </div>
+                ) : customerHistoryList.length === 0 ? (
+                  <p className="text-slate-500 text-center py-8">No other enquiries found for this contact.</p>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-[11px] text-slate-500">
+                      All independent enquiries submitted by this client. Each enquiry retains its own status, pricing snapshot, and notes.
+                    </p>
+                    {customerHistoryList.map((item, idx) => (
+                      <div
+                        key={item.estimateId}
+                        className="p-4 bg-slate-50/70 border border-slate-200/80 rounded-xl hover:border-slate-300 transition space-y-2"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-slate-900 font-mono">#{idx + 1}</span>
+                            <span className="text-slate-500 text-[11px] font-mono">{item.estimateId}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                item.leadStatus === 'New'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : item.leadStatus === 'Converted'
+                                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                  : 'bg-blue-50 text-blue-700 border border-blue-200'
+                              }`}
+                            >
+                              {item.leadStatus}
+                            </span>
+                          </div>
+                          <span className="text-slate-400 text-[11px]">
+                            {new Date(item.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
+                          <div>
+                            <span className="text-slate-400 block">Category:</span>
+                            <span className="font-semibold text-slate-800 capitalize">{item.projectCategory}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">Scope / Space:</span>
+                            <span className="font-semibold text-slate-800">
+                              {item.projectCategory === 'exterior'
+                                ? item.exteriorScope || item.exteriorType
+                                : item.spaceSelectionMode === 'custom'
+                                ? `Custom (${item.selectedSpaces?.length || 0} Rooms)`
+                                : item.propertyType || item.projectType}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">Finish:</span>
+                            <span className="font-semibold text-slate-800 capitalize">{item.finishLevel}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">Ballpark Range:</span>
+                            <span className="font-semibold text-slate-900 font-mono">
+                              ₹{formatPriceINR(item.estimatedMinPrice)} - {formatPriceINR(item.estimatedMaxPrice)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {item.adminNotes ? (
+                          <div className="pt-1.5 border-t border-slate-200/60 text-[11px] text-slate-600 italic">
+                            Notes: {item.adminNotes}
+                          </div>
+                        ) : null}
+
+                        <div className="pt-2 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedEnquiry(item)
+                              setCustomerHistoryContact(null)
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-slate-500" />
+                            <span>Inspect This Enquiry</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
