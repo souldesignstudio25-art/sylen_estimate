@@ -1,3 +1,14 @@
+export * from './exterior'
+import type {
+  ConstructionCostCalculation,
+  CustomizationRoomsCalculation,
+  DesignCostCalculation,
+  ExteriorEstimateCalculationResult,
+  ExteriorPackageTier,
+  ExteriorServiceType,
+  SelectedRoomItem,
+} from './exterior'
+
 export type ProjectCategory = 'interior' | 'exterior'
 export type SpaceSelectionMode = 'standard' | 'custom'
 
@@ -143,7 +154,12 @@ export interface CustomerSubmission {
   projectType?: ProjectType
   exteriorType?: ExteriorProjectType
   exteriorScope?: ExteriorScope
-  finishLevel: FinishLevel
+  finishLevel?: FinishLevel
+  // Exterior Three-Service Fields
+  exteriorService?: ExteriorServiceType
+  exteriorPackageTier?: ExteriorPackageTier
+  exteriorTotalArea?: number
+  exteriorSelectedRooms?: SelectedRoomItem[]
 }
 
 export interface EstimatePricingSnapshot {
@@ -168,8 +184,14 @@ export interface CalculationBreakdown {
   spacesCount?: number
   combinationDiscountPercent?: number
   projectScope: string
-  finishLevel: FinishLevel
+  finishLevel?: FinishLevel
   formulaDescription: string
+  // Exterior Three-Service Fields
+  exteriorService?: ExteriorServiceType
+  exteriorPackageTier?: ExteriorPackageTier
+  customizationRooms?: CustomizationRoomsCalculation
+  constructionCost?: ConstructionCostCalculation
+  designCost?: DesignCostCalculation
 }
 
 export interface EstimateRecord {
@@ -189,7 +211,13 @@ export interface EstimateRecord {
   projectType?: ProjectType
   exteriorType?: ExteriorProjectType
   exteriorScope?: ExteriorScope
-  finishLevel: FinishLevel
+  finishLevel?: FinishLevel
+  // Exterior Three-Service System
+  exteriorService?: ExteriorServiceType
+  exteriorPackageTier?: ExteriorPackageTier
+  exteriorTotalArea?: number
+  exteriorSelectedRooms?: SelectedRoomItem[]
+  exteriorCalculation?: ExteriorEstimateCalculationResult
   estimatedMinPrice: number
   estimatedMaxPrice: number
   currency: string

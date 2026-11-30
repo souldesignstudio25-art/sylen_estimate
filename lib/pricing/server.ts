@@ -1,11 +1,23 @@
 import { getAdminDb } from '@/lib/firebase/admin'
 import { getCustomSpaceById } from '@/lib/spaces/defaults'
 import {
+  calculateConstructionCost,
+  calculateCustomizationRooms,
+  calculateDesignCost,
+} from '@/lib/exterior/calculation'
+import {
+  getExteriorAreaSettingsServer,
+  getExteriorConstructionRatesServer,
+  getExteriorDesignPackagesServer,
+  getExteriorRoomSpecsServer,
+} from '@/lib/exterior/service'
+import {
   EXTERIOR_FINISH_LABELS,
   EXTERIOR_SCOPE_LABELS,
   EXTERIOR_TYPE_LABELS,
   FINISH_LEVEL_LABELS,
   PROJECT_TYPE_LABELS,
+  generateBaselinePricingMatrix,
   type EstimationParameters,
   type PricingCalculationResult,
 } from '@/lib/pricing/engine'
@@ -47,6 +59,10 @@ export async function calculateEstimateServer(
     exteriorType,
     exteriorScope,
     finishLevel,
+    exteriorService,
+    exteriorPackageTier = 'standard',
+    exteriorTotalArea,
+    exteriorSelectedRooms,
   } = params
 
   try {
@@ -54,6 +70,143 @@ export async function calculateEstimateServer(
     // CASE 1: EXTERIOR ARCHITECTURE
     // ----------------------------------------------------
     if (projectCategory === 'exterior') {
+      // 1A. NEW THREE-SERVICE EXTERIOR SYSTEM
+      if (exteriorService) {
+        if (exteriorService === 'customization-rooms') {
+          const [roomSpecs, areaSettings] = await Promise.all([
+            getExteriorRoomSpecsServer(),
+            getExteriorAreaSettingsServer(),
+          ])
+
+          const calc = calculateCustomizationRooms({
+            selectedRooms: exteriorSelectedRooms || [],
+            packageTier: exteriorPackageTier,
+            roomSpecs,
+            areaSettings,
+          })
+
+          const breakdown: CalculationBreakdown = {
+            category: 'exterior',
+            projectScope: `Customization Rooms (${exteriorPackageTier.toUpperCase()})`,
+            formulaDescription: `Residential Area Planning: ${calc.netRoomArea} sq.ft net room area + ${calc.allowancePercent}% circulation allowance = ${calc.estimatedBuiltUpArea} sq.ft estimated built-up area`,
+            exteriorService: 'customization-rooms',
+            exteriorPackageTier,
+            customizationRooms: calc,
+          }
+
+          const pricingSnapshot: EstimatePricingSnapshot = {
+            minPrice: 0,
+            maxPrice: 0,
+            currency: 'INR',
+            calculatedAt: now,
+            configId: `ext-rooms-${exteriorPackageTier}`,
+            combinationKey: `exterior__customization-rooms__${exteriorPackageTier}`,
+          }
+
+          return {
+            pricingConfigured: true,
+            minPrice: 0,
+            maxPrice: 0,
+            currency: 'INR',
+            configId: `ext-rooms-${exteriorPackageTier}`,
+            snapshot: pricingSnapshot,
+            breakdown,
+          }
+        }
+
+        if (exteriorService === 'construction-cost') {
+          const rates = await getExteriorConstructionRatesServer()
+          const calc = calculateConstructionCost({
+            totalSquareFootage: exteriorTotalArea || 0,
+            packageTier: exteriorPackageTier,
+            rates,
+          })
+
+          const breakdown: CalculationBreakdown = {
+            category: 'exterior',
+            projectScope: `Construction Cost (${exteriorPackageTier.toUpperCase()})`,
+            formulaDescription: `${calc.totalSquareFootage} sq.ft × ₹${calc.minRate.toLocaleString('en-IN')}–₹${calc.maxRate.toLocaleString('en-IN')}/sq.ft (Includes full architectural design)`,
+            exteriorService: 'construction-cost',
+            exteriorPackageTier,
+            constructionCost: calc,
+          }
+
+          const pricingSnapshot: EstimatePricingSnapshot = {
+            minPrice: calc.minQuotation,
+            maxPrice: calc.maxQuotation,
+            currency: 'INR',
+            calculatedAt: now,
+            configId: `ext-construction-${exteriorPackageTier}`,
+            combinationKey: `exterior__construction-cost__${exteriorPackageTier}`,
+          }
+
+          return {
+            pricingConfigured: true,
+            minPrice: calc.minQuotation,
+            maxPrice: calc.maxQuotation,
+            currency: 'INR',
+            configId: `ext-construction-${exteriorPackageTier}`,
+            snapshot: pricingSnapshot,
+            breakdown,
+          }
+        }
+
+        if (exteriorService === 'design-cost') {
+          const packages = await getExteriorDesignPackagesServer()
+          const designRes = calculateDesignCost({
+            packageTier: exteriorPackageTier,
+            packages,
+          })
+
+          if (!designRes.pricingConfigured || !designRes.calculation) {
+            return {
+              pricingConfigured: false,
+              minPrice: 0,
+              maxPrice: 0,
+              currency: 'INR',
+              message:
+                designRes.message ||
+                'The assigned square footage for this design package has not been configured by the administrator yet.',
+            }
+          }
+
+          const calc = designRes.calculation
+          const rateDesc =
+            calc.minRate === calc.maxRate
+              ? `₹${calc.minRate}/sq.ft`
+              : `₹${calc.minRate}–₹${calc.maxRate}/sq.ft`
+
+          const breakdown: CalculationBreakdown = {
+            category: 'exterior',
+            projectScope: `Design Cost (${calc.packageName})`,
+            formulaDescription: `Assigned Package Area: ${calc.assignedArea} sq.ft × ${rateDesc}`,
+            exteriorService: 'design-cost',
+            exteriorPackageTier,
+            designCost: calc,
+          }
+
+          const pricingSnapshot: EstimatePricingSnapshot = {
+            minPrice: calc.minDesignFee,
+            maxPrice: calc.maxDesignFee,
+            currency: 'INR',
+            calculatedAt: now,
+            configId: `ext-design-${exteriorPackageTier}`,
+            combinationKey: `exterior__design-cost__${exteriorPackageTier}`,
+          }
+
+          return {
+            pricingConfigured: true,
+            minPrice: calc.minDesignFee,
+            maxPrice: calc.maxDesignFee,
+            currency: 'INR',
+            configId: `ext-design-${exteriorPackageTier}`,
+            snapshot: pricingSnapshot,
+            breakdown,
+          }
+        }
+      }
+
+      // 1B. LEGACY EXTERIOR FLOW FALLBACK
       if (!exteriorType || !exteriorScope) {
         return {
           pricingConfigured: false,
@@ -76,7 +229,7 @@ export async function calculateEstimateServer(
       if (snapshot.empty) {
         const typeLabel = EXTERIOR_TYPE_LABELS[exteriorType] || exteriorType
         const scopeLabel = EXTERIOR_SCOPE_LABELS[exteriorScope] || exteriorScope
-        const finishLabel = EXTERIOR_FINISH_LABELS[finishLevel] || finishLevel
+        const finishLabel = (finishLevel && EXTERIOR_FINISH_LABELS[finishLevel]) || finishLevel || 'Standard'
         return {
           pricingConfigured: false,
           minPrice: 0,
@@ -93,7 +246,7 @@ export async function calculateEstimateServer(
         category: 'exterior',
         projectScope: EXTERIOR_SCOPE_LABELS[exteriorScope],
         finishLevel,
-        formulaDescription: `Exterior ${EXTERIOR_TYPE_LABELS[exteriorType]} with ${EXTERIOR_SCOPE_LABELS[exteriorScope]} in ${EXTERIOR_FINISH_LABELS[finishLevel]}`,
+        formulaDescription: `Exterior ${EXTERIOR_TYPE_LABELS[exteriorType]} with ${EXTERIOR_SCOPE_LABELS[exteriorScope]} in ${finishLevel ? EXTERIOR_FINISH_LABELS[finishLevel] : ''}`,
       }
 
       const pricingSnapshot: EstimatePricingSnapshot = {
@@ -142,8 +295,8 @@ export async function calculateEstimateServer(
         luxury: 1.55,
       }
 
-      const scopeFactor = projectMultipliers[projectType] || 1.0
-      const finishFactor = finishMultipliers[finishLevel] || 1.0
+      const scopeFactor = (projectType && projectMultipliers[projectType]) || 1.0
+      const finishFactor = (finishLevel && finishMultipliers[finishLevel]) || 1.0
 
       const spacesSnap = await db.collection('customSpaces').get()
       const spacesMap = new Map<string, { baseMin: number; baseMax: number; name: string }>()
@@ -271,9 +424,9 @@ export async function calculateEstimateServer(
       category: 'interior',
       mode: 'standard',
       propertyType,
-      projectScope: PROJECT_TYPE_LABELS[projectType],
+      projectScope: (projectType && PROJECT_TYPE_LABELS[projectType]) || 'Standard Interior',
       finishLevel,
-      formulaDescription: `Standard interior ${propertyType} for ${PROJECT_TYPE_LABELS[projectType]} in ${FINISH_LEVEL_LABELS[finishLevel]}`,
+      formulaDescription: `Standard interior ${propertyType || ''} for ${(projectType && PROJECT_TYPE_LABELS[projectType]) || ''} in ${(finishLevel && FINISH_LEVEL_LABELS[finishLevel]) || ''}`,
     }
 
     const pricingSnapshot: EstimatePricingSnapshot = {
@@ -295,7 +448,29 @@ export async function calculateEstimateServer(
       breakdown,
     }
   } catch (error) {
-    console.error('Error fetching dynamic pricing calculation:', error)
+    console.warn('Notice querying live pricingConfigurations from Firestore, using baseline defaults:', error)
+    if (projectCategory === 'interior' && propertyType && projectType && finishLevel) {
+      const baseline = generateBaselinePricingMatrix({ isActive: true }).find(
+        (c) => c.propertyType === propertyType && c.projectType === projectType && c.finishLevel === finishLevel
+      )
+      if (baseline) {
+        const breakdown: CalculationBreakdown = {
+          category: 'interior',
+          mode: 'standard',
+          propertyType,
+          projectScope: (projectType && PROJECT_TYPE_LABELS[projectType]) || 'Standard Interior',
+          finishLevel,
+          formulaDescription: `Standard interior ${propertyType} for ${PROJECT_TYPE_LABELS[projectType]} in ${FINISH_LEVEL_LABELS[finishLevel]}`,
+        }
+        return {
+          pricingConfigured: true,
+          minPrice: baseline.minPrice,
+          maxPrice: baseline.maxPrice,
+          currency: 'INR',
+          breakdown,
+        }
+      }
+    }
     return {
       pricingConfigured: false,
       minPrice: 0,

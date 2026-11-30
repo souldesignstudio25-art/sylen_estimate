@@ -21,6 +21,7 @@ import {
   Building,
 } from 'lucide-react'
 import { AdminLayout } from '@/components/admin/admin-layout'
+import { ExteriorPricingManager } from '@/components/admin/exterior-pricing-manager'
 import { getAdminIdToken } from '@/lib/auth/client'
 import { toast } from '@/lib/notifications/toast'
 import type {
@@ -741,7 +742,17 @@ export default function AdminPricingPage() {
         {/* TAB 2: EXTERIOR PRICING */}
         {/* ========================================================================= */}
         {activeTab === 'exterior' && (
-          <div className="space-y-6">
+          <div className="space-y-8">
+            {/* New Three-Service Residential System Configuration */}
+            <ExteriorPricingManager />
+
+            {/* Legacy Exterior 36-Combination Matrix (Preserved) */}
+            <details className="bg-slate-50 border border-slate-200 rounded-2xl p-5 group">
+              <summary className="cursor-pointer font-semibold text-xs text-slate-700 uppercase tracking-wider flex items-center justify-between">
+                <span>Legacy Exterior 36-Combination Matrix (Historical)</span>
+                <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div className="mt-5 space-y-6">
             {/* Exterior Completeness Metrics */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
@@ -971,6 +982,8 @@ export default function AdminPricingPage() {
                 </table>
               </div>
             </div>
+            </div>
+            </details>
           </div>
         )}
 

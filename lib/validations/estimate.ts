@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { validatePhoneNumber } from '@/lib/utils/phone'
 import type { CountryCode } from 'libphonenumber-js'
-import { CUSTOM_SPACE_IDS } from '@/lib/spaces/defaults'
 
 export const estimateSubmissionSchema = z
   .object({
@@ -16,15 +15,34 @@ export const estimateSubmissionSchema = z
     email: z.string().email('Please enter a valid email address.').optional().or(z.literal('')),
     idempotencyKey: z.string().max(128).optional(),
     projectCategory: z.enum(['interior', 'exterior']).default('interior'),
+    
+    // Interior options
     spaceSelectionMode: z.enum(['standard', 'custom']).optional(),
     propertyType: z.enum(['1 BHK', '2 BHK', '3 BHK', '4 BHK+']).optional(),
     selectedSpaces: z.array(z.string().min(1).max(64)).optional(),
     projectType: z.enum(['new-space', 'whole-renovation', 'partial-renovation']).optional(),
+    finishLevel: z.enum(['essential', 'premium', 'luxury']).optional(),
+
+    // Legacy Exterior options
     exteriorType: z.string().min(1).max(64).optional(),
     exteriorScope: z.string().min(1).max(64).optional(),
-    finishLevel: z.enum(['essential', 'premium', 'luxury'], {
-      message: 'Please choose a valid finish level.',
-    }),
+
+    // New Exterior Three-Service System
+    exteriorService: z.enum(['customization-rooms', 'construction-cost', 'design-cost']).optional(),
+    exteriorPackageTier: z.enum(['basic', 'standard', 'premium']).optional(),
+    exteriorTotalArea: z.number().min(1, 'Area must be greater than zero.').max(1000000).optional(),
+    exteriorSelectedRooms: z
+      .array(
+        z.object({
+          roomId: z.string().min(1),
+          quantity: z.number().int().min(0),
+          coverage: z.enum(['enclosed', 'covered', 'partially_covered', 'open_to_sky']).optional(),
+          isCustomDimension: z.boolean().optional(),
+          customLength: z.number().min(0).max(500).optional(),
+          customWidth: z.number().min(0).max(500).optional(),
+        })
+      )
+      .optional(),
   })
   .superRefine((data, ctx) => {
     // Phone validation
@@ -37,8 +55,17 @@ export const estimateSubmissionSchema = z
       })
     }
 
-    // Interior validation
+    // ----------------------------------------------------
+    // INTERIOR VALIDATION (STRICT & UNCHANGED)
+    // ----------------------------------------------------
     if (data.projectCategory === 'interior') {
+      if (!data.finishLevel) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Please choose a valid finish level.',
+          path: ['finishLevel'],
+        })
+      }
       if (!data.projectType) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -63,10 +90,49 @@ export const estimateSubmissionSchema = z
           })
         }
       }
+      return
     }
 
-    // Exterior validation
+    // ----------------------------------------------------
+    // EXTERIOR VALIDATION
+    // ----------------------------------------------------
     if (data.projectCategory === 'exterior') {
+      // 1. If using the new Three-Service Exterior Flow:
+      if (data.exteriorService) {
+        if (!data.exteriorPackageTier) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Please select a package (Basic, Standard, or Premium).',
+            path: ['exteriorPackageTier'],
+          })
+        }
+
+        if (data.exteriorService === 'customization-rooms') {
+          const hasRooms =
+            data.exteriorSelectedRooms &&
+            data.exteriorSelectedRooms.some((r) => r.quantity > 0)
+          if (!hasRooms) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: 'Please configure at least one room with quantity greater than zero.',
+              path: ['exteriorSelectedRooms'],
+            })
+          }
+        } else if (data.exteriorService === 'construction-cost') {
+          if (!data.exteriorTotalArea || data.exteriorTotalArea <= 0) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: 'Please enter a valid total construction square footage greater than zero.',
+              path: ['exteriorTotalArea'],
+            })
+          }
+        } else if (data.exteriorService === 'design-cost') {
+          // Design Cost package selection requires no customer-submitted area; packageTier is sufficient
+        }
+        return
+      }
+
+      // 2. Legacy Exterior Flow fallback
       if (!data.exteriorType) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -79,6 +145,13 @@ export const estimateSubmissionSchema = z
           code: z.ZodIssueCode.custom,
           message: 'Please select an exterior scope.',
           path: ['exteriorScope'],
+        })
+      }
+      if (!data.finishLevel) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Please choose a valid finish level.',
+          path: ['finishLevel'],
         })
       }
     }

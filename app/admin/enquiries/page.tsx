@@ -552,14 +552,22 @@ export default function AdminEnquiriesPage() {
                         </td>
                         <td className="py-3 px-4 text-slate-600 font-medium">
                           {enquiry.projectCategory === 'exterior'
-                            ? `Exterior (${enquiry.exteriorType || 'Villa'})`
+                            ? enquiry.exteriorService === 'customization-rooms'
+                              ? 'Exterior (Rooms & Area)'
+                              : enquiry.exteriorService === 'construction-cost'
+                              ? 'Exterior (Construction)'
+                              : enquiry.exteriorService === 'design-cost'
+                              ? 'Exterior (Design Only)'
+                              : `Exterior (${enquiry.exteriorType || 'Villa'})`
                             : enquiry.spaceSelectionMode === 'custom' && enquiry.selectedSpaces
                             ? `Custom (${enquiry.selectedSpaces.length})`
                             : enquiry.propertyType || 'Standard'}
                         </td>
-                        <td className="py-3 px-4 text-slate-600 font-medium truncate max-w-[120px]">
+                        <td className="py-3 px-4 text-slate-600 font-medium truncate max-w-[140px]">
                           {enquiry.projectCategory === 'exterior'
-                            ? enquiry.exteriorScope || enquiry.exteriorType || 'Exterior'
+                            ? enquiry.exteriorPackageTier
+                              ? `${enquiry.exteriorPackageTier.toUpperCase()} Package`
+                              : enquiry.exteriorScope || enquiry.exteriorType || 'Exterior'
                             : enquiry.projectType === 'new-space'
                             ? 'New Space'
                             : enquiry.projectType === 'whole-renovation'
@@ -568,7 +576,9 @@ export default function AdminEnquiriesPage() {
                             ? 'Partial Renovation'
                             : 'Standard'}
                         </td>
-                        <td className="py-3 px-4 capitalize text-slate-600 font-medium">{enquiry.finishLevel}</td>
+                        <td className="py-3 px-4 capitalize text-slate-600 font-medium">
+                          {enquiry.exteriorPackageTier || enquiry.finishLevel || 'Standard'}
+                        </td>
                         <td className="py-3 px-4 font-mono font-semibold text-slate-900">
                           {enquiry.pricingConfigured ? (
                             `₹${formatPriceINR(enquiry.estimatedMinPrice)} - ${formatPriceINR(enquiry.estimatedMaxPrice)}`
@@ -739,6 +749,17 @@ export default function AdminEnquiriesPage() {
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>Call {selectedEnquiry.mobileNumber}</span>
+                </a>
+
+                {/* PDF Generation */}
+                <a
+                  href={`/api/estimates/${selectedEnquiry.estimateId}/pdf`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-400 text-stone-950 rounded-lg text-xs font-bold hover:bg-amber-300 transition shadow-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>View / Download PDF</span>
                 </a>
 
                 {selectedEnquiry.customerEnquiryCount && selectedEnquiry.customerEnquiryCount > 1 ? (
@@ -919,27 +940,35 @@ export default function AdminEnquiriesPage() {
                       </h4>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50/80 border border-slate-200/80 rounded-xl">
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Category &amp; Space</span>
+                          <span className="text-slate-400 block text-[10px]">Category &amp; Service</span>
                           <span className="font-semibold text-slate-900 text-xs">
                             {selectedEnquiry.projectCategory === 'exterior'
-                              ? `Exterior (${selectedEnquiry.exteriorType || 'Villa'})`
+                              ? selectedEnquiry.exteriorService === 'customization-rooms'
+                                ? 'Exterior: Custom Rooms'
+                                : selectedEnquiry.exteriorService === 'construction-cost'
+                                ? 'Exterior: Construction'
+                                : selectedEnquiry.exteriorService === 'design-cost'
+                                ? 'Exterior: Design Only'
+                                : `Exterior (${selectedEnquiry.exteriorType || 'Villa'})`
                               : selectedEnquiry.spaceSelectionMode === 'custom' && selectedEnquiry.selectedSpaces
                               ? `Custom (${selectedEnquiry.selectedSpaces.length} Rooms)`
                               : selectedEnquiry.propertyType || 'Standard'}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Project Scope</span>
+                          <span className="text-slate-400 block text-[10px]">Scope / Package</span>
                           <span className="font-semibold text-slate-900 text-xs capitalize">
                             {selectedEnquiry.projectCategory === 'exterior'
-                              ? (selectedEnquiry.exteriorScope || 'Exterior Scope').replace('-', ' ')
+                              ? selectedEnquiry.exteriorPackageTier
+                                ? `${selectedEnquiry.exteriorPackageTier} Package`
+                                : (selectedEnquiry.exteriorScope || 'Exterior Scope').replace('-', ' ')
                               : (selectedEnquiry.projectType || 'Standard').replace('-', ' ')}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[10px]">Finish Level</span>
+                          <span className="text-slate-400 block text-[10px]">Details / Tier</span>
                           <span className="font-semibold text-slate-900 text-xs capitalize">
-                            {selectedEnquiry.finishLevel}
+                            {selectedEnquiry.exteriorPackageTier || selectedEnquiry.finishLevel || 'Standard'}
                           </span>
                         </div>
                         <div>

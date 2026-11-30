@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase/admin'
 import { estimateSubmissionSchema } from '@/lib/validations/estimate'
 import { calculateEstimateServer } from '@/lib/pricing/server'
+import { cacheRecentEstimate } from '@/lib/exterior/service'
 import { validatePhoneNumber } from '@/lib/utils/phone'
 import type { CountryCode } from 'libphonenumber-js'
 import type { CustomSpaceId, EstimateRecord } from '@/types'
@@ -88,7 +89,11 @@ export async function POST(request: Request) {
       projectType: input.projectType,
       exteriorType: input.exteriorType as any,
       exteriorScope: input.exteriorScope as any,
-      finishLevel: input.finishLevel,
+      finishLevel: input.finishLevel as any,
+      exteriorService: input.exteriorService,
+      exteriorPackageTier: input.exteriorPackageTier,
+      exteriorTotalArea: input.exteriorTotalArea,
+      exteriorSelectedRooms: input.exteriorSelectedRooms as any,
     })
 
     const estimateId = `est_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`
@@ -111,6 +116,10 @@ export async function POST(request: Request) {
       exteriorType: input.exteriorType as any,
       exteriorScope: input.exteriorScope as any,
       finishLevel: input.finishLevel,
+      exteriorService: input.exteriorService,
+      exteriorPackageTier: input.exteriorPackageTier,
+      exteriorTotalArea: input.exteriorTotalArea,
+      exteriorSelectedRooms: input.exteriorSelectedRooms as any,
       estimatedMinPrice: pricing.minPrice,
       estimatedMaxPrice: pricing.maxPrice,
       currency: pricing.currency,
@@ -135,11 +144,14 @@ export async function POST(request: Request) {
         projectType: input.projectType,
         exteriorType: input.exteriorType as any,
         exteriorScope: input.exteriorScope as any,
-        finishLevel: input.finishLevel,
+        finishLevel: input.finishLevel as any,
         estimatedMinPrice: pricing.minPrice,
         estimatedMaxPrice: pricing.maxPrice,
       },
     }
+
+    // Always cache recently calculated estimate in memory for resilient downstream retrieval (PDF view, quick reviews)
+    cacheRecentEstimate(estimateRecord)
 
     // Persist to Cloud Firestore if configured
     let savedToDatabase = false
@@ -170,6 +182,9 @@ export async function POST(request: Request) {
         exteriorType: input.exteriorType,
         exteriorScope: input.exteriorScope,
         finishLevel: input.finishLevel,
+        exteriorService: input.exteriorService,
+        exteriorPackageTier: input.exteriorPackageTier,
+        exteriorTotalArea: input.exteriorTotalArea,
         minPrice: pricing.minPrice,
         maxPrice: pricing.maxPrice,
         currency: pricing.currency,

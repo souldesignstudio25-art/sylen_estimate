@@ -2,14 +2,17 @@ import type {
   CalculationBreakdown,
   CustomSpaceId,
   EstimatePricingSnapshot,
+  ExteriorPackageTier,
   ExteriorPricingConfiguration,
   ExteriorProjectType,
   ExteriorScope,
+  ExteriorServiceType,
   FinishLevel,
   PricingConfiguration,
   ProjectCategory,
   ProjectType,
   PropertyType,
+  SpaceCoverageClassification,
   SpaceSelectionMode,
 } from '@/types'
 
@@ -243,7 +246,19 @@ export interface EstimationParameters {
   projectType?: ProjectType
   exteriorType?: ExteriorProjectType
   exteriorScope?: ExteriorScope
-  finishLevel: FinishLevel
+  finishLevel?: FinishLevel
+  // Exterior Three-Service System
+  exteriorService?: ExteriorServiceType
+  exteriorPackageTier?: ExteriorPackageTier
+  exteriorTotalArea?: number
+  exteriorSelectedRooms?: Array<{
+    roomId: string
+    quantity: number
+    coverage?: SpaceCoverageClassification
+    isCustomDimension?: boolean
+    customLength?: number
+    customWidth?: number
+  }>
 }
 
 // ==========================================

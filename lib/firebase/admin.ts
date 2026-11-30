@@ -96,5 +96,12 @@ export function getAdminAuth(): Auth | null {
 
 export function getAdminDb(): Firestore | null {
   const app = getAdminApp()
-  return app ? getFirestore(app) : null
+  if (!app) return null
+  const db = getFirestore(app)
+  try {
+    db.settings({ ignoreUndefinedProperties: true })
+  } catch {
+    // ignore if settings already applied
+  }
+  return db
 }

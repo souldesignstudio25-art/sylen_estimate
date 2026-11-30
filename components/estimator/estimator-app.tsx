@@ -25,22 +25,40 @@ import {
 import { CountrySelector } from './country-selector'
 import { FinishCard } from './finish-card'
 import { EmailContactModal } from './email-contact-modal'
+import { ExteriorServiceSelector } from './exterior/exterior-service-selector'
+import { CustomizationRoomsView } from './exterior/customization-rooms-view'
+import { ConstructionCostView } from './exterior/construction-cost-view'
+import { DesignCostView } from './exterior/design-cost-view'
+import { ExteriorResultsView } from './exterior/exterior-results-view'
+import {
+  DEFAULT_AREA_CALCULATION_SETTINGS,
+  DEFAULT_CONSTRUCTION_RATES,
+  DEFAULT_DESIGN_PACKAGES,
+  DEFAULT_EXTERIOR_ROOM_SPECS,
+} from '@/lib/exterior/defaults'
 import { COUNTRIES, type CountryInfo, validatePhoneNumber } from '@/lib/utils/phone'
 import { DEFAULT_FINISH_GALLERIES, DEFAULT_EXTERIOR_FINISH_GALLERIES } from '@/lib/finishes/defaults'
 import { DEFAULT_CUSTOM_SPACES } from '@/lib/spaces/defaults'
 import { toast } from '@/lib/notifications/toast'
 import type {
   AppSettings,
+  AreaCalculationSettings,
   CalculationBreakdown,
   CustomSpaceId,
   CustomSpaceItem,
+  ExteriorConstructionRateConfig,
+  ExteriorDesignPackageConfig,
+  ExteriorPackageTier,
   ExteriorProjectType,
+  ExteriorRoomSpec,
   ExteriorScope,
+  ExteriorServiceType,
   FinishLevel,
   FinishLevelGallery,
   ProjectCategory,
   ProjectType,
   PropertyType,
+  SpaceCoverageClassification,
   SpaceSelectionMode,
 } from '@/types'
 
@@ -238,6 +256,80 @@ export function EstimatorApp() {
     () => 'idemp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9)
   )
 
+  // Exterior Three-Service System State
+  const [exteriorService, setExteriorService] = useState<ExteriorServiceType>('customization-rooms')
+  const [exteriorPackageTier, setExteriorPackageTier] = useState<ExteriorPackageTier>('standard')
+  const [exteriorTotalArea, setExteriorTotalArea] = useState<number>(1500)
+  const [exteriorRoomSpecs, setExteriorRoomSpecs] = useState<ExteriorRoomSpec[]>(DEFAULT_EXTERIOR_ROOM_SPECS)
+  const [exteriorConstructionRates, setExteriorConstructionRates] = useState<ExteriorConstructionRateConfig[]>(DEFAULT_CONSTRUCTION_RATES)
+  const [exteriorDesignPackages, setExteriorDesignPackages] = useState<ExteriorDesignPackageConfig[]>(DEFAULT_DESIGN_PACKAGES)
+  const [exteriorAreaSettings, setExteriorAreaSettings] = useState<AreaCalculationSettings>(DEFAULT_AREA_CALCULATION_SETTINGS)
+  const [exteriorRoomSelections, setExteriorRoomSelections] = useState<
+    Record<
+      string,
+      {
+        quantity: number
+        coverage?: SpaceCoverageClassification
+        isCustomDimension?: boolean
+        customLength?: number
+        customWidth?: number
+      }
+    >
+  >({
+    living_room: { quantity: 1 },
+    dining_room: { quantity: 1 },
+    master_bedroom: { quantity: 1 },
+    other_bedroom: { quantity: 1 },
+    kitchen: { quantity: 1 },
+    bathroom: { quantity: 2 },
+    sitout_porch: { quantity: 1, coverage: 'covered' },
+  })
+  const [exteriorCustomRooms, setExteriorCustomRooms] = useState<
+    Array<{
+      id: string
+      name: string
+      quantity: number
+      length: number
+      width: number
+      coverage: SpaceCoverageClassification
+    }>
+  >([])
+
+  function handleUpdateRoomSelection(
+    roomId: string,
+    updates: Partial<{
+      quantity: number
+      coverage: SpaceCoverageClassification
+      isCustomDimension: boolean
+      customLength: number
+      customWidth: number
+    }>
+  ) {
+    setExteriorRoomSelections((prev) => ({
+      ...prev,
+      [roomId]: {
+        ...(prev[roomId] || { quantity: 0 }),
+        ...updates,
+      },
+    }))
+    setError('')
+  }
+
+  function handleAddCustomRoom(room: {
+    name: string
+    quantity: number
+    length: number
+    width: number
+    coverage: SpaceCoverageClassification
+  }) {
+    const id = `custom_${Date.now()}`
+    setExteriorCustomRooms((prev) => [...prev, { id, ...room }])
+  }
+
+  function handleRemoveCustomRoom(id: string) {
+    setExteriorCustomRooms((prev) => prev.filter((r) => r.id !== id))
+  }
+
   function handleStartNewEnquiry() {
     setEstimate(null)
     setStep(1)
@@ -257,7 +349,7 @@ export function EstimatorApp() {
     }
   }, [])
 
-  // Load settings, custom spaces, exterior options & finish galleries
+  // Load settings, custom spaces, exterior options, finish galleries & exterior 3-service config
   useEffect(() => {
     async function loadSettings() {
       try {
@@ -314,21 +406,45 @@ export function EstimatorApp() {
       }
     }
 
+    async function loadExteriorThreeServiceConfig() {
+      try {
+        const res = await fetch('/api/exterior/config')
+        const data = await res.json()
+        if (data.success && data.data) {
+          if (Array.isArray(data.data.roomSpecs) && data.data.roomSpecs.length > 0) {
+            setExteriorRoomSpecs(data.data.roomSpecs)
+          }
+          if (Array.isArray(data.data.constructionRates) && data.data.constructionRates.length > 0) {
+            setExteriorConstructionRates(data.data.constructionRates)
+          }
+          if (Array.isArray(data.data.designPackages) && data.data.designPackages.length > 0) {
+            setExteriorDesignPackages(data.data.designPackages)
+          }
+          if (data.data.areaSettings) {
+            setExteriorAreaSettings(data.data.areaSettings)
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load exterior 3-service config, using defaults:', err)
+      }
+    }
+
     loadSettings()
     loadGalleries()
     loadSpaces()
     loadExteriorOptions()
+    loadExteriorThreeServiceConfig()
   }, [])
 
   // Step Titles and Progress calculation
-  const totalSteps = 6
+  const totalSteps = answers.projectCategory === 'exterior' ? 5 : 6
   const progress = useMemo(() => (step / totalSteps) * 100, [step, totalSteps])
 
   const stepTitles = useMemo(() => {
     if (answers.projectCategory === 'interior') {
       return ['Category', 'Space Type', 'Project Scope', 'Finish Level', 'Your Name', 'Your Phone']
     }
-    return ['Category', 'Exterior Type', 'Exterior Scope', 'Finish Level', 'Your Name', 'Your Phone']
+    return ['Category', 'Service', 'Specifications', 'Your Name', 'Your Phone']
   }, [answers.projectCategory])
 
   const stepHeadings = useMemo(() => {
@@ -344,13 +460,16 @@ export function EstimatorApp() {
     }
     return [
       'What are you looking to design?',
-      'What type of exterior project is it?',
-      'What is your architectural scope?',
-      'What level of exterior finish?',
+      'Select your exterior service',
+      exteriorService === 'customization-rooms'
+        ? 'Configure residential spaces'
+        : exteriorService === 'construction-cost'
+        ? 'Enter construction area & package'
+        : 'Select design package',
       'Who should we address it to?',
       'And your number?',
     ]
-  }, [answers.projectCategory, answers.spaceSelectionMode])
+  }, [answers.projectCategory, answers.spaceSelectionMode, exteriorService])
 
   const stepSubtitles = useMemo(() => {
     if (answers.projectCategory === 'interior') {
@@ -367,13 +486,16 @@ export function EstimatorApp() {
     }
     return [
       'Choose the architectural path that aligns with your vision.',
-      'Select the category that best matches your property exterior.',
-      'Defines the civil, structural and aesthetic intervention required.',
-      'Exterior weatherproofing, cladding and bespoke materials.',
+      'Three independent residential services tailored to your project goals.',
+      exteriorService === 'customization-rooms'
+        ? 'Select room quantities and dimensions to calculate residential built-up square footage.'
+        : exteriorService === 'construction-cost'
+        ? 'Calculate complete turnkey construction quotation including full architectural design.'
+        : 'Calculate architectural design fees with administrator-assigned package areas.',
       'Please enter the name we should use for your personal proposal.',
       'We will share your ballpark estimate immediately.',
     ]
-  }, [answers.projectCategory, answers.spaceSelectionMode])
+  }, [answers.projectCategory, exteriorService])
 
   function updateAnswer<K extends keyof QuestionnaireAnswers>(key: K, value: QuestionnaireAnswers[K]) {
     setAnswers((prev) => ({ ...prev, [key]: value }))
@@ -408,7 +530,7 @@ export function EstimatorApp() {
         description: 'You can update your answers and generate a recalculated ballpark.',
       })
       setEstimate(null)
-      setStep(6)
+      setStep(totalSteps)
       return
     }
     setStep((prev) => Math.max(1, prev - 1))
@@ -425,7 +547,7 @@ export function EstimatorApp() {
       return
     }
 
-    // Step 2: Space Type / Exterior Type validation
+    // Step 2:
     if (step === 2) {
       if (answers.projectCategory === 'interior') {
         if (answers.spaceSelectionMode === 'custom' && answers.selectedSpaces.length === 0) {
@@ -441,8 +563,8 @@ export function EstimatorApp() {
           return
         }
       } else {
-        if (!answers.exteriorType) {
-          const msg = 'Please choose an exterior project type.'
+        if (!exteriorService) {
+          const msg = 'Please choose an exterior service.'
           setError(msg)
           toast.warning(msg)
           return
@@ -450,38 +572,68 @@ export function EstimatorApp() {
       }
     }
 
-    // Step 3: Scope validation
+    // Step 3:
     if (step === 3) {
-      if (answers.projectCategory === 'interior' && !answers.projectType) {
-        const msg = 'Please select your project scope.'
-        setError(msg)
-        toast.warning(msg)
-        return
-      }
-      if (answers.projectCategory === 'exterior' && !answers.exteriorScope) {
-        const msg = 'Please select your exterior architectural scope.'
-        setError(msg)
-        toast.warning(msg)
-        return
+      if (answers.projectCategory === 'interior') {
+        if (!answers.projectType) {
+          const msg = 'Please select your project scope.'
+          setError(msg)
+          toast.warning(msg)
+          return
+        }
+      } else {
+        if (exteriorService === 'customization-rooms') {
+          const totalQty =
+            Object.values(exteriorRoomSelections).reduce((acc, r) => acc + (r.quantity || 0), 0) +
+            exteriorCustomRooms.reduce((acc, r) => acc + (r.quantity || 0), 0)
+          if (totalQty <= 0) {
+            const msg = 'Please configure at least one room with quantity greater than zero.'
+            setError(msg)
+            toast.warning(msg)
+            return
+          }
+        } else if (exteriorService === 'construction-cost') {
+          if (!exteriorTotalArea || exteriorTotalArea <= 0) {
+            const msg = 'Please enter a valid construction square footage greater than zero.'
+            setError(msg)
+            toast.warning(msg)
+            return
+          }
+        }
       }
     }
 
-    // Step 4: Finish Level validation
-    if (step === 4 && !answers.finishLevel) {
-      const msg = 'Please select your preferred finish level.'
-      setError(msg)
-      toast.warning(msg)
-      return
+    // Step 4:
+    if (step === 4) {
+      if (answers.projectCategory === 'interior') {
+        if (!answers.finishLevel) {
+          const msg = 'Please select your preferred finish level.'
+          setError(msg)
+          toast.warning(msg)
+          return
+        }
+      } else {
+        // For Exterior, Step 4 is Customer Name!
+        const trimmed = answers.fullName.trim()
+        if (trimmed.length < 2) {
+          const msg = 'Please enter your full name (at least 2 characters).'
+          setError(msg)
+          toast.warning(msg)
+          return
+        }
+      }
     }
 
-    // Step 5: Name validation
+    // Step 5:
     if (step === 5) {
-      const trimmed = answers.fullName.trim()
-      if (trimmed.length < 2) {
-        const msg = 'Please enter your full name (at least 2 characters).'
-        setError(msg)
-        toast.warning(msg)
-        return
+      if (answers.projectCategory === 'interior') {
+        const trimmed = answers.fullName.trim()
+        if (trimmed.length < 2) {
+          const msg = 'Please enter your full name (at least 2 characters).'
+          setError(msg)
+          toast.warning(msg)
+          return
+        }
       }
     }
 
@@ -504,6 +656,41 @@ export function EstimatorApp() {
     const toastId = toast.loading('Calculating your architectural ballpark estimate...')
     setLoading(true)
     try {
+      const allProcessedRooms: Array<{
+        roomId: string
+        quantity: number
+        coverage?: SpaceCoverageClassification
+        isCustomDimension?: boolean
+        customLength?: number
+        customWidth?: number
+      }> = []
+
+      Object.entries(exteriorRoomSelections).forEach(([roomId, sel]) => {
+        if (sel.quantity > 0) {
+          allProcessedRooms.push({
+            roomId,
+            quantity: sel.quantity,
+            coverage: sel.coverage,
+            isCustomDimension: sel.isCustomDimension,
+            customLength: sel.customLength,
+            customWidth: sel.customWidth,
+          })
+        }
+      })
+
+      exteriorCustomRooms.forEach((c) => {
+        if (c.quantity > 0) {
+          allProcessedRooms.push({
+            roomId: c.id,
+            quantity: c.quantity,
+            coverage: c.coverage,
+            isCustomDimension: true,
+            customLength: c.length,
+            customWidth: c.width,
+          })
+        }
+      })
+
       const payload = {
         fullName: answers.fullName.trim(),
         country: answers.country.name,
@@ -512,13 +699,23 @@ export function EstimatorApp() {
         email: answers.email?.trim() || undefined,
         idempotencyKey,
         projectCategory: answers.projectCategory,
-        spaceSelectionMode: answers.spaceSelectionMode,
-        propertyType: answers.spaceSelectionMode === 'standard' ? answers.propertyType : undefined,
-        selectedSpaces: answers.spaceSelectionMode === 'custom' ? answers.selectedSpaces : undefined,
+        // Interior parameters
+        spaceSelectionMode: answers.projectCategory === 'interior' ? answers.spaceSelectionMode : undefined,
+        propertyType: answers.projectCategory === 'interior' && answers.spaceSelectionMode === 'standard' ? answers.propertyType : undefined,
+        selectedSpaces: answers.projectCategory === 'interior' && answers.spaceSelectionMode === 'custom' ? answers.selectedSpaces : undefined,
         projectType: answers.projectCategory === 'interior' ? answers.projectType : undefined,
-        exteriorType: answers.projectCategory === 'exterior' ? answers.exteriorType : undefined,
-        exteriorScope: answers.projectCategory === 'exterior' ? answers.exteriorScope : undefined,
-        finishLevel: answers.finishLevel,
+        finishLevel: answers.projectCategory === 'interior' ? answers.finishLevel : undefined,
+        // Exterior Three-Service parameters
+        exteriorService: answers.projectCategory === 'exterior' ? exteriorService : undefined,
+        exteriorPackageTier: answers.projectCategory === 'exterior' ? exteriorPackageTier : undefined,
+        exteriorTotalArea:
+          answers.projectCategory === 'exterior' && exteriorService === 'construction-cost'
+            ? exteriorTotalArea
+            : undefined,
+        exteriorSelectedRooms:
+          answers.projectCategory === 'exterior' && exteriorService === 'customization-rooms'
+            ? allProcessedRooms
+            : undefined,
       }
 
       const response = await fetch('/api/estimates', {
@@ -747,17 +944,23 @@ export function EstimatorApp() {
 
   // Compute intentional container max-width per step for balanced full-width layout and typography
   const contentMaxWidth = estimate
-    ? 'max-w-4xl'
+    ? 'max-w-5xl'
     : step === 1
       ? 'max-w-5xl'
       : step === 2
         ? answers.projectCategory === 'interior' && answers.spaceSelectionMode === 'custom'
           ? 'max-w-7xl'
-          : 'max-w-5xl'
+          : answers.projectCategory === 'exterior'
+            ? 'max-w-6xl'
+            : 'max-w-5xl'
         : step === 3
-          ? 'max-w-4xl'
+          ? answers.projectCategory === 'exterior'
+            ? 'max-w-6xl'
+            : 'max-w-4xl'
           : step === 4
-            ? 'max-w-7xl'
+            ? answers.projectCategory === 'exterior'
+              ? 'max-w-xl'
+              : 'max-w-7xl'
             : 'max-w-xl' // steps 5 and 6 (Customer Name and Phone)
 
   // Active finish galleries based on category
@@ -826,6 +1029,19 @@ export function EstimatorApp() {
           key={estimate ? 'result' : step}
         >
           {estimate ? (
+            estimate.breakdown?.exteriorService ? (
+              <ExteriorResultsView
+                estimateId={estimate.estimateId}
+                customerName={estimate.customerName}
+                mobileNumber={estimate.mobileNumber}
+                e164PhoneNumber={estimate.e164PhoneNumber}
+                serviceType={estimate.breakdown.exteriorService}
+                packageTier={estimate.breakdown.exteriorPackageTier || 'standard'}
+                breakdown={estimate.breakdown}
+                onStartNew={handleStartNewEnquiry}
+                onDownloadPdf={() => window.open(`/api/estimates/${estimate.estimateId}/pdf`, '_blank')}
+              />
+            ) : (
             /* FINAL ESTIMATE RESULT SCREEN */
             <div className="space-y-6 animate-in fade-in-50">
               <div className="question-heading result-heading">
@@ -1025,6 +1241,7 @@ export function EstimatorApp() {
                 </button>
               </div>
             </div>
+            )
           ) : (
             /* QUESTIONNAIRE FLOW (STEPS 1-6) */
             <>
@@ -1270,35 +1487,16 @@ export function EstimatorApp() {
                 </div>
               )}
 
-              {/* STEP 2: EXTERIOR PROJECT TYPE */}
+              {/* STEP 2: EXTERIOR SERVICE SELECTION */}
               {step === 2 && answers.projectCategory === 'exterior' && (
-                <div className="option-stack" role="group" aria-label="Select exterior project type">
-                  {exteriorTypeOptions.map((opt, idx) => {
-                    const isSelected = answers.exteriorType === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => updateAnswer('exteriorType', opt.value)}
-                        className={`option-card project-card ${isSelected ? 'selected' : ''}`}
-                      >
-                        <span className="option-index">0{idx + 1}</span>
-                        <span className="project-copy">
-                          <strong>{opt.title}</strong>
-                          <span>{opt.note}</span>
-                        </span>
-                        <span className="select-mark" aria-hidden="true">
-                          {isSelected ? <Check /> : <ChevronRight />}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
+                <ExteriorServiceSelector
+                  selectedService={exteriorService}
+                  onSelectService={(s) => setExteriorService(s)}
+                />
               )}
 
               {/* ========================================================== */}
-              {/* STEP 3: INTERIOR PROJECT SCOPE OR EXTERIOR SCOPE */}
+              {/* STEP 3: INTERIOR PROJECT SCOPE OR EXTERIOR SPECIFICATIONS */}
               {/* ========================================================== */}
               {step === 3 && answers.projectCategory === 'interior' && (
                 <div className="option-stack" role="group" aria-label="Select interior project scope">
@@ -1327,35 +1525,43 @@ export function EstimatorApp() {
               )}
 
               {step === 3 && answers.projectCategory === 'exterior' && (
-                <div className="option-stack" role="group" aria-label="Select exterior architectural scope">
-                  {exteriorScopeOptions.map((opt, idx) => {
-                    const isSelected = answers.exteriorScope === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => updateAnswer('exteriorScope', opt.value)}
-                        className={`option-card project-card ${isSelected ? 'selected' : ''}`}
-                      >
-                        <span className="option-index">0{idx + 1}</span>
-                        <span className="project-copy">
-                          <strong>{opt.title}</strong>
-                          <span>{opt.note}</span>
-                        </span>
-                        <span className="select-mark" aria-hidden="true">
-                          {isSelected ? <Check /> : <ChevronRight />}
-                        </span>
-                      </button>
-                    )
-                  })}
+                <div className="pt-1">
+                  {exteriorService === 'customization-rooms' && (
+                    <CustomizationRoomsView
+                      packageTier={exteriorPackageTier}
+                      onPackageChange={setExteriorPackageTier}
+                      roomSpecs={exteriorRoomSpecs}
+                      roomSelections={exteriorRoomSelections}
+                      onUpdateRoom={handleUpdateRoomSelection}
+                      customRooms={exteriorCustomRooms}
+                      onAddCustomRoom={handleAddCustomRoom}
+                      onRemoveCustomRoom={handleRemoveCustomRoom}
+                      areaSettings={exteriorAreaSettings}
+                    />
+                  )}
+                  {exteriorService === 'construction-cost' && (
+                    <ConstructionCostView
+                      totalSquareFootage={exteriorTotalArea}
+                      onSquareFootageChange={setExteriorTotalArea}
+                      packageTier={exteriorPackageTier}
+                      onPackageChange={setExteriorPackageTier}
+                      rates={exteriorConstructionRates}
+                    />
+                  )}
+                  {exteriorService === 'design-cost' && (
+                    <DesignCostView
+                      packageTier={exteriorPackageTier}
+                      onPackageChange={setExteriorPackageTier}
+                      packages={exteriorDesignPackages}
+                    />
+                  )}
                 </div>
               )}
 
               {/* ========================================================== */}
-              {/* STEP 4: FINISH LEVEL WITH FULL-WIDTH EXPANSION */}
+              {/* STEP 4: INTERIOR FINISH LEVEL */}
               {/* ========================================================== */}
-              {step === 4 && (
+              {step === 4 && answers.projectCategory === 'interior' && (
                 <div
                   className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-7 pt-2"
                   role="group"
@@ -1377,9 +1583,10 @@ export function EstimatorApp() {
               )}
 
               {/* ========================================================== */}
-              {/* STEP 5: CUSTOMER NAME */}
+              {/* CUSTOMER NAME STEP (Step 4 for Exterior, Step 5 for Interior) */}
               {/* ========================================================== */}
-              {step === 5 && (
+              {((step === 4 && answers.projectCategory === 'exterior') ||
+                (step === 5 && answers.projectCategory === 'interior')) && (
                 <form
                   className="details-form space-y-4"
                   onSubmit={(e) => {
@@ -1408,9 +1615,10 @@ export function EstimatorApp() {
               )}
 
               {/* ========================================================== */}
-              {/* STEP 6: PHONE NUMBER & SUBMIT */}
+              {/* PHONE NUMBER & SUBMIT (Step 5 for Exterior, Step 6 for Interior) */}
               {/* ========================================================== */}
-              {step === 6 && (
+              {((step === 5 && answers.projectCategory === 'exterior') ||
+                (step === 6 && answers.projectCategory === 'interior')) && (
                 <form className="details-form space-y-4" onSubmit={handleSubmit} noValidate>
                   <div>
                     <label htmlFor="customer-phone-number">Mobile Number</label>
@@ -1487,8 +1695,8 @@ export function EstimatorApp() {
                 </div>
               )}
 
-              {/* Sticky Navigation Actions for Steps 1-5 */}
-              {step < 6 && (
+              {/* Sticky Navigation Actions for Steps before final */}
+              {step < totalSteps && (
                 <div className="mobile-sticky-nav">
                   <div className={`navigation-row ${contentMaxWidth} mx-auto w-full pt-4`}>
                     {step > 1 ? (
@@ -1516,22 +1724,38 @@ export function EstimatorApp() {
                           answers.projectCategory === 'interior' &&
                           answers.spaceSelectionMode === 'standard' &&
                           !answers.propertyType) ||
-                        (step === 2 && answers.projectCategory === 'exterior' && !answers.exteriorType) ||
+                        (step === 2 && answers.projectCategory === 'exterior' && !exteriorService) ||
                         (step === 3 && answers.projectCategory === 'interior' && !answers.projectType) ||
-                        (step === 3 && answers.projectCategory === 'exterior' && !answers.exteriorScope) ||
-                        (step === 4 && !answers.finishLevel)
+                        (step === 3 &&
+                          answers.projectCategory === 'exterior' &&
+                          exteriorService === 'customization-rooms' &&
+                          Object.values(exteriorRoomSelections).reduce((acc, r) => acc + (r.quantity || 0), 0) +
+                            exteriorCustomRooms.reduce((acc, r) => acc + (r.quantity || 0), 0) ===
+                            0) ||
+                        (step === 3 &&
+                          answers.projectCategory === 'exterior' &&
+                          exteriorService === 'construction-cost' &&
+                          (!exteriorTotalArea || exteriorTotalArea <= 0)) ||
+                        (step === 4 && answers.projectCategory === 'interior' && !answers.finishLevel) ||
+                        (step === 4 &&
+                          answers.projectCategory === 'exterior' &&
+                          answers.fullName.trim().length < 2)
                       }
                       className="primary-button next-button min-h-[48px] flex-1 sm:flex-initial"
                     >
-                      <span>{step === 5 ? 'Proceed to Phone Number' : 'Continue'}</span>
+                      <span>
+                        {(answers.projectCategory === 'exterior' ? step === 4 : step === 5)
+                          ? 'Proceed to Phone Number'
+                          : 'Continue'}
+                      </span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* Back button under form on step 6 */}
-              {step === 6 && (
+              {/* Back button under form on final step */}
+              {step === totalSteps && (
                 <div className="pt-2 text-center sm:text-left">
                   <button
                     type="button"
