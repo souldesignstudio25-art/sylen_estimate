@@ -78,6 +78,12 @@ export async function PUT(request: Request) {
       badge: body.badge?.trim() || 'Service',
       displayOrder: Number(body.displayOrder) || 1,
       isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+      imageUrl: body.imageUrl !== undefined ? body.imageUrl : undefined,
+      cloudinaryPublicId: body.cloudinaryPublicId !== undefined ? body.cloudinaryPublicId : undefined,
+      altText: body.altText !== undefined ? body.altText?.trim() : undefined,
+      imageWidth: body.imageWidth !== undefined ? Number(body.imageWidth) : undefined,
+      imageHeight: body.imageHeight !== undefined ? Number(body.imageHeight) : undefined,
+      imageBytes: body.imageBytes !== undefined ? Number(body.imageBytes) : undefined,
     }
 
     await saveExteriorServiceServer(serviceConfig, auth.admin?.email)

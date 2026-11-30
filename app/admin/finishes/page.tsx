@@ -29,11 +29,14 @@ import { AdminLayout } from '@/components/admin/admin-layout'
 import { getAdminIdToken } from '@/lib/auth/client'
 import { toast } from '@/lib/notifications/toast'
 import type { FinishLevel, FinishLevelGallery, FinishLevelImage } from '@/types'
+import { ExteriorServiceGallery } from '@/components/admin/exterior-service-gallery'
+
+type AdminGalleryTab = FinishLevel | 'exterior-services'
 
 export default function AdminFinishesPage() {
   const [galleries, setGalleries] = useState<Record<FinishLevel, FinishLevelGallery> | null>(null)
   const [serverGalleries, setServerGalleries] = useState<Record<FinishLevel, FinishLevelGallery> | null>(null)
-  const [activeTab, setActiveTab] = useState<FinishLevel>('premium')
+  const [activeTab, setActiveTab] = useState<AdminGalleryTab>('premium')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -96,9 +99,11 @@ export default function AdminFinishesPage() {
     fetchGalleries()
   }, [fetchGalleries])
 
-  const currentGallery = galleries ? galleries[activeTab] : null
+  const currentGallery =
+    galleries && activeTab !== 'exterior-services' ? galleries[activeTab] : null
 
   const isDirty = useMemo(() => {
+    if (activeTab === 'exterior-services') return false
     if (!galleries || !serverGalleries || !currentGallery) return false
     const currentImages = currentGallery.images || []
     const serverImages = serverGalleries[activeTab]?.images || []
@@ -115,7 +120,7 @@ export default function AdminFinishesPage() {
   }
 
   function updateCurrentImages(newImages: FinishLevelImage[]) {
-    if (!galleries || !currentGallery) return
+    if (!galleries || !currentGallery || activeTab === 'exterior-services') return
     setGalleries({
       ...galleries,
       [activeTab]: {
@@ -184,7 +189,7 @@ export default function AdminFinishesPage() {
 
   // Delete image with immediate persistence to Firestore & Cloudinary
   async function handleDelete(id: string) {
-    if (!currentGallery) return
+    if (!currentGallery || activeTab === 'exterior-services') return
     const imageToDelete = currentGallery.images.find((img) => img.id === id)
     const label = imageToDelete?.altText ? `"${imageToDelete.altText.slice(0, 30)}..."` : 'this image'
     if (
@@ -235,7 +240,7 @@ export default function AdminFinishesPage() {
 
   // Save gallery to Firestore
   async function handleSaveGallery() {
-    if (!currentGallery) return
+    if (!currentGallery || activeTab === 'exterior-services') return
     setSaving(true)
     const toastId = toast.loading(`Saving ${currentGallery.name} gallery changes...`)
 
@@ -270,7 +275,7 @@ export default function AdminFinishesPage() {
   // Add new image(s) with multiple upload support
   async function handleAddImageSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!currentGallery) return
+    if (!currentGallery || activeTab === 'exterior-services') return
 
     if (addMode === 'upload') {
       if (uploadFiles.length === 0) {
@@ -391,7 +396,7 @@ export default function AdminFinishesPage() {
   // Handle in-place Image Replacement
   async function handleReplaceSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!replacingImage || !replaceFile || !currentGallery) return
+    if (!replacingImage || !replaceFile || !currentGallery || activeTab === 'exterior-services') return
 
     setReplacing(true)
     const replaceToastId = toast.loading('Replacing image on Cloudinary & Firestore...')
@@ -509,25 +514,26 @@ export default function AdminFinishesPage() {
         <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             {/* Tabs */}
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs">
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs overflow-x-auto">
               {(
                 [
                   { key: 'essential', label: 'Essential' },
                   { key: 'premium', label: 'Premium (Popular)' },
                   { key: 'luxury', label: 'Luxury' },
+                  { key: 'exterior-services', label: 'Exterior Service Images' },
                 ] as const
               ).map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setActiveTab(key)}
-                  className={`px-3.5 py-1.5 rounded-md font-medium transition text-xs cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md font-medium transition text-xs cursor-pointer whitespace-nowrap ${
                     activeTab === key
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {label} ({galleries ? galleries[key]?.images.length || 0 : '—'})
+                  {label} {key !== 'exterior-services' ? `(${galleries ? galleries[key]?.images.length || 0 : '—'})` : ''}
                 </button>
               ))}
             </div>
@@ -549,49 +555,53 @@ export default function AdminFinishesPage() {
                 </span>
               )}
 
-              {cloudinaryConfigured && (
-                <button
-                  type="button"
-                  onClick={handleRunMigration}
-                  disabled={migrating}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
-                  title="Migrate legacy images to Cloudinary"
-                >
-                  <CloudUpload className="w-3.5 h-3.5 text-sky-600" />
-                  <span>{migrating ? 'Migrating...' : 'Migrate to Cloudinary'}</span>
-                </button>
+              {activeTab !== 'exterior-services' && (
+                <>
+                  {cloudinaryConfigured && (
+                    <button
+                      type="button"
+                      onClick={handleRunMigration}
+                      disabled={migrating}
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
+                      title="Migrate legacy images to Cloudinary"
+                    >
+                      <CloudUpload className="w-3.5 h-3.5 text-sky-600" />
+                      <span>{migrating ? 'Migrating...' : 'Migrate to Cloudinary'}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setIsAddModalOpen(true)}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Image(s)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveGallery}
+                    disabled={saving || !currentGallery}
+                    className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-xs inline-flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{saving ? 'Saving...' : 'Save Gallery Changes'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      fetchGalleries()
+                      toast.info('Galleries reloaded from Firestore')
+                    }}
+                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                    title="Refresh from Firestore"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                  </button>
+                </>
               )}
-
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(true)}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Image(s)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSaveGallery}
-                disabled={saving || !currentGallery}
-                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-xs inline-flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{saving ? 'Saving...' : 'Save Gallery Changes'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  fetchGalleries()
-                  toast.info('Galleries reloaded from Firestore')
-                }}
-                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
-                title="Refresh from Firestore"
-              >
-                <RefreshCw className="w-4 h-4" />
-              </button>
             </div>
           </div>
 
@@ -637,8 +647,11 @@ export default function AdminFinishesPage() {
           )}
         </div>
 
-        {/* Gallery Image Grid with Drag-and-Drop */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+        {activeTab === 'exterior-services' ? (
+          <ExteriorServiceGallery cloudinaryConfigured={cloudinaryConfigured} />
+        ) : (
+          /* Gallery Image Grid with Drag-and-Drop */
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
             <div>
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
@@ -852,6 +865,7 @@ export default function AdminFinishesPage() {
             </div>
           )}
         </div>
+        )}
 
         {/* Add Image Modal */}
         {isAddModalOpen && (

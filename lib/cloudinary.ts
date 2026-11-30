@@ -228,3 +228,93 @@ export function getOptimizedImageUrl(
 
   return urlOrPublicId
 }
+
+/**
+ * Uploads an Exterior Service image to Cloudinary under folder:
+ * sylen-enquiries/exterior-services/
+ */
+export async function uploadExteriorServiceImageToCloudinary(
+  buffer: Buffer,
+  serviceId: string,
+  options: {
+    filename?: string
+    publicId?: string
+    tags?: string[]
+  } = {}
+): Promise<CloudinaryUploadResult> {
+  const client = getCloudinaryClient()
+  const folder = 'sylen-enquiries/exterior-services'
+  const autoPublicId = `${serviceId}_${Date.now()}`
+
+  return new Promise((resolve, reject) => {
+    const uploadStream = client.uploader.upload_stream(
+      {
+        folder,
+        public_id: options.publicId || autoPublicId,
+        resource_type: 'image',
+        allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'avif'],
+        transformation: [
+          { width: 2400, height: 1600, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' },
+        ],
+        tags: ['sylen-enquiries', 'exterior-services', serviceId, ...(options.tags || [])],
+        overwrite: true,
+      },
+      (error, result) => {
+        if (error) {
+          reject(new Error(`Cloudinary upload failed: ${error.message}`))
+          return
+        }
+        if (!result) {
+          reject(new Error('Cloudinary upload returned an empty result.'))
+          return
+        }
+
+        resolve({
+          public_id: result.public_id,
+          secure_url: result.secure_url,
+          format: result.format,
+          width: result.width,
+          height: result.height,
+          bytes: result.bytes,
+        })
+      }
+    )
+
+    uploadStream.end(buffer)
+  })
+}
+
+/**
+ * Safely deletes an Exterior Service asset from Cloudinary.
+ * Security Boundary: Enforces that publicId starts with 'sylen-enquiries/exterior-services/' or 'sylen-designs/exterior-services/'
+ */
+export async function deleteExteriorServiceCloudinaryAsset(
+  publicId: string
+): Promise<{ result: string }> {
+  if (!publicId || typeof publicId !== 'string') {
+    throw new Error('Valid public_id is required for deletion.')
+  }
+
+  const isAllowed =
+    publicId.startsWith('sylen-enquiries/exterior-services/') ||
+    publicId.startsWith('sylen-designs/exterior-services/')
+
+  if (!isAllowed) {
+    throw new Error(
+      `Security Violation: Cannot delete asset "${publicId}". Public ID must start with "sylen-enquiries/exterior-services/".`
+    )
+  }
+
+  const client = getCloudinaryClient()
+  const res = await client.uploader.destroy(publicId, {
+    invalidate: true,
+    resource_type: 'image',
+  })
+
+  if (res.result !== 'ok' && res.result !== 'not found') {
+    throw new Error(`Cloudinary asset deletion failed with status: ${res.result}`)
+  }
+
+  return res
+}
+

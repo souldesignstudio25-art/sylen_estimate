@@ -8,6 +8,12 @@ export interface ExteriorServiceConfig {
   badge: string
   displayOrder: number
   isActive: boolean
+  imageUrl?: string | null
+  cloudinaryPublicId?: string | null
+  altText?: string | null
+  imageWidth?: number | null
+  imageHeight?: number | null
+  imageBytes?: number | null
   updatedAt?: string
   updatedBy?: string
 }
