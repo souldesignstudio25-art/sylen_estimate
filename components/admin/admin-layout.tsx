@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -18,6 +18,16 @@ import {
   X,
   ExternalLink,
   ChevronRight,
+  ChevronDown,
+  Home,
+  Building2,
+  Layers,
+  Ruler,
+  Hammer,
+  PenTool,
+  ImageIcon,
+  Sliders,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { useAdminAuth, logoutAdmin } from '@/lib/auth/client'
 import { toast } from '@/lib/notifications/toast'
@@ -34,26 +44,61 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
   const { adminProfile, loading } = useAdminAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
+  // Collapsible navigation groups
+  const isInteriorActive = pathname.startsWith('/admin/interior') || pathname === '/admin/spaces' || pathname === '/admin/finishes' || (pathname === '/admin/pricing' && !pathname.includes('exterior'))
+  const isExteriorActive = pathname.startsWith('/admin/exterior')
+
+  const [interiorOpen, setInteriorOpen] = useState(true)
+  const [exteriorOpen, setExteriorOpen] = useState(true)
+
+  // Automatically ensure active section is open
+  useEffect(() => {
+    if (isInteriorActive) setInteriorOpen(true)
+    if (isExteriorActive) setExteriorOpen(true)
+  }, [isInteriorActive, isExteriorActive])
+
   // Redirect to login if not authenticated and not loading
-  React.useEffect(() => {
+  useEffect(() => {
     if (!loading && !adminProfile) {
       router.push('/admin/login')
     }
   }, [loading, adminProfile, router])
 
-  const navItems = [
+  // Core Modules
+  const coreNavItems = [
     { label: 'Overview', href: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'All Enquiries', href: '/admin/enquiries', icon: Users },
-    { label: 'Pricing Management', href: '/admin/pricing', icon: Tags },
-    { label: 'Space Options', href: '/admin/spaces', icon: LayoutGrid },
-    { label: 'Finish Galleries', href: '/admin/finishes', icon: Sparkles },
-    { label: 'Appearance & Typography', href: '/admin/appearance', icon: Type },
+  ]
+
+  // Interior Management Items
+  const interiorNavItems = [
+    { label: 'Interior Dashboard', href: '/admin/interior', icon: Home },
+    { label: 'Interior Space Options', href: '/admin/interior/spaces', icon: LayoutGrid },
+    { label: 'Interior Pricing', href: '/admin/interior/pricing', icon: Tags },
+    { label: 'Interior Finish Galleries', href: '/admin/interior/finishes', icon: Sparkles },
+    { label: 'Interior Settings', href: '/admin/interior/settings', icon: Sliders },
+  ]
+
+  // Exterior Management Items
+  const exteriorNavItems = [
+    { label: 'Exterior Dashboard', href: '/admin/exterior', icon: Building2 },
+    { label: 'Exterior Services', href: '/admin/exterior/services', icon: Layers },
+    { label: 'Customization Cost', href: '/admin/exterior/customization', icon: Ruler },
+    { label: 'Construction Cost', href: '/admin/exterior/construction', icon: Hammer },
+    { label: 'Design Cost', href: '/admin/exterior/design', icon: PenTool },
+    { label: 'Exterior Service Images', href: '/admin/exterior/service-images', icon: ImageIcon },
+    { label: 'Exterior Settings', href: '/admin/exterior/settings', icon: SlidersHorizontal },
+  ]
+
+  // System & Security Items
+  const systemNavItems = [
     ...(adminProfile?.role === 'Super Admin'
       ? [
           { label: 'Admin Users', href: '/admin/users', icon: ShieldCheck },
           { label: 'Audit Logs', href: '/admin/audit-logs', icon: History },
         ]
       : []),
+    { label: 'Appearance & Typography', href: '/admin/appearance', icon: Type },
     { label: 'Application Settings', href: '/admin/settings', icon: Settings },
   ]
 
@@ -63,6 +108,25 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
       description: 'You have exited the studio management session.',
     })
     router.push('/admin/login')
+  }
+
+  // Breadcrumb section detection
+  let sectionBadge = null
+  let sectionLabel = null
+  if (isInteriorActive) {
+    sectionBadge = (
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
+        <Home className="w-2.5 h-2.5" /> INTERIOR
+      </span>
+    )
+    sectionLabel = 'Interior Management'
+  } else if (isExteriorActive) {
+    sectionBadge = (
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/10 text-sky-600 border border-sky-500/20">
+        <Building2 className="w-2.5 h-2.5" /> EXTERIOR
+      </span>
+    )
+    sectionLabel = 'Exterior Management'
   }
 
   if (loading) {
@@ -87,7 +151,7 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
       {/* Sidebar for Desktop */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-slate-950 text-slate-200 border-r border-slate-800/80 select-none">
         {/* Brand Lockup */}
-        <div className="p-5 border-b border-slate-800/80">
+        <div className="p-4 border-b border-slate-800/80">
           <Link href="/admin/dashboard" className="flex items-center gap-3 no-underline group">
             <div className="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm group-hover:bg-indigo-500 transition">
               S
@@ -95,16 +159,16 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-bold tracking-tight text-white font-sans">SYLEN</span>
-                <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                   ENQUIRIES
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 font-medium">SaaS Operations Suite</p>
             </div>
           </Link>
-          <div className="mt-3.5 pt-3 border-t border-slate-800/60 flex items-center justify-between text-xs">
-            <span className="text-slate-400 font-medium">{adminProfile.fullName}</span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <div className="mt-3 pt-2.5 border-t border-slate-800/60 flex items-center justify-between text-xs">
+            <span className="text-slate-400 font-medium truncate max-w-[130px]">{adminProfile.fullName}</span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               {adminProfile.role}
             </span>
@@ -112,72 +176,142 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Admin Navigation">
-          <div className="px-3 pb-1.5 pt-1 text-[10px] font-bold tracking-wider uppercase text-slate-400">
-            Core Modules
+        <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto" aria-label="Admin Navigation">
+          {/* 1. Core Modules */}
+          <div>
+            <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-slate-400">
+              Core Modules
+            </div>
+            <div className="space-y-0.5">
+              {coreNavItems.map((item) => {
+                const isActive = pathname === item.href || (item.href !== '/admin/dashboard' && pathname.startsWith(item.href))
+                const Icon = item.icon
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                      isActive
+                        ? 'bg-slate-800 text-white font-semibold shadow-xs border-l-2 border-indigo-500'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-400' : 'text-slate-400'}`} />
+                    <span>{item.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
           </div>
-          {navItems.slice(0, 2).map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/admin/dashboard' && pathname.startsWith(item.href))
-            const Icon = item.icon
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-slate-800 text-white font-semibold shadow-xs border-l-2 border-indigo-500'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-400' : 'text-slate-400'}`} />
-                <span>{item.label}</span>
-              </Link>
-            )
-          })}
 
-          <div className="px-3 pb-1.5 pt-4 text-[10px] font-bold tracking-wider uppercase text-slate-400">
-            Catalog &amp; Pricing
-          </div>
-          {navItems.slice(2, 6).map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/admin/dashboard' && pathname.startsWith(item.href))
-            const Icon = item.icon
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-slate-800 text-white font-semibold shadow-xs border-l-2 border-indigo-500'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+          {/* 2. INTERIOR MANAGEMENT GROUP */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setInteriorOpen(!interiorOpen)}
+              className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-300 hover:text-white group rounded-md transition"
+            >
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                <span className="text-amber-200">Interior Management</span>
+              </div>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                  interiorOpen ? 'rotate-0' : '-rotate-90'
                 }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-400' : 'text-slate-400'}`} />
-                <span>{item.label}</span>
-              </Link>
-            )
-          })}
+              />
+            </button>
+            {interiorOpen && (
+              <div className="space-y-0.5 mt-1 border-l border-amber-500/20 ml-3 pl-1.5">
+                {interiorNavItems.map((item) => {
+                  const isActive = pathname === item.href || (item.href !== '/admin/interior' && pathname.startsWith(item.href))
+                  const Icon = item.icon
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                        isActive
+                          ? 'bg-amber-950/40 text-amber-100 font-semibold border-l-2 border-amber-400 shadow-xs'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                      }`}
+                    >
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-amber-400' : 'text-slate-400'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
 
-          <div className="px-3 pb-1.5 pt-4 text-[10px] font-bold tracking-wider uppercase text-slate-400">
-            System &amp; Security
-          </div>
-          {navItems.slice(6).map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/admin/dashboard' && pathname.startsWith(item.href))
-            const Icon = item.icon
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-slate-800 text-white font-semibold shadow-xs border-l-2 border-indigo-500'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+          {/* 3. EXTERIOR MANAGEMENT GROUP */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setExteriorOpen(!exteriorOpen)}
+              className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-300 hover:text-white group rounded-md transition"
+            >
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-sky-400" />
+                <span className="text-sky-200">Exterior Management</span>
+              </div>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                  exteriorOpen ? 'rotate-0' : '-rotate-90'
                 }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-400' : 'text-slate-400'}`} />
-                <span>{item.label}</span>
-              </Link>
-            )
-          })}
+              />
+            </button>
+            {exteriorOpen && (
+              <div className="space-y-0.5 mt-1 border-l border-sky-500/20 ml-3 pl-1.5">
+                {exteriorNavItems.map((item) => {
+                  const isActive = pathname === item.href || (item.href !== '/admin/exterior' && pathname.startsWith(item.href))
+                  const Icon = item.icon
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                        isActive
+                          ? 'bg-sky-950/40 text-sky-100 font-semibold border-l-2 border-sky-400 shadow-xs'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                      }`}
+                    >
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 4. System & Security */}
+          <div className="pt-1">
+            <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-slate-400">
+              System &amp; Security
+            </div>
+            <div className="space-y-0.5">
+              {systemNavItems.map((item) => {
+                const isActive = pathname === item.href
+                const Icon = item.icon
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                      isActive
+                        ? 'bg-slate-800 text-white font-semibold shadow-xs border-l-2 border-indigo-500'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-400' : 'text-slate-400'}`} />
+                    <span>{item.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
         </nav>
 
         {/* Sidebar Footer */}
@@ -219,10 +353,24 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
             <div>
               <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
                 <Link href="/admin/dashboard" className="hover:text-slate-700 transition">SYLEN ENQUIRIES</Link>
+                {sectionLabel && (
+                  <>
+                    <span>/</span>
+                    <span className="text-slate-500 font-semibold">{sectionLabel}</span>
+                  </>
+                )}
                 <span>/</span>
-                <span className="text-slate-600 font-semibold">{title}</span>
+                <span className="text-slate-700 font-bold">{title}</span>
+                {sectionBadge}
               </div>
-              <h1 className="text-base font-bold text-slate-900 tracking-tight font-sans mt-0.5">{title}</h1>
+              <div className="flex items-center gap-2.5 mt-0.5">
+                <h1 className="text-base font-bold text-slate-900 tracking-tight font-sans">{title}</h1>
+                {subtitle && (
+                  <span className="hidden sm:inline-block text-xs text-slate-500 font-normal border-l border-slate-200 pl-2.5">
+                    {subtitle}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -261,27 +409,66 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
                 </button>
               </div>
 
-              <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-                {navItems.map((item) => {
-                  const Icon = item.icon
-                  const isActive = pathname === item.href
-                  return (
+              <nav className="flex-1 p-3 space-y-3 overflow-y-auto">
+                <div>
+                  <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-slate-400">Core Modules</div>
+                  {coreNavItems.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs transition ${
-                        isActive ? 'bg-slate-800 text-white font-semibold' : 'text-slate-400 font-medium hover:text-white hover:bg-slate-900'
-                      }`}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-900"
                     >
-                      <div className="flex items-center gap-2.5">
-                        <Icon className="w-4 h-4 text-slate-300" />
-                        <span>{item.label}</span>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+                      <item.icon className="w-4 h-4" />
+                      <span>{item.label}</span>
                     </Link>
-                  )
-                })}
+                  ))}
+                </div>
+
+                <div>
+                  <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-amber-300">Interior Management</div>
+                  {interiorNavItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-900"
+                    >
+                      <item.icon className="w-4 h-4 text-amber-400" />
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-sky-300">Exterior Management</div>
+                  {exteriorNavItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-900"
+                    >
+                      <item.icon className="w-4 h-4 text-sky-400" />
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-slate-400">System &amp; Security</div>
+                  {systemNavItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-900"
+                    >
+                      <item.icon className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
               </nav>
 
               <div className="p-3 border-t border-slate-800">

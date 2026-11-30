@@ -21,7 +21,11 @@ import {
   Layers,
   Sliders,
   Plus,
+  Minus,
+  Download,
+  FileText,
 } from 'lucide-react'
+import { getInteriorSpaceArea } from '@/lib/spaces/defaults'
 import { CountrySelector } from './country-selector'
 import { FinishCard } from './finish-card'
 import { EmailContactModal } from './email-contact-modal'
@@ -69,6 +73,7 @@ interface QuestionnaireAnswers {
   spaceSelectionMode: SpaceSelectionMode
   propertyType: PropertyType | ''
   selectedSpaces: CustomSpaceId[]
+  interiorRoomQuantities: Record<string, number>
   projectType: ProjectType | ''
   exteriorType: ExteriorProjectType | ''
   exteriorScope: ExteriorScope | ''
@@ -91,6 +96,9 @@ interface EstimateResult {
   spaceSelectionMode?: SpaceSelectionMode
   propertyType?: PropertyType
   selectedSpaces?: CustomSpaceId[]
+  interiorRoomQuantities?: Record<string, number>
+  interiorSelectedRooms?: import('@/types').InteriorRoomSelection[]
+  interiorTotalArea?: number
   projectType?: ProjectType
   exteriorType?: ExteriorProjectType
   exteriorScope?: ExteriorScope
@@ -108,6 +116,7 @@ const initialAnswers: QuestionnaireAnswers = {
   spaceSelectionMode: 'standard',
   propertyType: '2 BHK',
   selectedSpaces: [],
+  interiorRoomQuantities: {},
   projectType: 'whole-renovation',
   exteriorType: 'villa-exterior',
   exteriorScope: 'comprehensive-renovation',
@@ -247,6 +256,7 @@ export function EstimatorApp() {
   const [estimate, setEstimate] = useState<EstimateResult | null>(null)
   const [error, setError] = useState<string>('')
   const [loading, setLoading] = useState<boolean>(false)
+  const [downloadingPdf, setDownloadingPdf] = useState<boolean>(false)
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null)
   const [finishGalleries, setFinishGalleries] = useState<Record<FinishLevel, FinishLevelGallery>>(DEFAULT_FINISH_GALLERIES)
   const [availableSpaces, setAvailableSpaces] = useState<CustomSpaceItem[]>(DEFAULT_CUSTOM_SPACES)
@@ -561,7 +571,36 @@ export function EstimatorApp() {
       const newSpaces = exists
         ? prev.selectedSpaces.filter((id) => id !== spaceId)
         : [...prev.selectedSpaces, spaceId]
-      return { ...prev, selectedSpaces: newSpaces }
+      const newQuantities = { ...prev.interiorRoomQuantities }
+      if (exists) {
+        delete newQuantities[spaceId]
+      } else {
+        newQuantities[spaceId] = 1
+      }
+      return { ...prev, selectedSpaces: newSpaces, interiorRoomQuantities: newQuantities }
+    })
+    setError('')
+  }
+
+  function handleSpaceQuantityChange(spaceId: CustomSpaceId, newQty: number) {
+    setAnswers((prev) => {
+      if (newQty <= 0) {
+        const newSpaces = prev.selectedSpaces.filter((id) => id !== spaceId)
+        const newQuantities = { ...prev.interiorRoomQuantities }
+        delete newQuantities[spaceId]
+        return { ...prev, selectedSpaces: newSpaces, interiorRoomQuantities: newQuantities }
+      }
+      const newSpaces = prev.selectedSpaces.includes(spaceId)
+        ? prev.selectedSpaces
+        : [...prev.selectedSpaces, spaceId]
+      return {
+        ...prev,
+        selectedSpaces: newSpaces,
+        interiorRoomQuantities: {
+          ...prev.interiorRoomQuantities,
+          [spaceId]: newQty,
+        },
+      }
     })
     setError('')
   }
@@ -569,9 +608,58 @@ export function EstimatorApp() {
   function handleSelectAllSpaces() {
     const allIds = availableSpaces.map((s) => s.id as CustomSpaceId)
     if (answers.selectedSpaces.length === allIds.length) {
-      updateAnswer('selectedSpaces', [])
+      setAnswers((prev) => ({
+        ...prev,
+        selectedSpaces: [],
+        interiorRoomQuantities: {},
+      }))
     } else {
-      updateAnswer('selectedSpaces', allIds)
+      const newQuantities: Record<string, number> = {}
+      allIds.forEach((id) => {
+        newQuantities[id] = answers.interiorRoomQuantities[id] || 1
+      })
+      setAnswers((prev) => ({
+        ...prev,
+        selectedSpaces: allIds,
+        interiorRoomQuantities: newQuantities,
+      }))
+    }
+  }
+
+  const totalInteriorRoomsCount = useMemo(() => {
+    return answers.selectedSpaces.reduce((acc, spaceId) => {
+      const q = answers.interiorRoomQuantities[spaceId] || 1
+      return acc + q
+    }, 0)
+  }, [answers.selectedSpaces, answers.interiorRoomQuantities])
+
+  const totalInteriorEstimatedArea = useMemo(() => {
+    return answers.selectedSpaces.reduce((acc, spaceId) => {
+      const q = answers.interiorRoomQuantities[spaceId] || 1
+      const unitArea = getInteriorSpaceArea(spaceId, answers.finishLevel || 'premium')
+      return acc + q * unitArea
+    }, 0)
+  }, [answers.selectedSpaces, answers.interiorRoomQuantities, answers.finishLevel])
+
+  async function handleDownloadInteriorPdf() {
+    if (!estimate || downloadingPdf) return
+    setDownloadingPdf(true)
+    try {
+      const url = `/api/estimates/${estimate.estimateId}/pdf`
+      const win = window.open(url, '_blank')
+      if (!win) {
+        window.location.href = url
+      }
+      toast.success('Estimate PDF Ready', {
+        description: 'Your official SYLEN DESIGNS estimate PDF is downloading.',
+      })
+    } catch (err) {
+      console.error('PDF download error:', err)
+      toast.error('Download Failed', {
+        description: 'Unable to generate PDF at this time. Please try again.',
+      })
+    } finally {
+      setDownloadingPdf(false)
     }
   }
 
@@ -783,6 +871,14 @@ export function EstimatorApp() {
         spaceSelectionMode: answers.projectCategory === 'interior' ? answers.spaceSelectionMode : undefined,
         propertyType: answers.projectCategory === 'interior' && answers.spaceSelectionMode === 'standard' ? answers.propertyType : undefined,
         selectedSpaces: answers.projectCategory === 'interior' && answers.spaceSelectionMode === 'custom' ? answers.selectedSpaces : undefined,
+        interiorRoomQuantities:
+          answers.projectCategory === 'interior' && answers.spaceSelectionMode === 'custom'
+            ? answers.interiorRoomQuantities
+            : undefined,
+        interiorTotalArea:
+          answers.projectCategory === 'interior' && answers.spaceSelectionMode === 'custom'
+            ? totalInteriorEstimatedArea
+            : undefined,
         projectType: answers.projectCategory === 'interior' ? answers.projectType : undefined,
         finishLevel: answers.projectCategory === 'interior' ? answers.finishLevel : undefined,
         // Exterior Three-Service parameters
@@ -854,10 +950,17 @@ export function EstimatorApp() {
 
     if (estimate.projectCategory === 'interior') {
       if (estimate.spaceSelectionMode === 'custom' && estimate.selectedSpaces && estimate.selectedSpaces.length > 0) {
-        const spaceNames = estimate.selectedSpaces
-          .map((id) => availableSpaces.find((s) => s.id === id)?.name || id)
-          .join(', ')
-        lines.push(`Spaces (${estimate.selectedSpaces.length} Rooms): ${spaceNames}`)
+        const rooms = estimate.interiorSelectedRooms || estimate.breakdown?.interiorSelectedRooms
+        if (rooms && rooms.length > 0) {
+          const totalQty = rooms.reduce((acc, r) => acc + r.quantity, 0)
+          const roomSummaries = rooms.map((r) => `${r.name}${r.quantity > 1 ? ` (×${r.quantity})` : ''}`).join(', ')
+          lines.push(`Configured Spaces (${totalQty} Rooms total): ${roomSummaries}`)
+        } else {
+          const spaceNames = estimate.selectedSpaces
+            .map((id) => availableSpaces.find((s) => s.id === id)?.name || id)
+            .join(', ')
+          lines.push(`Spaces (${estimate.selectedSpaces.length} Rooms): ${spaceNames}`)
+        }
       } else if (estimate.propertyType) {
         lines.push(`Property: ${estimate.propertyType}`)
       }
@@ -935,10 +1038,17 @@ export function EstimatorApp() {
 
     if (estimate.projectCategory === 'interior') {
       if (estimate.spaceSelectionMode === 'custom' && estimate.selectedSpaces && estimate.selectedSpaces.length > 0) {
-        const spaceNames = estimate.selectedSpaces
-          .map((id) => availableSpaces.find((s) => s.id === id)?.name || id)
-          .join(', ')
-        lines.push(`- Custom Spaces (${estimate.selectedSpaces.length} Rooms): ${spaceNames}`)
+        const rooms = estimate.interiorSelectedRooms || estimate.breakdown?.interiorSelectedRooms
+        if (rooms && rooms.length > 0) {
+          const totalQty = rooms.reduce((acc, r) => acc + r.quantity, 0)
+          const roomSummaries = rooms.map((r) => `${r.name}${r.quantity > 1 ? ` (×${r.quantity})` : ''}`).join(', ')
+          lines.push(`- Custom Spaces (${totalQty} Rooms total): ${roomSummaries}`)
+        } else {
+          const spaceNames = estimate.selectedSpaces
+            .map((id) => availableSpaces.find((s) => s.id === id)?.name || id)
+            .join(', ')
+          lines.push(`- Custom Spaces (${estimate.selectedSpaces.length} Rooms): ${spaceNames}`)
+        }
       } else if (estimate.propertyType) {
         lines.push(`- Property Configuration: ${estimate.propertyType}`)
       }
@@ -1176,7 +1286,7 @@ export function EstimatorApp() {
                       <>
                         {estimate.spaceSelectionMode === 'custom' && estimate.selectedSpaces ? (
                           <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-bold">
-                            Custom Assembly ({estimate.selectedSpaces.length} Rooms)
+                            Custom Assembly ({estimate.interiorSelectedRooms?.reduce((acc, r) => acc + r.quantity, 0) || estimate.selectedSpaces.length} Rooms)
                           </span>
                         ) : (
                           <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-bold">
@@ -1212,35 +1322,128 @@ export function EstimatorApp() {
                     </span>
                   </div>
 
-                  {/* Room breakdown list if custom spaces */}
+                  {/* Detailed Room Breakdown Table for Custom Assembly */}
                   {estimate.spaceSelectionMode === 'custom' &&
                     estimate.selectedSpaces &&
-                    estimate.selectedSpaces.length > 0 && (
-                      <div className="p-3 bg-[#f7f5f0] border border-[#ebe8df] rounded-lg">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#736046] block mb-1">
-                          Configured Spaces:
-                        </span>
-                        <div className="flex flex-wrap gap-1.5 text-xs text-[#42463b]">
-                          {estimate.selectedSpaces.map((id) => {
-                            const name = availableSpaces.find((s) => s.id === id)?.name || id
-                            return (
-                              <span
-                                key={id}
-                                className="px-2 py-0.5 bg-white border border-[#dcd7cb] rounded text-[11px]"
-                              >
-                                {name}
-                              </span>
-                            )
-                          })}
+                    estimate.selectedSpaces.length > 0 && (() => {
+                      const rooms: Array<{
+                        spaceId: string
+                        name: string
+                        quantity: number
+                        areaPerUnit: number
+                        totalArea: number
+                      }> = estimate.interiorSelectedRooms && estimate.interiorSelectedRooms.length > 0
+                        ? estimate.interiorSelectedRooms
+                        : estimate.selectedSpaces.map((id) => {
+                            const q = estimate.interiorRoomQuantities?.[id] || 1
+                            const u = getInteriorSpaceArea(id, estimate.finishLevel)
+                            return {
+                              spaceId: id,
+                              name: availableSpaces.find((s) => s.id === id)?.name || id,
+                              quantity: q,
+                              areaPerUnit: u,
+                              totalArea: q * u,
+                            }
+                          })
+
+                      const totalQty = rooms.reduce((acc, r) => acc + r.quantity, 0)
+                      const totalArea = rooms.reduce((acc, r) => acc + r.totalArea, 0)
+
+                      return (
+                        <div className="pt-2 space-y-2.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold uppercase tracking-wider text-[#736046]">
+                              Configured Rooms Schedule ({totalQty} Rooms)
+                            </span>
+                            <span className="font-bold text-[#1f231d]">
+                              Footprint: ~{totalArea} sq.ft
+                            </span>
+                          </div>
+
+                          <div className="border border-[#ebe8df] rounded-xl overflow-hidden bg-white shadow-xs">
+                            <table className="w-full text-left text-xs border-collapse">
+                              <thead>
+                                <tr className="bg-[#f7f5f0] text-[#736046] uppercase tracking-wider text-[10px] font-bold border-b border-[#ebe8df]">
+                                  <th className="py-2.5 px-3.5">Space</th>
+                                  <th className="py-2.5 px-3.5 text-center">Quantity</th>
+                                  <th className="py-2.5 px-3.5 text-right">Calculated Area</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[#ebe8df] text-[#1f231d]">
+                                {rooms.map((room) => (
+                                  <tr key={room.spaceId} className="hover:bg-[#faf9f6]/70 transition-colors">
+                                    <td className="py-2.5 px-3.5 font-semibold">
+                                      {room.name}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-center font-bold text-[#736046]">
+                                      {room.quantity}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-right font-mono text-slate-700">
+                                      {room.totalArea} sq.ft
+                                      {room.quantity > 1 && (
+                                        <span className="text-[10px] text-[#736046] block font-sans">
+                                          ({room.areaPerUnit} sq.ft × {room.quantity})
+                                        </span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                              <tfoot className="bg-[#f7f5f0] font-bold border-t border-[#ebe8df] text-[#1f231d]">
+                                <tr>
+                                  <td className="py-2.5 px-3.5 text-[11px] uppercase tracking-wider">
+                                    Total Spatial Assembly
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-center text-xs font-bold text-[#1f231d]">
+                                    {totalQty} Rooms
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right font-mono text-xs">
+                                    {totalArea} sq.ft
+                                  </td>
+                                </tr>
+                              </tfoot>
+                            </table>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )
+                    })()}
                 </div>
 
                 <p className="result-disclaimer italic border-l-2 border-[#736046] pl-3.5">
                   &ldquo;This is an indicative architectural ballpark. We will refine an accurate quote as soon as you
                   connect with our studio.&rdquo;
                 </p>
+              </div>
+
+              {/* PDF DOWNLOAD ACTION CARD */}
+              <div className="p-4 bg-gradient-to-r from-[#f7f5f0] via-white to-[#faf9f6] border border-[#dcd7cb] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#736046]">
+                    <FileText className="w-3.5 h-3.5 text-amber-700" />
+                    <span>Official Estimate Document</span>
+                  </div>
+                  <p className="text-xs text-[#42463b]">
+                    Download your comprehensive architectural estimate with official SYLEN DESIGNS stationery.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDownloadInteriorPdf}
+                  disabled={downloadingPdf}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f231d] text-white hover:bg-black transition text-xs font-bold tracking-wider uppercase shadow-xs shrink-0 disabled:opacity-60 cursor-pointer"
+                >
+                  {downloadingPdf ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Generating PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Estimate PDF</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               {/* DUAL CONTACT OPTIONS (WCAG AA Compliant) */}
@@ -1310,8 +1513,26 @@ export function EstimatorApp() {
               <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
                 <button
                   type="button"
+                  onClick={handleDownloadInteriorPdf}
+                  disabled={downloadingPdf}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#1f231d] text-white hover:bg-black transition font-sans text-xs font-semibold tracking-wider uppercase shadow-xs disabled:opacity-60 cursor-pointer"
+                >
+                  {downloadingPdf ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Generating PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
                   onClick={handleStartNewEnquiry}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#1f231d] text-white hover:bg-[#343a30] transition font-sans text-xs font-semibold tracking-wider uppercase shadow-xs"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#f7f5f0] text-[#1f231d] border border-[#dcd7cb] hover:bg-[#ebe8df] transition font-sans text-xs font-semibold tracking-wider uppercase shadow-2xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Submit Another Enquiry</span>
@@ -1521,13 +1742,20 @@ export function EstimatorApp() {
                     <div className="space-y-4">
                       {/* Space selection toolbar */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#1f231d]">
-                            Selected Spaces:
-                          </span>
-                          <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-[#1f231d] text-white">
-                            {answers.selectedSpaces.length} of {availableSpaces.length}
-                          </span>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#1f231d]">
+                              Selected Spaces:
+                            </span>
+                            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-[#1f231d] text-white">
+                              {answers.selectedSpaces.length} Spaces ({totalInteriorRoomsCount} Rooms)
+                            </span>
+                          </div>
+                          {totalInteriorEstimatedArea > 0 && (
+                            <span className="text-xs font-bold text-[#736046] bg-[#ebe8df] px-2.5 py-0.5 rounded-full">
+                              Footprint: ~{totalInteriorEstimatedArea} sq.ft
+                            </span>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -1548,39 +1776,90 @@ export function EstimatorApp() {
                         </button>
                       </div>
 
-                      {/* 13 Custom Space Cards Grid */}
+                      {/* 13 Custom Space Cards Grid with Interactive Quantity Controls */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                         {availableSpaces.map((space) => {
                           const isSelected = answers.selectedSpaces.includes(space.id as CustomSpaceId)
+                          const quantity = answers.interiorRoomQuantities[space.id] || (isSelected ? 1 : 0)
+                          const unitArea = getInteriorSpaceArea(space.id as CustomSpaceId, answers.finishLevel || 'premium')
+                          const totalRoomArea = quantity * unitArea
+
                           return (
                             <div
                               key={space.id}
                               onClick={() => toggleSpace(space.id as CustomSpaceId)}
-                              className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                              className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                                 isSelected
                                   ? 'border-[#1f231d] bg-white shadow-sm ring-1 ring-[#1f231d]'
                                   : 'border-[#dcd7cb] bg-white hover:border-[#736046]'
                               }`}
                             >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                  <span className="w-5 h-5 rounded-full bg-[#ebe8df] text-[#1f231d] text-[10px] font-bold flex items-center justify-center shrink-0">
-                                    {space.order}
-                                  </span>
-                                  <h4 className="font-bold text-sm text-[#1f231d]">{space.name}</h4>
+                              <div>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="w-5 h-5 rounded-full bg-[#ebe8df] text-[#1f231d] text-[10px] font-bold flex items-center justify-center shrink-0">
+                                      {space.order}
+                                    </span>
+                                    <h4 className="font-bold text-sm text-[#1f231d]">{space.name}</h4>
+                                  </div>
+                                  <div
+                                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                                      isSelected ? 'bg-[#1f231d] border-[#1f231d] text-white' : 'border-[#dcd7cb] bg-white'
+                                    }`}
+                                  >
+                                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                  </div>
                                 </div>
-                                <div
-                                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                                    isSelected ? 'bg-[#1f231d] border-[#1f231d] text-white' : 'border-[#dcd7cb] bg-white'
-                                  }`}
-                                >
-                                  {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                                </div>
+                                <p className="text-[11px] text-[#736046] font-medium mt-1">{space.subtitle}</p>
+                                <p className="text-[11px] text-[#42463b] mt-1.5 line-clamp-2 leading-relaxed">
+                                  {space.description}
+                                </p>
                               </div>
-                              <p className="text-[11px] text-[#736046] font-medium mt-1">{space.subtitle}</p>
-                              <p className="text-[11px] text-[#42463b] mt-1.5 line-clamp-2 leading-relaxed">
-                                {space.description}
-                              </p>
+
+                              {/* Interactive Quantity Control & Area Breakdown */}
+                              <div className="mt-3.5 pt-3 border-t border-[#ebe8df] flex items-center justify-between gap-2">
+                                <div className="text-[11px] font-mono text-[#736046]">
+                                  {isSelected ? (
+                                    <span>
+                                      {totalRoomArea} sq.ft
+                                      {quantity > 1 ? ` (${quantity}×${unitArea})` : ''}
+                                    </span>
+                                  ) : (
+                                    <span>~{unitArea} sq.ft/unit</span>
+                                  )}
+                                </div>
+
+                                {isSelected ? (
+                                  <div
+                                    className="flex items-center gap-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg p-0.5"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSpaceQuantityChange(space.id as CustomSpaceId, quantity - 1)}
+                                      className="w-6 h-6 rounded flex items-center justify-center bg-white hover:bg-[#ebe8df] text-[#1f231d] text-xs font-bold border border-[#dcd7cb] shadow-2xs transition cursor-pointer"
+                                      aria-label={`Decrease quantity of ${space.name}`}
+                                    >
+                                      <Minus className="w-3 h-3" />
+                                    </button>
+                                    <span className="w-6 text-center text-xs font-bold text-[#1f231d]">
+                                      {quantity}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSpaceQuantityChange(space.id as CustomSpaceId, quantity + 1)}
+                                      className="w-6 h-6 rounded flex items-center justify-center bg-white hover:bg-[#ebe8df] text-[#1f231d] text-xs font-bold border border-[#dcd7cb] shadow-2xs transition cursor-pointer"
+                                      aria-label={`Increase quantity of ${space.name}`}
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-[10px] font-bold text-[#736046] uppercase tracking-wider">
+                                    Click to add
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           )
                         })}

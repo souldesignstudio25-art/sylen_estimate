@@ -1,5 +1,5 @@
 import { getAdminDb } from '@/lib/firebase/admin'
-import { getCustomSpaceById } from '@/lib/spaces/defaults'
+import { getCustomSpaceById, buildInteriorRoomInstances } from '@/lib/spaces/defaults'
 import {
   calculateConstructionCost,
   calculateCustomizationRooms,
@@ -56,6 +56,8 @@ export async function calculateEstimateServer(
     spaceSelectionMode = 'standard',
     propertyType,
     selectedSpaces = [],
+    interiorRoomQuantities = {},
+    interiorCustomDimensions = {},
     projectType = 'whole-renovation',
     exteriorType,
     exteriorScope,
@@ -319,6 +321,13 @@ export async function calculateEstimateServer(
         })
       }
 
+      const { selectedRooms, instances, totalArea } = buildInteriorRoomInstances(
+        selectedSpaces,
+        interiorRoomQuantities,
+        finishLevel,
+        interiorCustomDimensions
+      )
+
       const spaceBreakdown: Array<{
         id: CustomSpaceId
         name: string
@@ -329,33 +338,50 @@ export async function calculateEstimateServer(
       let rawTotalMin = 0
       let rawTotalMax = 0
 
-      for (const spaceId of selectedSpaces) {
-        const customDef = spacesMap.get(spaceId)
-        const fallbackDef = getCustomSpaceById(spaceId)
-        const name = customDef?.name || fallbackDef?.name || spaceId
-        const baseMin = customDef?.baseMin || fallbackDef?.baseMinPrice || 150_000
-        const baseMax = customDef?.baseMax || fallbackDef?.baseMaxPrice || 280_000
+      // Calculate price for each individual room instance
+      for (const inst of instances) {
+        const customDef = spacesMap.get(inst.spaceId)
+        const fallbackDef = getCustomSpaceById(inst.spaceId)
+        const baseMin = customDef?.baseMin || fallbackDef?.baseMinPrice || inst.baseMinPrice || 150_000
+        const baseMax = customDef?.baseMax || fallbackDef?.baseMaxPrice || inst.baseMaxPrice || 280_000
 
         const calculatedMin = Math.round((baseMin * scopeFactor * finishFactor) / 25_000) * 25_000
         const calculatedMax = Math.round((baseMax * scopeFactor * finishFactor) / 25_000) * 25_000
 
-        spaceBreakdown.push({
-          id: spaceId,
-          name,
-          minPrice: calculatedMin,
-          maxPrice: calculatedMax,
-        })
+        inst.baseMinPrice = calculatedMin
+        inst.baseMaxPrice = calculatedMax
 
         rawTotalMin += calculatedMin
         rawTotalMax += calculatedMax
       }
 
+      // Populate aggregated selectedRooms pricing & breakdown
+      for (const room of selectedRooms) {
+        let roomMin = 0
+        let roomMax = 0
+        for (const inst of room.instances) {
+          roomMin += inst.baseMinPrice
+          roomMax += inst.baseMaxPrice
+        }
+        room.minPrice = roomMin
+        room.maxPrice = roomMax
+
+        spaceBreakdown.push({
+          id: room.spaceId,
+          name: room.quantity > 1 ? `${room.name} (×${room.quantity})` : room.name,
+          minPrice: roomMin,
+          maxPrice: roomMax,
+        })
+      }
+
+      const totalRoomsCount = instances.length
+
       let discountPercent = 0
-      if (selectedSpaces.length >= 10) {
+      if (totalRoomsCount >= 10) {
         discountPercent = 12
-      } else if (selectedSpaces.length >= 6) {
+      } else if (totalRoomsCount >= 6) {
         discountPercent = 10
-      } else if (selectedSpaces.length >= 3) {
+      } else if (totalRoomsCount >= 3) {
         discountPercent = 5
       }
 
@@ -367,11 +393,14 @@ export async function calculateEstimateServer(
         category: 'interior',
         mode: 'custom',
         selectedSpaces: spaceBreakdown,
-        spacesCount: selectedSpaces.length,
+        spacesCount: totalRoomsCount,
         combinationDiscountPercent: discountPercent,
+        interiorSelectedRooms: selectedRooms,
+        interiorRoomInstances: instances,
+        interiorTotalArea: totalArea,
         projectScope: PROJECT_TYPE_LABELS[projectType],
         finishLevel,
-        formulaDescription: `Custom interior assembly of ${selectedSpaces.length} spaces (${spaceBreakdown.map((s) => s.name).join(', ')}) with ${discountPercent > 0 ? `${discountPercent}% multi-space consolidation efficiency` : 'standard room rates'}.`,
+        formulaDescription: `Custom interior assembly of ${totalRoomsCount} rooms across ${selectedSpaces.length} space types (${spaceBreakdown.map((s) => s.name).join(', ')}) with ${discountPercent > 0 ? `${discountPercent}% multi-room consolidation efficiency` : 'standard room rates'}.`,
       }
 
       const pricingSnapshot: EstimatePricingSnapshot = {

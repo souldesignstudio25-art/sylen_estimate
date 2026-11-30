@@ -286,3 +286,118 @@ export const DEFAULT_INTERIOR_OPTIONS: EstimatorOptionItem[] = DEFAULT_CUSTOM_SP
   createdBy: 'SYLEN System',
   updatedBy: s.updatedBy,
 }))
+
+/**
+ * Standard Architectural Area Benchmarks (in sq.ft) for the 13 Interior Custom Spaces
+ * Calibrated per finish tier (Essential, Premium, Luxury)
+ */
+export interface InteriorSpaceAreaBenchmark {
+  spaceId: CustomSpaceId
+  defaultLength: number
+  defaultWidth: number
+  essentialArea: number
+  premiumArea: number
+  luxuryArea: number
+}
+
+export const DEFAULT_INTERIOR_SPACE_AREAS: Record<string, InteriorSpaceAreaBenchmark> = {
+  living_room: { spaceId: 'living_room', defaultLength: 16, defaultWidth: 14, essentialArea: 180, premiumArea: 220, luxuryArea: 280 },
+  bedroom: { spaceId: 'bedroom', defaultLength: 12, defaultWidth: 11, essentialArea: 120, premiumArea: 140, luxuryArea: 175 },
+  master_bedroom: { spaceId: 'master_bedroom', defaultLength: 14, defaultWidth: 13, essentialArea: 160, premiumArea: 200, luxuryArea: 250 },
+  bathroom: { spaceId: 'bathroom', defaultLength: 8, defaultWidth: 6, essentialArea: 40, premiumArea: 50, luxuryArea: 65 },
+  dressing_room: { spaceId: 'dressing_room', defaultLength: 8, defaultWidth: 8, essentialArea: 50, premiumArea: 65, luxuryArea: 85 },
+  dining: { spaceId: 'dining', defaultLength: 12, defaultWidth: 10, essentialArea: 110, premiumArea: 130, luxuryArea: 160 },
+  open_kitchen: { spaceId: 'open_kitchen', defaultLength: 12, defaultWidth: 12, essentialArea: 120, premiumArea: 145, luxuryArea: 180 },
+  kitchen: { spaceId: 'kitchen', defaultLength: 10, defaultWidth: 10, essentialArea: 90, premiumArea: 110, luxuryArea: 140 },
+  utility: { spaceId: 'utility', defaultLength: 8, defaultWidth: 5, essentialArea: 35, premiumArea: 45, luxuryArea: 55 },
+  prayer_room: { spaceId: 'prayer_room', defaultLength: 6, defaultWidth: 6, essentialArea: 30, premiumArea: 40, luxuryArea: 50 },
+  stair: { spaceId: 'stair', defaultLength: 10, defaultWidth: 7, essentialArea: 60, premiumArea: 75, luxuryArea: 90 },
+  courtyard: { spaceId: 'courtyard', defaultLength: 10, defaultWidth: 10, essentialArea: 80, premiumArea: 100, luxuryArea: 140 },
+  vanity: { spaceId: 'vanity', defaultLength: 5, defaultWidth: 5, essentialArea: 20, premiumArea: 25, luxuryArea: 35 },
+}
+
+export function getInteriorSpaceArea(
+  spaceId: CustomSpaceId,
+  finishLevel?: string
+): number {
+  const benchmark = DEFAULT_INTERIOR_SPACE_AREAS[spaceId]
+  if (!benchmark) return 100
+  if (finishLevel === 'essential') return benchmark.essentialArea
+  if (finishLevel === 'luxury') return benchmark.luxuryArea
+  return benchmark.premiumArea
+}
+
+/**
+ * Builds individual room instances and aggregate room selections from space IDs and quantities.
+ */
+export function buildInteriorRoomInstances(
+  selectedSpaces: CustomSpaceId[],
+  quantities: Record<string, number> = {},
+  finishLevel?: string,
+  customDimensions: Record<string, { length?: number; width?: number; area?: number }> = {}
+): {
+  selectedRooms: import('@/types').InteriorRoomSelection[]
+  instances: import('@/types').InteriorRoomInstance[]
+  totalArea: number
+} {
+  const selectedRooms: import('@/types').InteriorRoomSelection[] = []
+  const instances: import('@/types').InteriorRoomInstance[] = []
+  let totalArea = 0
+
+  for (const spaceId of selectedSpaces) {
+    const spaceDef = getCustomSpaceById(spaceId)
+    const baseName = spaceDef?.name || spaceId
+    const baseMin = spaceDef?.baseMinPrice || 150_000
+    const baseMax = spaceDef?.baseMaxPrice || 280_000
+    const rawQty = quantities[spaceId]
+    const qty = typeof rawQty === 'number' && rawQty >= 1 ? Math.floor(rawQty) : 1
+    const defaultAreaPerUnit = getInteriorSpaceArea(spaceId, finishLevel)
+
+    const roomInstances: import('@/types').InteriorRoomInstance[] = []
+    let roomTotalArea = 0
+
+    for (let i = 1; i <= qty; i++) {
+      const instanceId = `${spaceId}_${i}`
+      const custom = customDimensions[instanceId]
+      const isCustom = Boolean(custom && custom.length && custom.width)
+      const instanceArea = isCustom && custom?.length && custom?.width
+        ? custom.length * custom.width
+        : (custom?.area || defaultAreaPerUnit)
+
+      const instanceName = qty > 1 ? `${baseName.replace(/\s*\([^)]*\)/, '')} ${i}` : baseName
+
+      const inst: import('@/types').InteriorRoomInstance = {
+        instanceId,
+        spaceId,
+        name: instanceName,
+        baseSpaceName: baseName,
+        instanceIndex: i,
+        length: custom?.length,
+        width: custom?.width,
+        area: instanceArea,
+        isCustomDimension: isCustom,
+        baseMinPrice: baseMin,
+        baseMaxPrice: baseMax,
+      }
+
+      roomInstances.push(inst)
+      instances.push(inst)
+      roomTotalArea += instanceArea
+    }
+
+    totalArea += roomTotalArea
+
+    selectedRooms.push({
+      spaceId,
+      name: baseName,
+      quantity: qty,
+      areaPerUnit: defaultAreaPerUnit,
+      totalArea: roomTotalArea,
+      instances: roomInstances,
+      minPrice: baseMin * qty,
+      maxPrice: baseMax * qty,
+    })
+  }
+
+  return { selectedRooms, instances, totalArea }
+}

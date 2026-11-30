@@ -27,9 +27,25 @@ import type {
   SpaceCoverageClassification,
 } from '@/types/exterior'
 
-export function ExteriorPricingManager() {
-  const [activeServiceTab, setActiveServiceTab] = useState<'customization' | 'construction' | 'design'>('customization')
-  const [customizationSubTab, setCustomizationSubTab] = useState<'rooms' | 'pricing' | 'settings'>('rooms')
+export interface ExteriorPricingManagerProps {
+  initialServiceTab?: 'customization' | 'construction' | 'design'
+  initialCustomizationSubTab?: 'rooms' | 'pricing' | 'settings'
+  lockedServiceTab?: 'customization' | 'construction' | 'design'
+  hideTabs?: boolean
+}
+
+export function ExteriorPricingManager({
+  initialServiceTab = 'customization',
+  initialCustomizationSubTab = 'rooms',
+  lockedServiceTab,
+  hideTabs = false,
+}: ExteriorPricingManagerProps = {}) {
+  const [activeServiceTab, setActiveServiceTab] = useState<'customization' | 'construction' | 'design'>(
+    lockedServiceTab || initialServiceTab
+  )
+  const [customizationSubTab, setCustomizationSubTab] = useState<'rooms' | 'pricing' | 'settings'>(
+    initialCustomizationSubTab
+  )
   const [loading, setLoading] = useState(true)
 
   // Data states
@@ -284,76 +300,78 @@ export function ExteriorPricingManager() {
       {/* ==================================================== */}
       {/* 3 TOP-LEVEL EXTERIOR SERVICES NAVIGATION */}
       {/* ==================================================== */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-stone-900/80 p-2.5 rounded-2xl border border-stone-800">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Service 1: Customization Cost */}
-          <button
-            type="button"
-            onClick={() => setActiveServiceTab('customization')}
-            className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase transition-all ${
-              activeServiceTab === 'customization'
-                ? 'bg-amber-400 text-stone-950 shadow-md font-bold'
-                : 'text-stone-300 hover:text-white hover:bg-stone-800/80'
-            }`}
-          >
-            <Ruler className="w-4 h-4" />
-            <div className="text-left">
-              <span>1. Customization Cost</span>
-              <span className={`block text-[10px] font-normal normal-case ${activeServiceTab === 'customization' ? 'text-stone-900 font-medium' : 'text-stone-400'}`}>
-                Rooms, Rates & Area Rules
-              </span>
-            </div>
-          </button>
+      {!hideTabs && !lockedServiceTab && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-stone-900/80 p-2.5 rounded-2xl border border-stone-800">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Service 1: Customization Cost */}
+            <button
+              type="button"
+              onClick={() => setActiveServiceTab('customization')}
+              className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase transition-all ${
+                activeServiceTab === 'customization'
+                  ? 'bg-amber-400 text-stone-950 shadow-md font-bold'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-800/80'
+              }`}
+            >
+              <Ruler className="w-4 h-4" />
+              <div className="text-left">
+                <span>1. Customization Cost</span>
+                <span className={`block text-[10px] font-normal normal-case ${activeServiceTab === 'customization' ? 'text-stone-900 font-medium' : 'text-stone-400'}`}>
+                  Rooms, Rates & Area Rules
+                </span>
+              </div>
+            </button>
 
-          {/* Service 2: Construction Cost */}
-          <button
-            type="button"
-            onClick={() => setActiveServiceTab('construction')}
-            className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase transition-all ${
-              activeServiceTab === 'construction'
-                ? 'bg-amber-400 text-stone-950 shadow-md font-bold'
-                : 'text-stone-300 hover:text-white hover:bg-stone-800/80'
-            }`}
-          >
-            <Hammer className="w-4 h-4" />
-            <div className="text-left">
-              <span>2. Construction Cost</span>
-              <span className={`block text-[10px] font-normal normal-case ${activeServiceTab === 'construction' ? 'text-stone-900 font-medium' : 'text-stone-400'}`}>
-                Turnkey Rates & Design Included
-              </span>
-            </div>
-          </button>
+            {/* Service 2: Construction Cost */}
+            <button
+              type="button"
+              onClick={() => setActiveServiceTab('construction')}
+              className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase transition-all ${
+                activeServiceTab === 'construction'
+                  ? 'bg-amber-400 text-stone-950 shadow-md font-bold'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-800/80'
+              }`}
+            >
+              <Hammer className="w-4 h-4" />
+              <div className="text-left">
+                <span>2. Construction Cost</span>
+                <span className={`block text-[10px] font-normal normal-case ${activeServiceTab === 'construction' ? 'text-stone-900 font-medium' : 'text-stone-400'}`}>
+                  Turnkey Rates & Design Included
+                </span>
+              </div>
+            </button>
 
-          {/* Service 3: Design Cost */}
+            {/* Service 3: Design Cost */}
+            <button
+              type="button"
+              onClick={() => setActiveServiceTab('design')}
+              className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase transition-all ${
+                activeServiceTab === 'design'
+                  ? 'bg-amber-400 text-stone-950 shadow-md font-bold'
+                  : 'text-stone-300 hover:text-white hover:bg-stone-800/80'
+              }`}
+            >
+              <PenTool className="w-4 h-4" />
+              <div className="text-left">
+                <span>3. Design Cost</span>
+                <span className={`block text-[10px] font-normal normal-case ${activeServiceTab === 'design' ? 'text-stone-900 font-medium' : 'text-stone-400'}`}>
+                  Assigned Areas & Design Fees
+                </span>
+              </div>
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setActiveServiceTab('design')}
-            className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide uppercase transition-all ${
-              activeServiceTab === 'design'
-                ? 'bg-amber-400 text-stone-950 shadow-md font-bold'
-                : 'text-stone-300 hover:text-white hover:bg-stone-800/80'
-            }`}
+            onClick={loadData}
+            disabled={loading}
+            className="p-2.5 text-stone-400 hover:text-white rounded-xl hover:bg-stone-800 transition-colors self-end sm:self-center"
+            title="Refresh All Exterior Data"
           >
-            <PenTool className="w-4 h-4" />
-            <div className="text-left">
-              <span>3. Design Cost</span>
-              <span className={`block text-[10px] font-normal normal-case ${activeServiceTab === 'design' ? 'text-stone-900 font-medium' : 'text-stone-400'}`}>
-                Assigned Areas & Design Fees
-              </span>
-            </div>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="p-2.5 text-stone-400 hover:text-white rounded-xl hover:bg-stone-800 transition-colors self-end sm:self-center"
-          title="Refresh All Exterior Data"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
+      )}
 
       {/* ==================================================== */}
       {/* SERVICE 1: CUSTOMIZATION COST */}

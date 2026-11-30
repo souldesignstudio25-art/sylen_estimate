@@ -224,13 +224,19 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
     year: 'numeric',
   })
 
-  // Title: ESTIMATE OF RESIDENTIAL ARCHITECTURE
+  const isInterior =
+    estimate.projectCategory === 'interior' ||
+    (!estimate.exteriorService && !estimate.calculationBreakdown?.exteriorService)
+
+  // Title: ESTIMATE OF ARCHITECTURE / INTERIOR
   drawText('PROJECT ESTIMATE', MARGIN_LEFT, currentY, 15, fonts.serifBold, COLOR_GOLD)
   currentY -= 6
 
   // Subtitle / Eyebrow
   drawText(
-    'EXTERIOR ARCHITECTURAL SPECIFICATION & BALLPARK PROPOSAL',
+    isInterior
+      ? 'INTERIOR ARCHITECTURAL SPECIFICATION & BALLPARK PROPOSAL'
+      : 'EXTERIOR ARCHITECTURAL SPECIFICATION & BALLPARK PROPOSAL',
     MARGIN_LEFT,
     currentY - 10,
     7.5,
@@ -287,20 +293,37 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
   const packageTier = (
     estimate.exteriorPackageTier ||
     estimate.calculationBreakdown?.exteriorPackageTier ||
+    estimate.finishLevel ||
     'standard'
   ).toUpperCase()
+
+  let bannerTitle = serviceNameMap[serviceType] || 'EXTERIOR SERVICE'
+  let bannerSubtitle = serviceSubtitleMap[serviceType] || ''
+  let bannerBadgeText = `${packageTier} PACKAGE`
+
+  if (isInterior) {
+    if (estimate.spaceSelectionMode === 'custom') {
+      bannerTitle = 'INTERIOR DESIGN — CUSTOM SPATIAL ASSEMBLY'
+      bannerSubtitle = 'Bespoke room configuration, quantities, and multi-room consolidation.'
+      bannerBadgeText = `${packageTier} FINISH`
+    } else {
+      bannerTitle = 'INTERIOR DESIGN — RESIDENTIAL PROPERTY SPECIFICATION'
+      bannerSubtitle = `${estimate.propertyType || 'Standard Residence'} · ${(estimate.projectType || 'whole-renovation').replace(/-/g, ' ').toUpperCase()}`
+      bannerBadgeText = `${packageTier} FINISH`
+    }
+  }
 
   const serviceBannerHeight = 36
   drawBox(MARGIN_LEFT, currentY - serviceBannerHeight, CONTENT_WIDTH, serviceBannerHeight, rgb(0.98, 0.97, 0.95), COLOR_GOLD)
 
-  drawText(serviceNameMap[serviceType] || 'EXTERIOR SERVICE', MARGIN_LEFT + 12, currentY - 14, 8.5, fonts.sansBold, COLOR_DARK)
-  drawText(serviceSubtitleMap[serviceType] || '', MARGIN_LEFT + 12, currentY - 26, 7.5, fonts.sansRegular, COLOR_MUTED)
+  drawText(bannerTitle, MARGIN_LEFT + 12, currentY - 14, 8.5, fonts.sansBold, COLOR_DARK)
+  drawText(bannerSubtitle, MARGIN_LEFT + 12, currentY - 26, 7.5, fonts.sansRegular, COLOR_MUTED)
 
   // Package Badge on the right
-  const tierBadgeWidth = 100
+  const tierBadgeWidth = Math.max(100, fonts.sansBold.widthOfTextAtSize(bannerBadgeText, 7.5) + 20)
   const tierBadgeX = MARGIN_LEFT + CONTENT_WIDTH - tierBadgeWidth - 8
   drawBox(tierBadgeX, currentY - 28, tierBadgeWidth, 20, COLOR_DARK, COLOR_DARK)
-  drawText(`${packageTier} PACKAGE`, tierBadgeX + 10, currentY - 21, 7.5, fonts.sansBold, rgb(1, 1, 1))
+  drawText(bannerBadgeText, tierBadgeX + 10, currentY - 21, 7.5, fonts.sansBold, rgb(1, 1, 1))
 
   currentY -= serviceBannerHeight + 16
 
@@ -309,7 +332,211 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
   // ========================================================
   const breakdown = estimate.calculationBreakdown
 
-  if (serviceType === 'customization-rooms') {
+  if (isInterior) {
+    if (estimate.spaceSelectionMode === 'custom') {
+      let selectedRooms = breakdown?.interiorSelectedRooms || estimate.interiorSelectedRooms
+
+      if (!selectedRooms || selectedRooms.length === 0) {
+        const defaultAreas: Record<string, { name: string; area: number }> = {
+          living_room: { name: 'Living Room (Hall)', area: 220 },
+          bedroom: { name: 'Bedroom', area: 140 },
+          master_bedroom: { name: 'Master Bedroom', area: 200 },
+          bathroom: { name: 'Bathroom', area: 50 },
+          dressing_room: { name: 'Dressing Room', area: 65 },
+          dining: { name: 'Dining', area: 130 },
+          open_kitchen: { name: 'Open Kitchen', area: 145 },
+          kitchen: { name: 'Kitchen', area: 110 },
+          utility: { name: 'Utility', area: 45 },
+          prayer_room: { name: 'Prayer Room', area: 40 },
+          stair: { name: 'Stair', area: 75 },
+          courtyard: { name: 'Courtyard', area: 100 },
+          vanity: { name: 'Vanity', area: 25 },
+        }
+        const fallbackRooms = (estimate.selectedSpaces || []).map((id) => {
+          const info = defaultAreas[id] || { name: id, area: 100 }
+          const qty = estimate.interiorRoomQuantities?.[id] || 1
+          return {
+            spaceId: id as any,
+            name: info.name,
+            quantity: qty,
+            areaPerUnit: info.area,
+            totalArea: info.area * qty,
+            instances: [],
+            minPrice: 0,
+            maxPrice: 0,
+          }
+        })
+        selectedRooms = fallbackRooms
+      }
+
+      ensureSpace(120)
+      drawText('ROOM SPECIFICATION & AREA SCHEDULE', MARGIN_LEFT, currentY, 9.5, fonts.serifBold, COLOR_GOLD)
+      drawLine(MARGIN_LEFT, currentY - 4, MARGIN_LEFT + CONTENT_WIDTH, currentY - 4, 0.5, COLOR_GOLD_LIGHT)
+      currentY -= 16
+
+      // Table Header: Room Description (170pt), Qty (35pt), Unit Area (85pt), Total Area (85pt), Estimated Range (120pt)
+      const colX = [MARGIN_LEFT, MARGIN_LEFT + 170, MARGIN_LEFT + 210, MARGIN_LEFT + 295, MARGIN_LEFT + 380]
+      drawBox(MARGIN_LEFT, currentY - 18, CONTENT_WIDTH, 18, rgb(0.94, 0.92, 0.88), COLOR_BOX_BORDER)
+      drawText('ROOM DESCRIPTION', colX[0] + 8, currentY - 12, 7.5, fonts.sansBold, COLOR_DARK)
+      drawText('QTY', colX[1], currentY - 12, 7.5, fonts.sansBold, COLOR_DARK)
+      drawText('UNIT AREA', colX[2], currentY - 12, 7.5, fonts.sansBold, COLOR_DARK)
+      drawText('TOTAL AREA', colX[3], currentY - 12, 7.5, fonts.sansBold, COLOR_DARK)
+      drawText('ESTIMATED RANGE', colX[4], currentY - 12, 7.5, fonts.sansBold, COLOR_DARK)
+      currentY -= 18
+
+      // Table Rows
+      const rowHeight = 18
+      let totalSqFt = 0
+      let totalQty = 0
+
+      selectedRooms.forEach((item, idx) => {
+        ensureSpace(rowHeight + 10)
+        const isEven = idx % 2 === 0
+        if (isEven) {
+          drawBox(MARGIN_LEFT, currentY - rowHeight, CONTENT_WIDTH, rowHeight, rgb(0.99, 0.985, 0.97), rgb(0.92, 0.90, 0.86))
+        } else {
+          drawLine(MARGIN_LEFT, currentY - rowHeight, MARGIN_LEFT + CONTENT_WIDTH, currentY - rowHeight, 0.3, rgb(0.9, 0.88, 0.84))
+        }
+
+        drawText(item.name, colX[0] + 8, currentY - 12, 8, fonts.sansBold, COLOR_DARK)
+        drawText(String(item.quantity), colX[1] + 4, currentY - 12, 8, fonts.sansRegular, COLOR_DARK)
+        drawText(`${item.areaPerUnit} sq.ft/unit`, colX[2], currentY - 12, 7.5, fonts.sansRegular, COLOR_MUTED)
+        drawText(`${item.totalArea} sq.ft`, colX[3], currentY - 12, 8, fonts.sansBold, COLOR_DARK)
+
+        const priceText = item.minPrice && item.maxPrice
+          ? `${formatINR(item.minPrice)} – ${formatINR(item.maxPrice)}`
+          : '—'
+        drawText(priceText, colX[4], currentY - 12, 7.5, fonts.sansRegular, COLOR_MUTED)
+
+        totalSqFt += item.totalArea
+        totalQty += item.quantity
+        currentY -= rowHeight
+      })
+
+      currentY -= 12
+
+      // Two Independent Columns: Left (Spatial Summary), Right (Ballpark Quotation)
+      const columnGap = 14
+      const col1Width = 246
+      const col2Width = CONTENT_WIDTH - col1Width - columnGap
+      const col1X = MARGIN_LEFT
+      const col2X = MARGIN_LEFT + col1Width + columnGap
+
+      const minCost = estimate.estimatedMinPrice || 0
+      const maxCost = estimate.estimatedMaxPrice || 0
+      const costText = minCost === maxCost ? formatINR(minCost) : `${formatINR(minCost)} – ${formatINR(maxCost)}`
+      const cardHeight = 125
+
+      ensureSpace(cardHeight + 40)
+      drawText('TOTAL AREA & INTERIOR ESTIMATE', MARGIN_LEFT, currentY, 9.5, fonts.serifBold, COLOR_GOLD)
+      drawLine(MARGIN_LEFT, currentY - 4, MARGIN_LEFT + CONTENT_WIDTH, currentY - 4, 0.5, COLOR_GOLD_LIGHT)
+      currentY -= 16
+
+      // Left Column Card (Spatial Summary)
+      drawBox(col1X, currentY - cardHeight, col1Width, cardHeight)
+      drawText('SPATIAL & SCOPE SUMMARY', col1X + 12, currentY - 14, 7.5, fonts.sansBold, COLOR_GOLD)
+
+      drawText('Total Configured Rooms:', col1X + 12, currentY - 28, 7.5, fonts.sansRegular, COLOR_MUTED)
+      drawText(`${totalQty} Rooms`, col1X + col1Width - 65, currentY - 28, 7.5, fonts.sansBold, COLOR_DARK)
+
+      drawText('Total Interior Area:', col1X + 12, currentY - 42, 7.5, fonts.sansRegular, COLOR_MUTED)
+      drawText(`${totalSqFt} sq.ft`, col1X + col1Width - 65, currentY - 42, 7.5, fonts.sansBold, COLOR_DARK)
+
+      drawText('Project Scope:', col1X + 12, currentY - 56, 7.5, fonts.sansRegular, COLOR_MUTED)
+      const scopeLabel = estimate.projectType ? estimate.projectType.replace(/-/g, ' ') : 'Whole Renovation'
+      drawText(scopeLabel.toUpperCase(), col1X + col1Width - 110, currentY - 56, 7, fonts.sansBold, COLOR_DARK)
+
+      drawText('Finish Level Tier:', col1X + 12, currentY - 70, 7.5, fonts.sansRegular, COLOR_MUTED)
+      drawText(`${(estimate.finishLevel || 'standard').toUpperCase()} Finish`, col1X + col1Width - 95, currentY - 70, 7.5, fonts.sansBold, COLOR_DARK)
+
+      const discount = breakdown?.combinationDiscountPercent || 0
+      drawText('Consolidation Efficiency:', col1X + 12, currentY - 84, 7.5, fonts.sansRegular, COLOR_MUTED)
+      drawText(discount > 0 ? `${discount}% applied` : 'Standard rates', col1X + col1Width - 85, currentY - 84, 7.5, fonts.sansBold, COLOR_DARK)
+
+      // Right Column Card (Ballpark Quotation)
+      drawBox(col2X, currentY - cardHeight, col2Width, cardHeight, rgb(0.985, 0.975, 0.94), COLOR_GOLD, 0.75)
+      drawText('BALLPARK INTERIOR QUOTATION', col2X + 14, currentY - 18, 7.5, fonts.sansBold, COLOR_GOLD)
+      drawText(costText, col2X + 14, currentY - 38, 13.5, fonts.serifBold, COLOR_HIGHLIGHT)
+
+      drawLine(col2X + 14, currentY - 52, col2X + col2Width - 14, currentY - 52, 0.5, COLOR_GOLD_LIGHT)
+
+      drawBox(col2X + 14, currentY - 76, col2Width - 28, 18, rgb(0.94, 0.97, 0.94), rgb(0.7, 0.85, 0.7), 0.5)
+      drawText('✓ Full Interior Design & Joinery Included', col2X + 18, currentY - 70, 7, fonts.sansBold, rgb(0.15, 0.45, 0.15))
+
+      drawText('Bespoke modular joinery, false ceiling & hardware.', col2X + 14, currentY - 92, 7, fonts.sansRegular, COLOR_MUTED)
+      drawText('End-to-end design supervision & vendor management.', col2X + 14, currentY - 103, 6.8, fonts.sansRegular, COLOR_MUTED)
+
+      currentY -= cardHeight + 18
+    } else {
+      // Standard property type (1-4 BHK)
+      const columnGap = 14
+      const col1Width = 246
+      const col2Width = CONTENT_WIDTH - col1Width - columnGap
+      const col1X = MARGIN_LEFT
+      const col2X = MARGIN_LEFT + col1Width + columnGap
+
+      const minCost = estimate.estimatedMinPrice || 0
+      const maxCost = estimate.estimatedMaxPrice || 0
+      const costText = minCost === maxCost ? formatINR(minCost) : `${formatINR(minCost)} – ${formatINR(maxCost)}`
+      const cardHeight = 125
+
+      ensureSpace(cardHeight + 40)
+      drawText('RESIDENTIAL SPECIFICATION & ESTIMATE', MARGIN_LEFT, currentY, 9.5, fonts.serifBold, COLOR_GOLD)
+      drawLine(MARGIN_LEFT, currentY - 4, MARGIN_LEFT + CONTENT_WIDTH, currentY - 4, 0.5, COLOR_GOLD_LIGHT)
+      currentY -= 16
+
+      // Left Column Card (Property Specs)
+      drawBox(col1X, currentY - cardHeight, col1Width, cardHeight)
+      drawText('PROPERTY SPECIFICATIONS', col1X + 12, currentY - 14, 7.5, fonts.sansBold, COLOR_GOLD)
+
+      drawText('Property Configuration:', col1X + 12, currentY - 32, 7.5, fonts.sansRegular, COLOR_MUTED)
+      drawText(estimate.propertyType || 'Residential Apartment', col1X + 12, currentY - 46, 11, fonts.serifBold, COLOR_DARK)
+
+      drawText('Project Scope:', col1X + 12, currentY - 64, 7.5, fonts.sansRegular, COLOR_MUTED)
+      drawText(estimate.projectType ? estimate.projectType.replace(/-/g, ' ').toUpperCase() : 'WHOLE RENOVATION', col1X + 12, currentY - 76, 8.5, fonts.sansBold, COLOR_DARK)
+
+      drawText('Finish Specification:', col1X + 12, currentY - 92, 7.5, fonts.sansRegular, COLOR_MUTED)
+      drawText(`${(estimate.finishLevel || 'standard').toUpperCase()} FINISH TIER`, col1X + 12, currentY - 104, 8.5, fonts.sansBold, COLOR_DARK)
+
+      // Right Column Card (Ballpark Quotation)
+      drawBox(col2X, currentY - cardHeight, col2Width, cardHeight, rgb(0.985, 0.975, 0.94), COLOR_GOLD, 0.75)
+      drawText('BALLPARK INTERIOR QUOTATION', col2X + 14, currentY - 18, 7.5, fonts.sansBold, COLOR_GOLD)
+      drawText(costText, col2X + 14, currentY - 38, 13.5, fonts.serifBold, COLOR_HIGHLIGHT)
+
+      drawLine(col2X + 14, currentY - 52, col2X + col2Width - 14, currentY - 52, 0.5, COLOR_GOLD_LIGHT)
+
+      drawBox(col2X + 14, currentY - 76, col2Width - 28, 18, rgb(0.94, 0.97, 0.94), rgb(0.7, 0.85, 0.7), 0.5)
+      drawText('✓ Full Interior Design & Joinery Included', col2X + 18, currentY - 70, 7, fonts.sansBold, rgb(0.15, 0.45, 0.15))
+
+      drawText('Bespoke modular joinery, false ceiling & hardware.', col2X + 14, currentY - 92, 7, fonts.sansRegular, COLOR_MUTED)
+      drawText('End-to-end design supervision & vendor management.', col2X + 14, currentY - 103, 6.8, fonts.sansRegular, COLOR_MUTED)
+
+      currentY -= cardHeight + 18
+    }
+
+    // Interior Inclusions List
+    ensureSpace(95)
+    drawText('INTERIOR SCOPE & SPECIFICATION INCLUSIONS', MARGIN_LEFT, currentY, 8.5, fonts.sansBold, COLOR_GOLD)
+    drawLine(MARGIN_LEFT, currentY - 4, MARGIN_LEFT + CONTENT_WIDTH, currentY - 4, 0.5, COLOR_GOLD_LIGHT)
+    currentY -= 14
+
+    const interiorInclusions = [
+      'Comprehensive 2D spatial layouts, false ceiling cove plans, and lighting elevations',
+      'Bespoke modular woodwork: master wardrobes, modular kitchen cabinetry, and TV consoles',
+      'Premium hardware, soft-close Blum/Hettich fittings, and certified architectural veneers/laminates',
+      'Integrated electrical conduit coordination, sanitary fit-out alignments, and surface finishes',
+      'Dedicated project architect supervision, artisan site coordination, and quality sign-offs',
+    ]
+
+    interiorInclusions.forEach((inc) => {
+      ensureSpace(14)
+      drawText('•', MARGIN_LEFT + 10, currentY - 10, 9, fonts.serifBold, COLOR_GOLD)
+      drawText(inc, MARGIN_LEFT + 22, currentY - 10, 8, fonts.sansRegular, COLOR_DARK)
+      currentY -= 14
+    })
+
+    currentY -= 12
+  } else if (serviceType === 'customization-rooms') {
     const calc = breakdown?.customizationRooms
     const items = calc?.selectedRooms || []
 

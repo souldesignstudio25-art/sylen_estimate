@@ -48,6 +48,32 @@ export interface CustomSpaceItem {
   updatedBy?: string
 }
 
+// Interior Room Instance & Selection Models for Multiple Quantities
+export interface InteriorRoomInstance {
+  instanceId: string // Unique identifier, e.g. "living_room_1", "kitchen_2"
+  spaceId: CustomSpaceId
+  name: string // "Living Room 1", "Kitchen 1", "Kitchen 2"
+  baseSpaceName: string // "Living Room (Hall)", "Kitchen"
+  instanceIndex: number // 1, 2, ...
+  length?: number
+  width?: number
+  area: number // sq.ft
+  isCustomDimension?: boolean
+  baseMinPrice: number
+  baseMaxPrice: number
+}
+
+export interface InteriorRoomSelection {
+  spaceId: CustomSpaceId
+  name: string
+  quantity: number
+  areaPerUnit: number
+  totalArea: number
+  instances: InteriorRoomInstance[]
+  minPrice: number
+  maxPrice: number
+}
+
 // Unified Estimator Option Model (Interior & Exterior)
 export type OptionCategory = 'interior' | 'exterior'
 export type ExteriorOptionGroup = 'type' | 'scope'
@@ -151,6 +177,11 @@ export interface CustomerSubmission {
   spaceSelectionMode?: SpaceSelectionMode
   propertyType?: PropertyType
   selectedSpaces?: CustomSpaceId[]
+  // Interior Multi-Room Quantity Support
+  interiorRoomQuantities?: Record<string, number>
+  interiorSelectedRooms?: InteriorRoomSelection[]
+  interiorRoomInstances?: InteriorRoomInstance[]
+  interiorTotalArea?: number
   projectType?: ProjectType
   exteriorType?: ExteriorProjectType
   exteriorScope?: ExteriorScope
@@ -186,6 +217,10 @@ export interface CalculationBreakdown {
   projectScope: string
   finishLevel?: FinishLevel
   formulaDescription: string
+  // Interior Multi-Room Quantity Support
+  interiorSelectedRooms?: InteriorRoomSelection[]
+  interiorRoomInstances?: InteriorRoomInstance[]
+  interiorTotalArea?: number
   // Exterior Three-Service Fields
   exteriorService?: ExteriorServiceType
   exteriorPackageTier?: ExteriorPackageTier
@@ -208,6 +243,11 @@ export interface EstimateRecord {
   spaceSelectionMode?: SpaceSelectionMode
   propertyType?: PropertyType
   selectedSpaces?: CustomSpaceId[]
+  // Interior Multi-Room Quantity Support
+  interiorRoomQuantities?: Record<string, number>
+  interiorSelectedRooms?: InteriorRoomSelection[]
+  interiorRoomInstances?: InteriorRoomInstance[]
+  interiorTotalArea?: number
   projectType?: ProjectType
   exteriorType?: ExteriorProjectType
   exteriorScope?: ExteriorScope
@@ -245,6 +285,9 @@ export interface EstimateRecord {
     spaceSelectionMode?: SpaceSelectionMode
     propertyType?: PropertyType
     selectedSpaces?: CustomSpaceId[]
+    interiorRoomQuantities?: Record<string, number>
+    interiorSelectedRooms?: InteriorRoomSelection[]
+    interiorTotalArea?: number
     projectType?: ProjectType
     exteriorType?: ExteriorProjectType
     exteriorScope?: ExteriorScope

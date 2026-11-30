@@ -27,11 +27,14 @@ assert(uploadRoute.includes('MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024'), '5MB limit
 assert(uploadRoute.includes('ALLOWED_MIME_TYPES'), 'MIME type check missing')
 console.log('✓ app/api/admin/exterior/services/upload/route.ts properly configured')
 
-// Test 4: Verify Admin Finish Galleries tab and component
-console.log('--- Test 4: Verifying Finish Galleries page tab ---')
-const finishesPage = fs.readFileSync('app/admin/finishes/page.tsx', 'utf-8')
-assert(finishesPage.includes('Exterior Service Images'), 'Exterior Service Images tab label missing in finishes page')
-assert(finishesPage.includes('<ExteriorServiceGallery'), 'ExteriorServiceGallery component missing in finishes page')
+// Test 4: Verify Dedicated Exterior Service Images page and component
+console.log('--- Test 4: Verifying Exterior Service Images page and component ---')
+const serviceImagesPage = fs.readFileSync('app/admin/exterior/service-images/page.tsx', 'utf-8')
+assert(serviceImagesPage.includes('<ExteriorServiceGallery'), 'ExteriorServiceGallery component missing in service-images page')
+
+const legacyFinishesPage = fs.readFileSync('app/admin/finishes/page.tsx', 'utf-8')
+assert(legacyFinishesPage.includes('Exterior Service Images'), 'Exterior Service Images redirect link missing in legacy finishes page')
+assert(legacyFinishesPage.includes('/admin/exterior/service-images'), 'Redirect target missing in legacy finishes page')
 
 const galleryComponent = fs.readFileSync('components/admin/exterior-service-gallery.tsx', 'utf-8')
 assert(galleryComponent.includes('Exterior Main Service Cover Images'), 'Gallery title missing')

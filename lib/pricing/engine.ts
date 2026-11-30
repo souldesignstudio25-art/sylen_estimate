@@ -243,6 +243,12 @@ export interface EstimationParameters {
   spaceSelectionMode?: SpaceSelectionMode
   propertyType?: PropertyType
   selectedSpaces?: CustomSpaceId[]
+  // Interior Multi-Room Quantity Support
+  interiorRoomQuantities?: Record<string, number>
+  interiorSelectedRooms?: import('@/types').InteriorRoomSelection[]
+  interiorRoomInstances?: import('@/types').InteriorRoomInstance[]
+  interiorTotalArea?: number
+  interiorCustomDimensions?: Record<string, { length?: number; width?: number; area?: number }>
   projectType?: ProjectType
   exteriorType?: ExteriorProjectType
   exteriorScope?: ExteriorScope
