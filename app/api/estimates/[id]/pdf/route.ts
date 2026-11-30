@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase/admin'
-import { generateEstimatePdfHtml } from '@/lib/exterior/pdf-template'
+import { generateEstimatePdfBuffer } from '@/lib/exterior/pdf-engine'
 import { getCachedEstimate } from '@/lib/exterior/service'
 import type { EstimateRecord } from '@/types'
 
@@ -34,12 +34,16 @@ export async function GET(
       return new NextResponse('Estimate enquiry not found', { status: 404 })
     }
 
-    const html = generateEstimatePdfHtml(estimate)
+    // Generate PDF using exact BEIGE.pdf letterhead template
+    const pdfBytes = await generateEstimatePdfBuffer(estimate)
 
-    return new NextResponse(html, {
+    const filename = `SYLEN_DESIGNS_${estimate.estimateId || 'Estimate'}.pdf`
+
+    return new NextResponse(Buffer.from(pdfBytes), {
       status: 200,
       headers: {
-        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="${filename}"`,
         'Cache-Control': 'no-store, max-age=0',
       },
     })

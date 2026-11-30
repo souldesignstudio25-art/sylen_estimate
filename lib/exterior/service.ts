@@ -51,16 +51,27 @@ export async function getExteriorRoomSpecsServer(): Promise<ExteriorRoomSpec[]> 
 
   try {
     const snap = await db.collection(ROOM_SPECS_COLLECTION).get()
-    if (snap.empty) {
-      return DEFAULT_EXTERIOR_ROOM_SPECS
-    }
-
-    const items: ExteriorRoomSpec[] = []
+    const dbItemsMap = new Map<string, ExteriorRoomSpec>()
     snap.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<ExteriorRoomSpec, 'id'>) })
+      dbItemsMap.set(doc.id, { id: doc.id, ...(doc.data() as Omit<ExteriorRoomSpec, 'id'>) })
     })
 
-    return items.sort((a, b) => a.displayOrder - b.displayOrder)
+    // Merge with defaults so standard rooms are always preserved even if only some were saved
+    const merged: ExteriorRoomSpec[] = DEFAULT_EXTERIOR_ROOM_SPECS.map((def) => {
+      const fromDb = dbItemsMap.get(def.id)
+      if (fromDb) {
+        dbItemsMap.delete(def.id)
+        return fromDb
+      }
+      return def
+    })
+
+    // Append any custom added rooms from DB
+    dbItemsMap.forEach((customRoom) => {
+      merged.push(customRoom)
+    })
+
+    return merged.sort((a, b) => a.displayOrder - b.displayOrder)
   } catch (err) {
     console.warn('Failed to fetch exteriorRoomSpecs from Firestore, using defaults:', err)
     return DEFAULT_EXTERIOR_ROOM_SPECS
@@ -95,16 +106,15 @@ export async function getExteriorConstructionRatesServer(): Promise<ExteriorCons
 
   try {
     const snap = await db.collection(CONSTRUCTION_RATES_COLLECTION).get()
-    if (snap.empty) {
-      return DEFAULT_CONSTRUCTION_RATES
-    }
-
-    const items: ExteriorConstructionRateConfig[] = []
+    const dbItemsMap = new Map<string, ExteriorConstructionRateConfig>()
     snap.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<ExteriorConstructionRateConfig, 'id'>) })
+      dbItemsMap.set(doc.id, { id: doc.id, ...(doc.data() as Omit<ExteriorConstructionRateConfig, 'id'>) })
     })
 
-    return items
+    // Merge with defaults so Basic, Standard, Premium are ALWAYS present even if only some tiers were saved in DB
+    return DEFAULT_CONSTRUCTION_RATES.map((def) => {
+      return dbItemsMap.get(def.packageTier) || def
+    })
   } catch (err) {
     console.warn('Failed to fetch exteriorConstructionRates, using defaults:', err)
     return DEFAULT_CONSTRUCTION_RATES
@@ -142,16 +152,17 @@ export async function getExteriorDesignPackagesServer(): Promise<ExteriorDesignP
 
   try {
     const snap = await db.collection(DESIGN_PACKAGES_COLLECTION).get()
-    if (snap.empty) {
-      return DEFAULT_DESIGN_PACKAGES
-    }
-
-    const items: ExteriorDesignPackageConfig[] = []
+    const dbItemsMap = new Map<string, ExteriorDesignPackageConfig>()
     snap.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<ExteriorDesignPackageConfig, 'id'>) })
+      dbItemsMap.set(doc.id, { id: doc.id, ...(doc.data() as Omit<ExteriorDesignPackageConfig, 'id'>) })
     })
 
-    return items.sort((a, b) => a.displayOrder - b.displayOrder)
+    // Merge with defaults so Basic, Standard, and Premium are ALWAYS present even if only 1 or 2 were saved in DB
+    const merged = DEFAULT_DESIGN_PACKAGES.map((def) => {
+      return dbItemsMap.get(def.packageTier) || def
+    })
+
+    return merged.sort((a, b) => a.displayOrder - b.displayOrder)
   } catch (err) {
     console.warn('Failed to fetch exteriorDesignPackages, using defaults:', err)
     return DEFAULT_DESIGN_PACKAGES
