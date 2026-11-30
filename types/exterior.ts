@@ -64,6 +64,19 @@ export interface AreaCalculationSettings {
   updatedBy?: string
 }
 
+export interface ExteriorCustomizationRateConfig {
+  id?: string
+  packageTier: ExteriorPackageTier
+  packageName: string
+  minRate: number // ₹/sq.ft
+  maxRate: number // ₹/sq.ft
+  description?: string
+  displayOrder?: number
+  isActive: boolean
+  updatedAt?: string
+  updatedBy?: string
+}
+
 export interface ExteriorConstructionRateConfig {
   id?: string
   packageTier: ExteriorPackageTier
@@ -102,6 +115,12 @@ export interface CustomizationRoomsCalculation {
   allowancePercent: number
   wallCirculationAllowanceArea: number
   estimatedBuiltUpArea: number
+  minRate?: number
+  maxRate?: number
+  minCustomizationCost?: number
+  maxCustomizationCost?: number
+  pricingConfigured?: boolean
+  message?: string
 }
 
 export interface ConstructionCostCalculation {

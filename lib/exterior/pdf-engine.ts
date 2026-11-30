@@ -360,38 +360,82 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
 
     currentY -= 12
 
-    // Area Calculation Summary Card
-    ensureSpace(110)
-    drawText('TOTAL BUILT-UP AREA CALCULATION', MARGIN_LEFT, currentY, 9.5, fonts.serifBold, COLOR_GOLD)
+    // =========================================================================
+    // TWO INDEPENDENT COLUMNS: LEFT (SPATIAL AREA BREAKDOWN), RIGHT (CUSTOMIZATION COST BOX)
+    // =========================================================================
+    const columnGap = 14
+    const col1Width = 246
+    const col2Width = CONTENT_WIDTH - col1Width - columnGap // 235.2
+    const col1X = MARGIN_LEFT
+    const col2X = MARGIN_LEFT + col1Width + columnGap
+
+    const builtUpSqFt = calc?.estimatedBuiltUpArea || estimate.exteriorTotalArea || 0
+    const minCost = calc?.minCustomizationCost || estimate.estimatedMinPrice || 0
+    const maxCost = calc?.maxCustomizationCost || estimate.estimatedMaxPrice || 0
+
+    const cardHeight = 125
+
+    ensureSpace(cardHeight + 40)
+    drawText('TOTAL BUILT-UP AREA & CUSTOMIZATION QUOTATION', MARGIN_LEFT, currentY, 9.5, fonts.serifBold, COLOR_GOLD)
     drawLine(MARGIN_LEFT, currentY - 4, MARGIN_LEFT + CONTENT_WIDTH, currentY - 4, 0.5, COLOR_GOLD_LIGHT)
-    currentY -= 14
+    currentY -= 16
 
-    const summaryBoxHeight = 85
-    drawBox(MARGIN_LEFT, currentY - summaryBoxHeight, CONTENT_WIDTH, summaryBoxHeight)
+    // Left Column Card (Spatial Area Breakdown)
+    drawBox(col1X, currentY - cardHeight, col1Width, cardHeight)
+    drawText('SPATIAL AREA BREAKDOWN', col1X + 12, currentY - 14, 7.5, fonts.sansBold, COLOR_GOLD)
 
-    // Left side items
-    drawText(`Net Room Area:`, MARGIN_LEFT + 12, currentY - 16, 8, fonts.sansRegular, COLOR_MUTED)
-    drawText(`${calc?.netRoomArea || 0} sq.ft`, MARGIN_LEFT + 150, currentY - 16, 8.5, fonts.sansBold, COLOR_DARK)
+    drawText('Net Room Area:', col1X + 12, currentY - 28, 7.5, fonts.sansRegular, COLOR_MUTED)
+    drawText(`${calc?.netRoomArea || 0} sq.ft`, col1X + col1Width - 65, currentY - 28, 7.5, fonts.sansBold, COLOR_DARK)
 
-    drawText(`Enclosed Structural Area:`, MARGIN_LEFT + 12, currentY - 32, 8, fonts.sansRegular, COLOR_MUTED)
-    drawText(`${calc?.enclosedArea || 0} sq.ft`, MARGIN_LEFT + 150, currentY - 32, 8, fonts.sansRegular, COLOR_DARK)
+    drawText('Enclosed Structural Area:', col1X + 12, currentY - 42, 7.5, fonts.sansRegular, COLOR_MUTED)
+    drawText(`${calc?.enclosedArea || 0} sq.ft`, col1X + col1Width - 65, currentY - 42, 7.5, fonts.sansBold, COLOR_DARK)
 
-    drawText(`Covered Verandah / Porch:`, MARGIN_LEFT + 12, currentY - 48, 8, fonts.sansRegular, COLOR_MUTED)
-    drawText(`${calc?.coveredArea || 0} sq.ft`, MARGIN_LEFT + 150, currentY - 48, 8, fonts.sansRegular, COLOR_DARK)
+    drawText('Covered Verandah / Porch:', col1X + 12, currentY - 56, 7.5, fonts.sansRegular, COLOR_MUTED)
+    drawText(`${calc?.coveredArea || 0} sq.ft`, col1X + col1Width - 65, currentY - 56, 7.5, fonts.sansBold, COLOR_DARK)
 
-    drawText(`Open to Sky (Courtyard/Patio):`, MARGIN_LEFT + 12, currentY - 64, 8, fonts.sansRegular, COLOR_MUTED)
-    drawText(`${calc?.openToSkyArea || 0} sq.ft`, MARGIN_LEFT + 150, currentY - 64, 8, fonts.sansRegular, COLOR_DARK)
+    drawText('Open to Sky (Courtyard):', col1X + 12, currentY - 70, 7.5, fonts.sansRegular, COLOR_MUTED)
+    drawText(`${calc?.openToSkyArea || 0} sq.ft`, col1X + col1Width - 65, currentY - 70, 7.5, fonts.sansBold, COLOR_DARK)
 
-    // Right side highlights
-    drawLine(MARGIN_LEFT + 250, currentY - 8, MARGIN_LEFT + 250, currentY - summaryBoxHeight + 8, 0.5, COLOR_BOX_BORDER)
+    drawText(`Wall Allowance (+${calc?.allowancePercent || 20}%):`, col1X + 12, currentY - 84, 7.5, fonts.sansRegular, COLOR_MUTED)
+    drawText(`+${calc?.wallCirculationAllowanceArea || 0} sq.ft`, col1X + col1Width - 65, currentY - 84, 7.5, fonts.sansBold, COLOR_DARK)
 
-    drawText(`Wall & Circulation Allowance:`, MARGIN_LEFT + 265, currentY - 20, 8, fonts.sansRegular, COLOR_MUTED)
-    drawText(`+${calc?.wallCirculationAllowanceArea || 0} sq.ft (${calc?.allowancePercent || 20}%)`, MARGIN_LEFT + 265, currentY - 34, 9, fonts.sansBold, COLOR_DARK)
+    drawLine(col1X + 12, currentY - 94, col1X + col1Width - 12, currentY - 94, 0.5, COLOR_BOX_BORDER)
 
-    drawText(`TOTAL ESTIMATED BUILT-UP AREA:`, MARGIN_LEFT + 265, currentY - 54, 8, fonts.sansBold, COLOR_GOLD)
-    drawText(`${calc?.estimatedBuiltUpArea || 0} sq.ft`, MARGIN_LEFT + 265, currentY - 72, 14, fonts.serifBold, COLOR_HIGHLIGHT)
+    drawText('ESTIMATED BUILT-UP AREA', col1X + 12, currentY - 106, 7, fonts.sansBold, COLOR_GOLD)
+    drawText(`${builtUpSqFt.toLocaleString('en-IN')} sq.ft`, col1X + 12, currentY - 118, 12, fonts.serifBold, COLOR_DARK)
 
-    currentY -= summaryBoxHeight + 16
+    // Right Column Card (Estimated Customization Cost)
+    drawBox(col2X, currentY - cardHeight, col2Width, cardHeight, rgb(0.985, 0.975, 0.94), COLOR_GOLD, 0.75)
+    drawText('ESTIMATED CUSTOMIZATION COST', col2X + 14, currentY - 16, 7.5, fonts.sansBold, COLOR_GOLD)
+
+    if (minCost > 0 && maxCost > 0) {
+      drawText(
+        `${formatINR(minCost)} – ${formatINR(maxCost)}`,
+        col2X + 14,
+        currentY - 36,
+        13,
+        fonts.serifBold,
+        COLOR_HIGHLIGHT
+      )
+
+      // Divider line
+      drawLine(col2X + 14, currentY - 48, col2X + col2Width - 14, currentY - 48, 0.5, COLOR_GOLD_LIGHT)
+
+      drawText('APPLICABLE CUSTOMIZATION RATE', col2X + 14, currentY - 60, 7, fonts.sansBold, COLOR_GOLD)
+      const rateStr = calc?.minRate && calc?.maxRate
+        ? `${formatINR(calc.minRate)} – ${formatINR(calc.maxRate)} / sq.ft`
+        : 'Configured Tier Rates'
+      drawText(rateStr, col2X + 14, currentY - 74, 9.5, fonts.sansBold, COLOR_DARK)
+
+      drawText(`Package Tier: ${packageTier} Specification`, col2X + 14, currentY - 90, 7.5, fonts.sansBold, COLOR_DARK)
+      drawText('Computed on total built-up area of residential spaces.', col2X + 14, currentY - 103, 6.8, fonts.sansRegular, COLOR_MUTED)
+      drawText('Includes detailed space planning & allowance sizing.', col2X + 14, currentY - 114, 6.8, fonts.sansRegular, COLOR_MUTED)
+    } else {
+      drawText('Area Calculated Successfully', col2X + 14, currentY - 36, 11, fonts.serifBold, COLOR_DARK)
+      drawText('Quotation range pending configuration.', col2X + 14, currentY - 56, 7.5, fonts.sansRegular, COLOR_MUTED)
+    }
+
+    currentY -= cardHeight + 16
   } else if (serviceType === 'construction-cost') {
     const calc = breakdown?.constructionCost
     ensureSpace(200)

@@ -100,6 +100,11 @@ export function ExteriorResultsView({
       lines.push(
         `Estimated Built-up Area: ${roomsCalc.estimatedBuiltUpArea} sq.ft (${roomsCalc.totalRoomsCount} rooms)`
       )
+      if (roomsCalc.minCustomizationCost && roomsCalc.maxCustomizationCost) {
+        lines.push(
+          `Estimated Customization Cost: ₹${formatPriceINR(roomsCalc.minCustomizationCost)} to ₹${formatPriceINR(roomsCalc.maxCustomizationCost)}`
+        )
+      }
     } else if (isConstruction && constructionCalc) {
       lines.push(
         `Total Construction Area: ${constructionCalc.totalSquareFootage} sq.ft`,
@@ -155,12 +160,26 @@ export function ExteriorResultsView({
         <div className="my-3">
           {isCustomization && roomsCalc && (
             <div>
-              <p className="price-range">
-                {roomsCalc.estimatedBuiltUpArea.toLocaleString('en-IN')} <span>sq.ft</span>
-              </p>
-              <p className="text-xs text-[#736046] font-bold uppercase tracking-wider -mt-2 mb-2">
-                Approximate Residential Built-up Area
-              </p>
+              {roomsCalc.minCustomizationCost && roomsCalc.maxCustomizationCost ? (
+                <div>
+                  <p className="price-range">
+                    ₹{formatPriceINR(roomsCalc.minCustomizationCost)} <span>to</span>{' '}
+                    {formatPriceINR(roomsCalc.maxCustomizationCost)}
+                  </p>
+                  <p className="text-xs text-[#736046] font-bold uppercase tracking-wider -mt-2 mb-2">
+                    Estimated Customization Cost ({roomsCalc.estimatedBuiltUpArea.toLocaleString('en-IN')} sq.ft Built-up Area)
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <p className="price-range">
+                    {roomsCalc.estimatedBuiltUpArea.toLocaleString('en-IN')} <span>sq.ft</span>
+                  </p>
+                  <p className="text-xs text-[#736046] font-bold uppercase tracking-wider -mt-2 mb-2">
+                    Approximate Residential Built-up Area
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -207,8 +226,13 @@ export function ExteriorResultsView({
                   {roomsCalc.totalRoomsCount} Rooms
                 </span>
                 <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-medium">
-                  Net: {roomsCalc.netRoomArea} sq.ft
+                  Built-up: {roomsCalc.estimatedBuiltUpArea.toLocaleString('en-IN')} sq.ft
                 </span>
+                {roomsCalc.minRate && roomsCalc.maxRate ? (
+                  <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-bold text-[#736046]">
+                    Rate: ₹{roomsCalc.minRate.toLocaleString('en-IN')} – ₹{roomsCalc.maxRate.toLocaleString('en-IN')} / sq.ft
+                  </span>
+                ) : null}
                 <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-medium text-[#736046]">
                   Wall Allowance: +{roomsCalc.wallCirculationAllowanceArea} sq.ft ({roomsCalc.allowancePercent}%)
                 </span>

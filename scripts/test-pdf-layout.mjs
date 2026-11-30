@@ -98,6 +98,8 @@ async function run() {
     projectCategory: 'exterior',
     exteriorService: 'customization-rooms',
     exteriorPackageTier: 'standard',
+    estimatedMinPrice: 3564000,
+    estimatedMaxPrice: 4050000,
     createdAt: new Date().toISOString(),
     calculationBreakdown: {
       exteriorService: 'customization-rooms',
@@ -111,6 +113,11 @@ async function run() {
         allowancePercent: 20,
         wallCirculationAllowanceArea: 270,
         estimatedBuiltUpArea: 1620,
+        minRate: 2200,
+        maxRate: 2500,
+        minCustomizationCost: 3564000,
+        maxCustomizationCost: 4050000,
+        pricingConfigured: true,
         selectedRooms: [
           { name: 'Living Room', quantity: 1, areaPerUnit: 180, totalArea: 180, isEnclosed: true, isCovered: false, isOpenToSky: false },
           { name: 'Dining Room', quantity: 1, areaPerUnit: 120, totalArea: 120, isEnclosed: true, isCovered: false, isOpenToSky: false },

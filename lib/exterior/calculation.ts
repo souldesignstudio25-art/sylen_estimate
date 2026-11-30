@@ -1,6 +1,7 @@
 import {
   DEFAULT_AREA_CALCULATION_SETTINGS,
   DEFAULT_CONSTRUCTION_RATES,
+  DEFAULT_CUSTOMIZATION_RATES,
   DEFAULT_DESIGN_PACKAGES,
   DEFAULT_EXTERIOR_ROOM_SPECS,
 } from './defaults'
@@ -10,6 +11,7 @@ import type {
   CustomizationRoomsCalculation,
   DesignCostCalculation,
   ExteriorConstructionRateConfig,
+  ExteriorCustomizationRateConfig,
   ExteriorDesignPackageConfig,
   ExteriorEstimateCalculationResult,
   ExteriorPackageTier,
@@ -33,6 +35,7 @@ export function calculateCustomizationRooms(params: {
   packageTier: ExteriorPackageTier
   roomSpecs?: ExteriorRoomSpec[]
   areaSettings?: AreaCalculationSettings
+  customizationRates?: ExteriorCustomizationRateConfig[]
 }): CustomizationRoomsCalculation {
   const { selectedRooms, packageTier } = params
   const specs = params.roomSpecs && params.roomSpecs.length > 0 ? params.roomSpecs : DEFAULT_EXTERIOR_ROOM_SPECS
@@ -138,6 +141,32 @@ export function calculateCustomizationRooms(params: {
     (chargeableAreaBeforeAllowance + wallCirculationAllowanceArea) * 100
   ) / 100
 
+  // Customization Cost pricing calculation
+  const rates =
+    params.customizationRates && params.customizationRates.length > 0
+      ? params.customizationRates
+      : DEFAULT_CUSTOMIZATION_RATES
+
+  const rateConfig = rates.find((r) => r.packageTier === packageTier && r.isActive !== false)
+
+  let minRate = 0
+  let maxRate = 0
+  let minCustomizationCost = 0
+  let maxCustomizationCost = 0
+  let pricingConfigured = false
+  let message: string | undefined = undefined
+
+  if (!rateConfig || !rateConfig.minRate || !rateConfig.maxRate) {
+    pricingConfigured = false
+    message = `Customization Cost pricing for ${packageTier.toUpperCase()} package is not yet configured by the administrator.`
+  } else {
+    pricingConfigured = true
+    minRate = rateConfig.minRate
+    maxRate = rateConfig.maxRate
+    minCustomizationCost = Math.round(estimatedBuiltUpArea * minRate)
+    maxCustomizationCost = Math.round(estimatedBuiltUpArea * maxRate)
+  }
+
   return {
     selectedRooms: processedRooms,
     packageTier,
@@ -150,6 +179,12 @@ export function calculateCustomizationRooms(params: {
     allowancePercent,
     wallCirculationAllowanceArea,
     estimatedBuiltUpArea,
+    minRate,
+    maxRate,
+    minCustomizationCost,
+    maxCustomizationCost,
+    pricingConfigured,
+    message,
   }
 }
 

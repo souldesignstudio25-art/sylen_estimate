@@ -8,6 +8,7 @@ import {
 import {
   getExteriorAreaSettingsServer,
   getExteriorConstructionRatesServer,
+  getExteriorCustomizationRatesServer,
   getExteriorDesignPackagesServer,
   getExteriorRoomSpecsServer,
 } from '@/lib/exterior/service'
@@ -73,9 +74,10 @@ export async function calculateEstimateServer(
       // 1A. NEW THREE-SERVICE EXTERIOR SYSTEM
       if (exteriorService) {
         if (exteriorService === 'customization-rooms') {
-          const [roomSpecs, areaSettings] = await Promise.all([
+          const [roomSpecs, areaSettings, customizationRates] = await Promise.all([
             getExteriorRoomSpecsServer(),
             getExteriorAreaSettingsServer(),
+            getExteriorCustomizationRatesServer(),
           ])
 
           const calc = calculateCustomizationRooms({
@@ -83,34 +85,39 @@ export async function calculateEstimateServer(
             packageTier: exteriorPackageTier,
             roomSpecs,
             areaSettings,
+            customizationRates,
           })
+
+          const minCost = calc.minCustomizationCost || 0
+          const maxCost = calc.maxCustomizationCost || 0
 
           const breakdown: CalculationBreakdown = {
             category: 'exterior',
-            projectScope: `Customization Rooms (${exteriorPackageTier.toUpperCase()})`,
-            formulaDescription: `Residential Area Planning: ${calc.netRoomArea} sq.ft net room area + ${calc.allowancePercent}% circulation allowance = ${calc.estimatedBuiltUpArea} sq.ft estimated built-up area`,
+            projectScope: `Customization Cost (${exteriorPackageTier.toUpperCase()})`,
+            formulaDescription: `Residential Built-up Area: ${calc.estimatedBuiltUpArea} sq.ft × ₹${calc.minRate?.toLocaleString('en-IN')}–₹${calc.maxRate?.toLocaleString('en-IN')}/sq.ft = ₹${minCost.toLocaleString('en-IN')}–₹${maxCost.toLocaleString('en-IN')}`,
             exteriorService: 'customization-rooms',
             exteriorPackageTier,
             customizationRooms: calc,
           }
 
           const pricingSnapshot: EstimatePricingSnapshot = {
-            minPrice: 0,
-            maxPrice: 0,
+            minPrice: minCost,
+            maxPrice: maxCost,
             currency: 'INR',
             calculatedAt: now,
-            configId: `ext-rooms-${exteriorPackageTier}`,
+            configId: `ext-customization-${exteriorPackageTier}`,
             combinationKey: `exterior__customization-rooms__${exteriorPackageTier}`,
           }
 
           return {
-            pricingConfigured: true,
-            minPrice: 0,
-            maxPrice: 0,
+            pricingConfigured: calc.pricingConfigured ?? true,
+            minPrice: minCost,
+            maxPrice: maxCost,
             currency: 'INR',
-            configId: `ext-rooms-${exteriorPackageTier}`,
+            configId: `ext-customization-${exteriorPackageTier}`,
             snapshot: pricingSnapshot,
             breakdown,
+            message: calc.message,
           }
         }
 

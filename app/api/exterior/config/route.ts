@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import {
   getExteriorAreaSettingsServer,
   getExteriorConstructionRatesServer,
+  getExteriorCustomizationRatesServer,
   getExteriorDesignPackagesServer,
   getExteriorRoomSpecsServer,
   getExteriorServicesServer,
@@ -11,19 +12,22 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const [roomSpecs, constructionRates, designPackages, areaSettings, services] = await Promise.all([
-      getExteriorRoomSpecsServer(),
-      getExteriorConstructionRatesServer(),
-      getExteriorDesignPackagesServer(),
-      getExteriorAreaSettingsServer(),
-      getExteriorServicesServer(),
-    ])
+    const [roomSpecs, constructionRates, customizationRates, designPackages, areaSettings, services] =
+      await Promise.all([
+        getExteriorRoomSpecsServer(),
+        getExteriorConstructionRatesServer(),
+        getExteriorCustomizationRatesServer(),
+        getExteriorDesignPackagesServer(),
+        getExteriorAreaSettingsServer(),
+        getExteriorServicesServer(),
+      ])
 
     return NextResponse.json({
       success: true,
       data: {
         roomSpecs,
         constructionRates,
+        customizationRates,
         designPackages,
         areaSettings,
         services,

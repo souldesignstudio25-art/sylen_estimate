@@ -1,6 +1,7 @@
 import type {
   AreaCalculationSettings,
   ExteriorConstructionRateConfig,
+  ExteriorCustomizationRateConfig,
   ExteriorDesignPackageConfig,
   ExteriorRoomSpec,
   ExteriorServiceConfig,
@@ -295,5 +296,35 @@ export const DEFAULT_DESIGN_PACKAGES: ExteriorDesignPackageConfig[] = [
     description: 'End-to-end luxury architectural design, cinematic animations, and turnkey structural engineering blueprints.',
     isActive: true,
     displayOrder: 3,
+  },
+]
+
+export const DEFAULT_CUSTOMIZATION_RATES: ExteriorCustomizationRateConfig[] = [
+  {
+    packageTier: 'basic',
+    packageName: 'Basic Customization',
+    minRate: 1800,
+    maxRate: 2000,
+    description: 'Essential room layout planning, standard structural framing, and reliable finishes.',
+    displayOrder: 1,
+    isActive: true,
+  },
+  {
+    packageTier: 'standard',
+    packageName: 'Standard Customization',
+    minRate: 2200,
+    maxRate: 2500,
+    description: 'Enhanced room specifications, superior wall circulation, and premium spatial detailing.',
+    displayOrder: 2,
+    isActive: true,
+  },
+  {
+    packageTier: 'premium',
+    packageName: 'Premium Customization',
+    minRate: 2800,
+    maxRate: 3200,
+    description: 'Bespoke architectural dimensions, luxury space curation, and comprehensive residential execution.',
+    displayOrder: 3,
+    isActive: true,
   },
 ]

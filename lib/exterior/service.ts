@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase/admin'
 import {
   DEFAULT_AREA_CALCULATION_SETTINGS,
   DEFAULT_CONSTRUCTION_RATES,
+  DEFAULT_CUSTOMIZATION_RATES,
   DEFAULT_DESIGN_PACKAGES,
   DEFAULT_EXTERIOR_ROOM_SPECS,
   DEFAULT_EXTERIOR_SERVICES,
@@ -9,6 +10,7 @@ import {
 import type {
   AreaCalculationSettings,
   ExteriorConstructionRateConfig,
+  ExteriorCustomizationRateConfig,
   ExteriorDesignPackageConfig,
   ExteriorRoomSpec,
   ExteriorServiceConfig,
@@ -40,6 +42,7 @@ export function getCachedEstimate(id: string): EstimateRecord | undefined {
  * Exterior Firestore collections
  */
 const ROOM_SPECS_COLLECTION = 'exteriorRoomSpecs'
+const CUSTOMIZATION_RATES_COLLECTION = 'exteriorCustomizationRates'
 const CONSTRUCTION_RATES_COLLECTION = 'exteriorConstructionRates'
 const DESIGN_PACKAGES_COLLECTION = 'exteriorDesignPackages'
 const SETTINGS_COLLECTION = 'exteriorAreaSettings'
@@ -146,6 +149,51 @@ export async function saveExteriorRoomSpecServer(
     },
     { merge: true }
   )
+}
+
+// ============================================================
+// CUSTOMIZATION PRICING RATES
+// ============================================================
+export async function getExteriorCustomizationRatesServer(): Promise<ExteriorCustomizationRateConfig[]> {
+  const db = getAdminDb()
+  if (!db) return DEFAULT_CUSTOMIZATION_RATES
+
+  try {
+    const snap = await db.collection(CUSTOMIZATION_RATES_COLLECTION).get()
+    const dbItemsMap = new Map<string, ExteriorCustomizationRateConfig>()
+    snap.forEach((doc) => {
+      dbItemsMap.set(doc.id, { id: doc.id, ...(doc.data() as Omit<ExteriorCustomizationRateConfig, 'id'>) })
+    })
+
+    return DEFAULT_CUSTOMIZATION_RATES.map((def) => {
+      return dbItemsMap.get(def.packageTier) || def
+    })
+  } catch (err) {
+    console.warn('Failed to fetch exteriorCustomizationRates, using defaults:', err)
+    return DEFAULT_CUSTOMIZATION_RATES
+  }
+}
+
+export async function saveExteriorCustomizationRateServer(
+  rate: ExteriorCustomizationRateConfig,
+  adminEmail?: string
+): Promise<void> {
+  const db = getAdminDb()
+  if (!db) throw new Error('Database connection unavailable')
+
+  const now = new Date().toISOString()
+  const docId = rate.packageTier
+  await db
+    .collection(CUSTOMIZATION_RATES_COLLECTION)
+    .doc(docId)
+    .set(
+      {
+        ...rate,
+        updatedAt: now,
+        updatedBy: adminEmail || 'admin',
+      },
+      { merge: true }
+    )
 }
 
 // ============================================================
