@@ -204,9 +204,9 @@ export function CustomizationRoomsView({
                 {/* Subtitle / Description */}
                 <div className="mt-2 text-[11px] text-[#736046] font-medium flex items-center justify-between">
                   <span>
-                    {spec.category === 'courtyard'
+                    {spec.id === 'courtyard'
                       ? 'Courtyard Space'
-                      : spec.category === 'patio'
+                      : spec.id === 'patio'
                       ? 'Patio & Deck'
                       : spec.defaultCoverage === 'covered'
                       ? 'Covered Space'

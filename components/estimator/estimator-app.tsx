@@ -1613,20 +1613,19 @@ export function EstimatorApp() {
                       customRooms={exteriorCustomRooms}
                       onAddCustomRoom={handleAddCustomRoom}
                       onRemoveCustomRoom={handleRemoveCustomRoom}
-                      areaSettings={exteriorAreaSettings}
                     />
                   )}
                   {exteriorService === 'construction-cost' && (
                     <ConstructionAreaInputView
-                      squareFootage={exteriorTotalArea}
+                      totalSquareFootage={exteriorTotalArea}
                       onSquareFootageChange={setExteriorTotalArea}
                     />
                   )}
                   {exteriorService === 'design-cost' && (
                     <ExteriorPackageSelector
                       serviceType="design-cost"
-                      selectedPackage={exteriorPackageTier}
-                      onSelectPackage={setExteriorPackageTier}
+                      packageTier={exteriorPackageTier}
+                      onPackageChange={setExteriorPackageTier}
                       designPackages={exteriorDesignPackages}
                     />
                   )}
@@ -1664,8 +1663,8 @@ export function EstimatorApp() {
                     <div className="pt-1">
                       <ExteriorPackageSelector
                         serviceType="customization-rooms"
-                        selectedPackage={exteriorPackageTier}
-                        onSelectPackage={setExteriorPackageTier}
+                        packageTier={exteriorPackageTier}
+                        onPackageChange={setExteriorPackageTier}
                         roomSelections={exteriorRoomSelections}
                         roomSpecs={exteriorRoomSpecs}
                         customRooms={exteriorCustomRooms}
@@ -1678,9 +1677,9 @@ export function EstimatorApp() {
                     <div className="pt-1">
                       <ExteriorPackageSelector
                         serviceType="construction-cost"
-                        selectedPackage={exteriorPackageTier}
-                        onSelectPackage={setExteriorPackageTier}
-                        squareFootage={exteriorTotalArea}
+                        packageTier={exteriorPackageTier}
+                        onPackageChange={setExteriorPackageTier}
+                        totalSquareFootage={exteriorTotalArea}
                         constructionRates={exteriorConstructionRates}
                       />
                     </div>
