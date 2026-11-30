@@ -35,6 +35,7 @@ import {
   DEFAULT_CONSTRUCTION_RATES,
   DEFAULT_DESIGN_PACKAGES,
   DEFAULT_EXTERIOR_ROOM_SPECS,
+  DEFAULT_EXTERIOR_SERVICES,
 } from '@/lib/exterior/defaults'
 import { COUNTRIES, type CountryInfo, validatePhoneNumber } from '@/lib/utils/phone'
 import { DEFAULT_FINISH_GALLERIES, DEFAULT_EXTERIOR_FINISH_GALLERIES } from '@/lib/finishes/defaults'
@@ -52,6 +53,7 @@ import type {
   ExteriorProjectType,
   ExteriorRoomSpec,
   ExteriorScope,
+  ExteriorServiceConfig,
   ExteriorServiceType,
   FinishLevel,
   FinishLevelGallery,
@@ -258,6 +260,7 @@ export function EstimatorApp() {
 
   // Exterior Three-Service System State
   const [exteriorService, setExteriorService] = useState<ExteriorServiceType>('customization-rooms')
+  const [exteriorServicesConfig, setExteriorServicesConfig] = useState<ExteriorServiceConfig[]>(DEFAULT_EXTERIOR_SERVICES)
   const [exteriorPackageTier, setExteriorPackageTier] = useState<ExteriorPackageTier>('standard')
   const [exteriorTotalArea, setExteriorTotalArea] = useState<number>(1500)
   const [exteriorRoomSpecs, setExteriorRoomSpecs] = useState<ExteriorRoomSpec[]>(DEFAULT_EXTERIOR_ROOM_SPECS)
@@ -422,6 +425,9 @@ export function EstimatorApp() {
           }
           if (data.data.areaSettings) {
             setExteriorAreaSettings(data.data.areaSettings)
+          }
+          if (Array.isArray(data.data.services) && data.data.services.length > 0) {
+            setExteriorServicesConfig(data.data.services)
           }
         }
       } catch (err) {
@@ -1571,6 +1577,7 @@ export function EstimatorApp() {
                 <ExteriorServiceSelector
                   selectedService={exteriorService}
                   onSelectService={(s) => setExteriorService(s)}
+                  servicesConfig={exteriorServicesConfig}
                 />
               )}
 

@@ -3,7 +3,38 @@ import type {
   ExteriorConstructionRateConfig,
   ExteriorDesignPackageConfig,
   ExteriorRoomSpec,
+  ExteriorServiceConfig,
 } from '@/types/exterior'
+
+export const DEFAULT_EXTERIOR_SERVICES: ExteriorServiceConfig[] = [
+  {
+    id: 'customization-rooms',
+    name: 'Customization Cost',
+    subtitle: 'To find sq.ft',
+    description: 'Configure residential spaces, room quantities, dimensions and area calculations.',
+    badge: 'Space Planning',
+    displayOrder: 1,
+    isActive: true,
+  },
+  {
+    id: 'construction-cost',
+    name: 'Construction Cost',
+    subtitle: 'With full design',
+    description: 'Estimate residential construction costs based on total square footage and selected package.',
+    badge: 'Turnkey Execution',
+    displayOrder: 2,
+    isActive: true,
+  },
+  {
+    id: 'design-cost',
+    name: 'Design Cost',
+    subtitle: 'Design services only',
+    description: 'Estimate architectural design fees using administrator-assigned package areas and design rates.',
+    badge: 'Pure Consultancy',
+    displayOrder: 3,
+    isActive: true,
+  },
+]
 
 export const DEFAULT_EXTERIOR_ROOM_SPECS: ExteriorRoomSpec[] = [
   {

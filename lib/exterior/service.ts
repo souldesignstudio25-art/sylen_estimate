@@ -4,12 +4,15 @@ import {
   DEFAULT_CONSTRUCTION_RATES,
   DEFAULT_DESIGN_PACKAGES,
   DEFAULT_EXTERIOR_ROOM_SPECS,
+  DEFAULT_EXTERIOR_SERVICES,
 } from './defaults'
 import type {
   AreaCalculationSettings,
   ExteriorConstructionRateConfig,
   ExteriorDesignPackageConfig,
   ExteriorRoomSpec,
+  ExteriorServiceConfig,
+  ExteriorServiceType,
 } from '@/types/exterior'
 import type { EstimateRecord } from '@/types'
 
@@ -40,7 +43,55 @@ const ROOM_SPECS_COLLECTION = 'exteriorRoomSpecs'
 const CONSTRUCTION_RATES_COLLECTION = 'exteriorConstructionRates'
 const DESIGN_PACKAGES_COLLECTION = 'exteriorDesignPackages'
 const SETTINGS_COLLECTION = 'exteriorAreaSettings'
+const SERVICES_COLLECTION = 'exteriorServices'
 const SETTINGS_DOC_ID = 'global_settings'
+
+// ============================================================
+// EXTERIOR MAIN SERVICES CONFIGURATION
+// ============================================================
+export async function getExteriorServicesServer(): Promise<ExteriorServiceConfig[]> {
+  const db = getAdminDb()
+  if (!db) return DEFAULT_EXTERIOR_SERVICES
+
+  try {
+    const snap = await db.collection(SERVICES_COLLECTION).get()
+    const dbItemsMap = new Map<string, ExteriorServiceConfig>()
+    snap.forEach((doc) => {
+      dbItemsMap.set(doc.id, { id: doc.id as ExteriorServiceType, ...(doc.data() as Omit<ExteriorServiceConfig, 'id'>) })
+    })
+
+    const merged = DEFAULT_EXTERIOR_SERVICES.map((def) => {
+      return dbItemsMap.get(def.id) || def
+    })
+
+    return merged.sort((a, b) => a.displayOrder - b.displayOrder)
+  } catch (err) {
+    console.warn('Failed to fetch exteriorServices, using defaults:', err)
+    return DEFAULT_EXTERIOR_SERVICES
+  }
+}
+
+export async function saveExteriorServiceServer(
+  service: ExteriorServiceConfig,
+  adminEmail?: string
+): Promise<void> {
+  const db = getAdminDb()
+  if (!db) throw new Error('Database connection unavailable')
+
+  const now = new Date().toISOString()
+  const docId = service.id
+  await db
+    .collection(SERVICES_COLLECTION)
+    .doc(docId)
+    .set(
+      {
+        ...service,
+        updatedAt: now,
+        updatedBy: adminEmail || 'admin',
+      },
+      { merge: true }
+    )
+}
 
 // ============================================================
 // ROOM SPECIFICATIONS

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { AdminLayout } from '@/components/admin/admin-layout'
 import type { EstimatorOptionItem, OptionCategory, ExteriorOptionGroup } from '@/types'
+import type { ExteriorServiceConfig, ExteriorServiceType } from '@/types/exterior'
 import { toast } from '@/lib/notifications/toast'
 import { getAdminIdToken } from '@/lib/auth/client'
 import {
@@ -26,6 +27,10 @@ import {
   AlertTriangle,
   Layers,
   ArrowUpDown,
+  Ruler,
+  Hammer,
+  PenTool,
+  ShieldAlert,
 } from 'lucide-react'
 
 export default function AdminSpacesPage() {
@@ -34,12 +39,18 @@ export default function AdminSpacesPage() {
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
 
-  // Filters & Search
+  // Exterior Services State (3 Main Services)
+  const [exteriorServices, setExteriorServices] = useState<ExteriorServiceConfig[]>([])
+  const [loadingServices, setLoadingServices] = useState(false)
+  const [editingService, setEditingService] = useState<ExteriorServiceConfig | null>(null)
+  const [isServiceModalOpen, setIsServiceModalOpen] = useState(false)
+  const [isSavingService, setIsSavingService] = useState(false)
+
+  // Filters & Search (for Interior)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
-  const [exteriorGroupFilter, setExteriorGroupFilter] = useState<'all' | 'type' | 'scope'>('all')
 
-  // Create / Edit Modal State
+  // Create / Edit Modal State (Interior Options)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<EstimatorOptionItem | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -63,6 +74,7 @@ export default function AdminSpacesPage() {
 
   // Fetch Options for current tab
   const fetchOptions = useCallback(async (category: OptionCategory) => {
+    if (category === 'exterior') return
     setLoading(true)
     try {
       const token = await getAdminIdToken()
@@ -84,11 +96,38 @@ export default function AdminSpacesPage() {
     }
   }, [])
 
-  useEffect(() => {
-    fetchOptions(activeTab)
-  }, [activeTab, fetchOptions])
+  // Fetch Exterior 3 Services
+  const fetchExteriorServices = useCallback(async () => {
+    setLoadingServices(true)
+    try {
+      const token = await getAdminIdToken()
+      if (!token) return
+      const res = await fetch('/api/admin/exterior/services', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const payload = await res.json()
+      if (payload.success && Array.isArray(payload.data)) {
+        setExteriorServices(payload.data)
+      } else {
+        throw new Error(payload.error || 'Failed to fetch exterior services')
+      }
+    } catch (err: unknown) {
+      console.error('Failed to load exterior services:', err)
+      toast.error('Network Error', { description: 'Could not load exterior services.' })
+    } finally {
+      setLoadingServices(false)
+    }
+  }, [])
 
-  // Filtered Options computation
+  useEffect(() => {
+    if (activeTab === 'interior') {
+      fetchOptions('interior')
+    } else {
+      fetchExteriorServices()
+    }
+  }, [activeTab, fetchOptions, fetchExteriorServices])
+
+  // Filtered Interior Options computation
   const filteredOptions = useMemo(() => {
     return options.filter((item) => {
       // Search matching
@@ -105,29 +144,114 @@ export default function AdminSpacesPage() {
       if (statusFilter === 'active' && !item.isActive) return false
       if (statusFilter === 'inactive' && item.isActive) return false
 
-      // Exterior group filter
-      if (activeTab === 'exterior') {
-        if (exteriorGroupFilter === 'type' && item.group !== 'type') return false
-        if (exteriorGroupFilter === 'scope' && item.group !== 'scope') return false
-      }
-
       return true
     })
-  }, [options, searchQuery, statusFilter, exteriorGroupFilter, activeTab])
+  }, [options, searchQuery, statusFilter])
 
-  // Open Create Modal
+  // Exterior Service Edit Handlers
+  function handleOpenEditService(service: ExteriorServiceConfig) {
+    setEditingService({ ...service })
+    setIsServiceModalOpen(true)
+  }
+
+  async function handleSaveService(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editingService) return
+    setIsSavingService(true)
+    const toastId = toast.loading(`Saving ${editingService.name}...`)
+
+    try {
+      const token = await getAdminIdToken()
+      if (!token) throw new Error('Authentication required.')
+
+      const res = await fetch('/api/admin/exterior/services', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(editingService),
+      })
+
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to update service.')
+
+      toast.success('Service Updated', {
+        id: toastId,
+        description: `${editingService.name} configuration saved successfully.`,
+      })
+
+      setIsServiceModalOpen(false)
+      await fetchExteriorServices()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Save failed'
+      toast.error('Save Failed', { id: toastId, description: msg })
+    } finally {
+      setIsSavingService(false)
+    }
+  }
+
+  async function handleToggleServiceStatus(service: ExteriorServiceConfig) {
+    const newStatus = !service.isActive
+
+    // Safety check: Don't allow disabling all three
+    if (!newStatus) {
+      const remainingActive = exteriorServices.filter((s) => s.id !== service.id && s.isActive)
+      if (remainingActive.length === 0) {
+        toast.warning('Action Blocked', {
+          description: 'Cannot disable all three services. At least one Exterior service must remain active.',
+        })
+        return
+      }
+    }
+
+    const toastId = toast.loading(`${newStatus ? 'Enabling' : 'Disabling'} ${service.name}...`)
+
+    try {
+      const token = await getAdminIdToken()
+      if (!token) throw new Error('Authentication required.')
+
+      const res = await fetch('/api/admin/exterior/services', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...service,
+          isActive: newStatus,
+        }),
+      })
+
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to toggle service.')
+
+      setExteriorServices((prev) =>
+        prev.map((s) => (s.id === service.id ? { ...s, isActive: newStatus } : s))
+      )
+
+      toast.success(newStatus ? 'Service Enabled' : 'Service Disabled', {
+        id: toastId,
+        description: `${service.name} is now ${newStatus ? 'active' : 'disabled'} for customers.`,
+      })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Toggle failed'
+      toast.error('Toggle Failed', { id: toastId, description: msg })
+    }
+  }
+
+  // Open Create Modal for Interior
   function handleOpenCreate() {
     setEditingItem(null)
-    const nextOrder = options.length > 0 ? Math.max(...options.map((o) => o.displayOrder || 0)) + 1 : 1
     setFormData({
       name: '',
       slug: '',
-      category: activeTab,
+      category: 'interior',
       group: 'type',
       subtitle: '',
       description: '',
       imageUrl: '',
-      displayOrder: nextOrder,
+      displayOrder: options.length + 1,
       baseMinPrice: 150000,
       baseMaxPrice: 300000,
       isActive: true,
@@ -135,7 +259,7 @@ export default function AdminSpacesPage() {
     setIsModalOpen(true)
   }
 
-  // Open Edit Modal
+  // Open Edit Modal for Interior
   function handleOpenEdit(item: EstimatorOptionItem) {
     setEditingItem(item)
     setFormData({
@@ -147,21 +271,18 @@ export default function AdminSpacesPage() {
       description: item.description,
       imageUrl: item.imageUrl || '',
       displayOrder: item.displayOrder,
-      baseMinPrice: item.baseMinPrice || 0,
-      baseMaxPrice: item.baseMaxPrice || 0,
+      baseMinPrice: item.baseMinPrice || 150000,
+      baseMaxPrice: item.baseMaxPrice || 300000,
       isActive: item.isActive,
     })
     setIsModalOpen(true)
   }
 
-  // Handle Form Submit (Create or Edit)
+  // Submit Create or Edit Form for Interior
   async function handleSubmitForm(e: React.FormEvent) {
     e.preventDefault()
     setIsSubmitting(true)
-    const isEdit = Boolean(editingItem)
-    const toastId = toast.loading(
-      isEdit ? `Updating ${formData.name}...` : `Creating new ${formData.category} option...`
-    )
+    const toastId = toast.loading(editingItem ? 'Updating option...' : 'Creating option...')
 
     try {
       const token = await getAdminIdToken()
@@ -169,7 +290,7 @@ export default function AdminSpacesPage() {
         throw new Error('Authentication required. Please log in again.')
       }
 
-      if (isEdit && editingItem) {
+      if (editingItem) {
         // PUT update
         const res = await fetch('/api/admin/spaces', {
           method: 'PUT',
@@ -180,16 +301,14 @@ export default function AdminSpacesPage() {
           body: JSON.stringify({
             id: editingItem.id,
             updates: {
-              expectedUpdatedAt: editingItem.updatedAt,
-              name: formData.name.trim(),
-              subtitle: formData.subtitle.trim(),
-              description: formData.description.trim(),
-              imageUrl: formData.imageUrl.trim(),
+              name: formData.name,
+              subtitle: formData.subtitle,
+              description: formData.description,
+              imageUrl: formData.imageUrl,
               displayOrder: Number(formData.displayOrder),
-              baseMinPrice: formData.category === 'interior' ? Number(formData.baseMinPrice) : undefined,
-              baseMaxPrice: formData.category === 'interior' ? Number(formData.baseMaxPrice) : undefined,
+              baseMinPrice: Number(formData.baseMinPrice),
+              baseMaxPrice: Number(formData.baseMaxPrice),
               isActive: formData.isActive,
-              group: formData.category === 'exterior' ? formData.group : undefined,
             },
           }),
         })
@@ -222,7 +341,7 @@ export default function AdminSpacesPage() {
       }
 
       setIsModalOpen(false)
-      await fetchOptions(activeTab)
+      await fetchOptions('interior')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Save operation failed'
       toast.error('Save Failed', { id: toastId, description: msg })
@@ -231,7 +350,7 @@ export default function AdminSpacesPage() {
     }
   }
 
-  // Toggle Active / Inactive Status
+  // Toggle Active / Inactive Status for Interior
   async function handleToggleStatus(item: EstimatorOptionItem) {
     const newStatus = !item.isActive
     const toastId = toast.loading(`${newStatus ? 'Activating' : 'Deactivating'} ${item.name}...`)
@@ -267,7 +386,7 @@ export default function AdminSpacesPage() {
     }
   }
 
-  // Delete or Archive with Safe Protection Check
+  // Delete or Archive with Safe Protection Check for Interior
   async function handleConfirmDelete() {
     if (!deleteModalItem) return
     setIsDeleting(true)
@@ -299,49 +418,45 @@ export default function AdminSpacesPage() {
       }
 
       setDeleteModalItem(null)
-      await fetchOptions(activeTab)
+      await fetchOptions('interior')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Delete failed'
-      toast.error('Delete Failed', { id: toastId, description: msg })
+      const msg = err instanceof Error ? err.message : 'Deletion failed'
+      toast.error('Deletion Failed', { id: toastId, description: msg })
     } finally {
       setIsDeleting(false)
     }
   }
 
-  // Reset / Seed Baseline Defaults
+  // Restore architectural standard defaults for Interior
   async function handleSeedDefaults() {
-    const isInterior = activeTab === 'interior'
-    const confirmMsg = isInterior
-      ? 'Synchronize all 13 standard interior architectural spaces to Firestore? Existing spaces will be updated to standard baseline defaults.'
-      : 'Synchronize all 7 standard exterior options (4 Project Types + 3 Architectural Scopes) to Firestore? Baseline configurations will be preserved.'
-
-    if (!confirm(confirmMsg)) return
-
     setSyncing(true)
-    const toastId = toast.loading(`Synchronizing standard ${activeTab} options...`)
+    const toastId = toast.loading(`Synchronizing standard interior spaces...`)
 
     try {
       const token = await getAdminIdToken()
-      if (!token) {
-        throw new Error('Authentication required. Please log in again.')
-      }
+      if (!token) throw new Error('Authentication required.')
+
       const res = await fetch('/api/admin/spaces', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ action: 'seed', category: activeTab }),
+        body: JSON.stringify({
+          action: 'seed',
+          category: 'interior',
+        }),
       })
 
       const data = await res.json()
-      if (!res.ok || !data.success) throw new Error(data.error || 'Sync failed.')
+      if (!res.ok || !data.success) throw new Error(data.error || 'Synchronization failed.')
 
-      toast.success('Catalog Synchronized', {
+      toast.success('Sync Complete', {
         id: toastId,
-        description: data.message,
+        description: data.message || 'Interior spaces catalog restored to defaults.',
       })
-      await fetchOptions(activeTab)
+
+      await fetchOptions('interior')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Sync failed'
       toast.error('Sync Failed', { id: toastId, description: msg })
@@ -350,317 +465,530 @@ export default function AdminSpacesPage() {
     }
   }
 
-  function formatPrice(val?: number) {
-    if (!val) return '₹ 0'
-    return `₹ ${(val / 100_000).toFixed(1)} L`
-  }
-
   return (
-    <AdminLayout
-      title="Space & Option Management"
-      subtitle="Independently configure architectural interior spaces and exterior project options with real-time customer synchronization."
-    >
-      <div className="max-w-6xl mx-auto space-y-6">
+    <AdminLayout title="Space Options & Services">
+      <div className="space-y-6 max-w-7xl">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Space Options &amp; Services
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Configure available customer-facing spaces, services, display order and active statuses.
+            </p>
+          </div>
+        </div>
+
         {/* Category Navigation Tabs */}
-        <div className="flex bg-slate-200/60 p-1 rounded-xl border border-slate-200">
+        <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200 w-fit">
           <button
             onClick={() => setActiveTab('interior')}
-            className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition inline-flex items-center gap-2 cursor-pointer ${
               activeTab === 'interior'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Home className="w-4 h-4" />
-            <span>Interior Spaces (13 Standard Options)</span>
+            <span>Interior Spaces (13 Spaces)</span>
           </button>
           <button
             onClick={() => setActiveTab('exterior')}
-            className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition inline-flex items-center gap-2 cursor-pointer ${
               activeTab === 'exterior'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Trees className="w-4 h-4" />
-            <span>Exterior Options (Project Types &amp; Scopes)</span>
+            <span>Exterior Services (3 Configured)</span>
           </button>
         </div>
 
-        {/* Action & Filter Toolbar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <LayoutGrid className="w-3.5 h-3.5 text-slate-400" />
-                <span>
-                  {activeTab === 'interior' ? 'Interior Space Catalog' : 'Exterior Options Catalog'}
-                </span>
-              </div>
-              <h2 className="text-lg font-semibold text-slate-900 mt-1">
-                {activeTab === 'interior'
-                  ? `Interior Spaces (${options.length} Configured)`
-                  : `Exterior Options (${options.length} Configured)`}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {activeTab === 'interior'
-                  ? 'Active spaces appear under "Customize" during the customer Interior journey.'
-                  : 'Active options populate Step 2 (Project Type) and Step 3 (Architectural Scope) in the Exterior journey.'}
-              </p>
-            </div>
+        {/* ======================================================== */}
+        {/* TAB 1: INTERIOR SPACES CATALOG */}
+        {/* ======================================================== */}
+        {activeTab === 'interior' && (
+          <div className="space-y-6">
+            {/* Action & Filter Toolbar */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <LayoutGrid className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Interior Space Catalog</span>
+                  </div>
+                  <h2 className="text-lg font-semibold text-slate-900 mt-1">
+                    Interior Spaces ({options.length} Configured)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Active spaces appear under &quot;Customize&quot; during the customer Interior journey.
+                  </p>
+                </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                onClick={handleSeedDefaults}
-                disabled={syncing}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
-                title={`Sync architectural default ${activeTab} options`}
-              >
-                {syncing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
-                <span>Restore Defaults</span>
-              </button>
-              <button
-                onClick={handleOpenCreate}
-                className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>Add {activeTab === 'interior' ? 'Interior Space' : 'Exterior Option'}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Search & Filter Bar */}
-          <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder={`Search ${activeTab} options by name, description, or slug...`}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900 placeholder:text-slate-400"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {/* Exterior Group Filter */}
-              {activeTab === 'exterior' && (
-                <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
-                    onClick={() => setExteriorGroupFilter('all')}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
-                      exteriorGroupFilter === 'all'
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                    onClick={handleSeedDefaults}
+                    disabled={syncing}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
+                    title="Sync architectural default interior spaces"
                   >
-                    All Groups
+                    {syncing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                    <span>Restore Defaults</span>
                   </button>
                   <button
-                    onClick={() => setExteriorGroupFilter('type')}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
-                      exteriorGroupFilter === 'type'
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
+                    onClick={handleOpenCreate}
+                    className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
                   >
-                    Project Types
-                  </button>
-                  <button
-                    onClick={() => setExteriorGroupFilter('scope')}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
-                      exteriorGroupFilter === 'scope'
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Scopes
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>Add Interior Space</span>
                   </button>
                 </div>
-              )}
+              </div>
 
-              {/* Status Filter */}
-              <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
-                <button
-                  onClick={() => setStatusFilter('all')}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
-                    statusFilter === 'all'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  All Status
-                </button>
-                <button
-                  onClick={() => setStatusFilter('active')}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
-                    statusFilter === 'active'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Active Only
-                </button>
-                <button
-                  onClick={() => setStatusFilter('inactive')}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
-                    statusFilter === 'inactive'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Disabled Only
-                </button>
+              {/* Search & Filter Bar */}
+              <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search interior spaces by name, description, or slug..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900 placeholder:text-slate-400"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {/* Status Filter */}
+                  <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                    <button
+                      onClick={() => setStatusFilter('all')}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
+                        statusFilter === 'all'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      All Status
+                    </button>
+                    <button
+                      onClick={() => setStatusFilter('active')}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
+                        statusFilter === 'active'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Active Only
+                    </button>
+                    <button
+                      onClick={() => setStatusFilter('inactive')}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
+                        statusFilter === 'inactive'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Disabled Only
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Options Table */}
+            <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                      <th className="py-3 px-4 w-12 text-center">Order</th>
+                      <th className="py-3 px-4">Option Name &amp; Slug</th>
+                      <th className="py-3 px-4 hidden md:table-cell">Subtitle &amp; Description</th>
+                      <th className="py-3 px-4">Baseline Price</th>
+                      <th className="py-3 px-4 text-center">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={6} className="py-14 text-center text-slate-500">
+                          <div className="flex flex-col items-center gap-2">
+                            <RefreshCw className="w-5 h-5 animate-spin text-slate-400" />
+                            <span>Loading interior options...</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : filteredOptions.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-slate-500">
+                          <div className="flex flex-col items-center gap-2">
+                            <Layers className="w-6 h-6 text-slate-400 opacity-60" />
+                            <span className="font-semibold text-sm text-slate-800">No options match your criteria</span>
+                            <p className="text-xs text-slate-500">
+                              {searchQuery
+                                ? 'Try refining your search keyword or clearing filters.'
+                                : 'Click "Add Interior Space" or "Restore Defaults" to begin.'}
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredOptions.map((item) => (
+                        <tr
+                          key={item.id}
+                          className={`hover:bg-slate-50/70 transition-colors ${
+                            !item.isActive ? 'opacity-65 bg-slate-50/30' : ''
+                          }`}
+                        >
+                          <td className="py-3 px-4 text-center font-mono font-medium text-slate-400">
+                            {item.displayOrder}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-slate-900">{item.name}</div>
+                            <div className="font-mono text-[10px] text-slate-400 mt-0.5">{item.slug}</div>
+                          </td>
+                          <td className="py-3 px-4 hidden md:table-cell max-w-sm">
+                            {item.subtitle && (
+                              <div className="font-medium text-amber-700 text-[11px] mb-0.5">
+                                {item.subtitle}
+                              </div>
+                            )}
+                            <div className="text-slate-500 truncate" title={item.description}>
+                              {item.description}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-slate-700">
+                            {item.baseMinPrice && item.baseMaxPrice ? (
+                              <span>
+                                ₹{item.baseMinPrice.toLocaleString('en-IN')} – ₹{item.baseMaxPrice.toLocaleString('en-IN')}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 italic">Matrix priced</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <button
+                              onClick={() => handleToggleStatus(item)}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer ${
+                                item.isActive
+                                  ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
+                              }`}
+                              title={item.isActive ? 'Click to disable' : 'Click to enable'}
+                            >
+                              {item.isActive ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                              <span>{item.isActive ? 'Active' : 'Disabled'}</span>
+                            </button>
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                onClick={() => handleOpenEdit(item)}
+                                className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                                title="Edit option"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => setDeleteModalItem(item)}
+                                className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                                title="Delete or Archive"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Options Table */}
-        <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
-                  <th className="py-3 px-4 w-12 text-center">Order</th>
-                  <th className="py-3 px-4">Option Name &amp; Slug</th>
-                  {activeTab === 'exterior' && <th className="py-3 px-4">Group</th>}
-                  <th className="py-3 px-4 hidden md:table-cell">Subtitle &amp; Description</th>
-                  {activeTab === 'interior' && <th className="py-3 px-4">Baseline Price</th>}
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-14 text-center text-slate-500">
-                      <div className="flex flex-col items-center gap-2">
-                        <RefreshCw className="w-5 h-5 animate-spin text-slate-400" />
-                        <span>Loading {activeTab} options...</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : filteredOptions.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-500">
-                      <div className="flex flex-col items-center gap-2">
-                        <Layers className="w-6 h-6 text-slate-400 opacity-60" />
-                        <span className="font-semibold text-sm text-slate-800">No options match your criteria</span>
-                        <p className="text-xs text-slate-500">
-                          {searchQuery
-                            ? 'Try refining your search keyword or clearing filters.'
-                            : `Click "Add ${activeTab === 'interior' ? 'Interior Space' : 'Exterior Option'}" or "Restore Defaults" to begin.`}
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredOptions.map((item) => (
-                    <tr
-                      key={item.id}
-                      className={`hover:bg-slate-50/70 transition-colors ${
-                        !item.isActive ? 'opacity-65 bg-slate-50/30' : ''
+        {/* ======================================================== */}
+        {/* TAB 2: EXTERIOR SERVICES (3 CONFIGURED) */}
+        {/* ======================================================== */}
+        {activeTab === 'exterior' && (
+          <div className="space-y-6">
+            {/* Header Toolbar */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-2">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <Trees className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Exterior Services</span>
+                  </div>
+                  <h2 className="text-lg font-semibold text-slate-900 mt-1">
+                    Exterior Services (3 Configured)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Manage the three services available in the Exterior Cost Estimator.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={fetchExteriorServices}
+                    disabled={loadingServices}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs inline-flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingServices ? 'animate-spin' : ''}`} />
+                    <span>Refresh</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Three Services Grid Cards */}
+            {loadingServices ? (
+              <div className="py-14 text-center text-slate-500 bg-white border border-slate-200 rounded-xl">
+                <div className="flex flex-col items-center gap-2">
+                  <RefreshCw className="w-5 h-5 animate-spin text-slate-400" />
+                  <span>Loading exterior services...</span>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {exteriorServices.map((service, idx) => {
+                  const IconComponent =
+                    service.id === 'customization-rooms'
+                      ? Ruler
+                      : service.id === 'construction-cost'
+                      ? Hammer
+                      : PenTool
+
+                  return (
+                    <div
+                      key={service.id}
+                      className={`bg-white border rounded-xl p-5 flex flex-col justify-between shadow-xs transition-all duration-200 ${
+                        service.isActive
+                          ? 'border-slate-200 hover:border-slate-400'
+                          : 'border-slate-200/60 bg-slate-50/50 opacity-70'
                       }`}
                     >
-                      <td className="py-3 px-4 text-center font-mono font-medium text-slate-400">
-                        {item.displayOrder}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900">{item.name}</div>
-                        <div className="font-mono text-[10px] text-slate-400 mt-0.5">{item.slug}</div>
-                      </td>
+                      <div>
+                        {/* Top Meta: Order + Badge + Status */}
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-800">
+                              <IconComponent className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-bold text-slate-400 font-mono">
+                                0{idx + 1}
+                              </span>
+                              <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/60">
+                                {service.badge}
+                              </span>
+                            </div>
+                          </div>
 
-                      {activeTab === 'exterior' && (
-                        <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider ${
-                              item.group === 'type'
-                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                : 'bg-blue-50 text-blue-800 border border-blue-200'
+                          <button
+                            type="button"
+                            onClick={() => handleToggleServiceStatus(service)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer ${
+                              service.isActive
+                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
                             }`}
+                            title={service.isActive ? 'Click to disable service' : 'Click to enable service'}
                           >
-                            {item.group === 'type' ? 'Project Type' : 'Scope'}
-                          </span>
-                        </td>
-                      )}
-
-                      <td className="py-3 px-4 hidden md:table-cell max-w-xs">
-                        {item.subtitle && <div className="font-medium text-slate-900">{item.subtitle}</div>}
-                        <div className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
-                          {item.description}
+                            {service.isActive ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                            <span>{service.isActive ? 'Active' : 'Disabled'}</span>
+                          </button>
                         </div>
-                      </td>
 
-                      {activeTab === 'interior' && (
-                        <td className="py-3 px-4 font-mono font-semibold text-slate-900">
-                          {formatPrice(item.baseMinPrice)} – {formatPrice(item.baseMaxPrice)}
-                        </td>
-                      )}
+                        {/* Subtitle */}
+                        {service.subtitle && (
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                            {service.subtitle}
+                          </div>
+                        )}
 
-                      <td className="py-3 px-4 text-center">
+                        {/* Title */}
+                        <h3 className="text-base font-bold text-slate-900 tracking-tight">
+                          {service.name}
+                        </h3>
+
+                        {/* Internal Identifier */}
+                        <div className="mt-1 font-mono text-[10px] text-slate-400">
+                          ID: <span className="font-semibold text-slate-600">{service.id}</span>
+                        </div>
+
+                        {/* Description */}
+                        <p className="text-xs text-slate-600 mt-3 leading-relaxed">
+                          {service.description}
+                        </p>
+                      </div>
+
+                      {/* Footer Actions */}
+                      <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between">
+                        <span className="text-[11px] text-slate-400">
+                          Order: <strong className="text-slate-700 font-mono">{service.displayOrder}</strong>
+                        </span>
+
                         <button
                           type="button"
-                          onClick={() => handleToggleStatus(item)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                            item.isActive
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                              : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
-                          }`}
+                          onClick={() => handleOpenEditService(service)}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
                         >
-                          {item.isActive ? (
-                            <>
-                              <Eye className="w-3 h-3 text-emerald-500" />
-                              <span>Active</span>
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff className="w-3 h-3 text-slate-400" />
-                              <span>Disabled</span>
-                            </>
-                          )}
+                          <Edit2 className="w-3 h-3" />
+                          <span>Edit</span>
                         </button>
-                      </td>
-
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(item)}
-                            className="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1 cursor-pointer"
-                            title="Edit this option"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteModalItem(item)}
-                            className="px-2.5 py-1 text-xs font-medium rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                            title="Delete or Archive this option"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
-        </div>
+        )}
 
         {/* ========================================================== */}
-        {/* CREATE / EDIT MODAL */}
+        {/* EDIT EXTERIOR SERVICE MODAL */}
+        {/* ========================================================== */}
+        {isServiceModalOpen && editingService && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
+              <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h3 className="font-semibold text-base text-slate-900">
+                    Edit Exterior Service: {editingService.name}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Identifier: <code className="font-mono text-slate-700">{editingService.id}</code> (Locked)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsServiceModalOpen(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveService} className="p-6 space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Display Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingService.name}
+                    onChange={(e) => setEditingService({ ...editingService, name: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Subtitle Tag
+                  </label>
+                  <input
+                    type="text"
+                    value={editingService.subtitle}
+                    onChange={(e) => setEditingService({ ...editingService, subtitle: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Badge Category
+                  </label>
+                  <input
+                    type="text"
+                    value={editingService.badge}
+                    onChange={(e) => setEditingService({ ...editingService, badge: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Description *
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={editingService.description}
+                    onChange={(e) => setEditingService({ ...editingService, description: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900 leading-relaxed"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Display Order
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={editingService.displayOrder}
+                      onChange={(e) =>
+                        setEditingService({ ...editingService, displayOrder: Number(e.target.value) || 1 })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
+                    />
+                  </div>
+
+                  <div className="flex items-center pt-5">
+                    <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingService.isActive}
+                        onChange={(e) =>
+                          setEditingService({ ...editingService, isActive: e.target.checked })
+                        }
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-950"
+                      />
+                      <span>Active in Customer Journey</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsServiceModalOpen(false)}
+                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingService}
+                    className="px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition"
+                  >
+                    {isSavingService ? 'Saving...' : 'Save Service'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================== */}
+        {/* CREATE / EDIT MODAL FOR INTERIOR */}
         {/* ========================================================== */}
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
@@ -669,8 +997,8 @@ export default function AdminSpacesPage() {
                 <div>
                   <h3 className="font-semibold text-base text-slate-900">
                     {editingItem
-                      ? `Edit ${formData.category === 'interior' ? 'Interior Space' : 'Exterior Option'}: ${formData.name}`
-                      : `Add New ${formData.category === 'interior' ? 'Interior Space' : 'Exterior Option'}`}
+                      ? `Edit Interior Space: ${formData.name}`
+                      : 'Add New Interior Space'}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     {editingItem ? `Slug: ${editingItem.slug}` : 'Define option parameters for customer questionnaires'}
@@ -686,25 +1014,6 @@ export default function AdminSpacesPage() {
               </div>
 
               <form onSubmit={handleSubmitForm} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-                {/* Exterior Group Selector */}
-                {formData.category === 'exterior' && (
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Exterior Option Group
-                    </label>
-                    <select
-                      value={formData.group}
-                      onChange={(e) =>
-                        setFormData({ ...formData, group: e.target.value as ExteriorOptionGroup })
-                      }
-                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
-                    >
-                      <option value="type">Step 2: Exterior Project Type (e.g. Facade, Villa, Landscape)</option>
-                      <option value="scope">Step 3: Architectural Scope (e.g. Surface, Renovation, Full Build)</option>
-                    </select>
-                  </div>
-                )}
-
                 {/* Display Name */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -713,7 +1022,7 @@ export default function AdminSpacesPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Powder Room or Rooftop Terrace"
+                    placeholder="e.g. Powder Room or Study"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
@@ -745,123 +1054,106 @@ export default function AdminSpacesPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Executive guest suite or Entrance gate hardscape"
+                    placeholder="e.g. Executive guest suite"
                     value={formData.subtitle}
                     onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                   />
                 </div>
 
-                {/* Architectural Description */}
+                {/* Description */}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Architectural Description *
+                    Detailed Scope Description *
                   </label>
                   <textarea
-                    rows={3}
                     required
-                    placeholder="Detail the materials, scope, lighting and architectural execution..."
+                    rows={3}
+                    placeholder="Explain what finishes, cabinetry or architectural inclusions this covers..."
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
                   />
                 </div>
 
-                {/* Optional Image URL */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Image URL (Optional)
-                  </label>
-                  <input
-                    type="url"
-                    placeholder="https://res.cloudinary.com/... or /images/..."
-                    value={formData.imageUrl}
-                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
-                  />
-                </div>
-
-                {/* Display Order */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Display Order (#)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={formData.displayOrder}
-                    onChange={(e) => setFormData({ ...formData, displayOrder: Number(e.target.value) })}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
-                  />
-                </div>
-
-                {/* Interior Pricing Range */}
-                {formData.category === 'interior' && (
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Baseline Min Price (₹)
-                      </label>
-                      <input
-                        type="number"
-                        step={5000}
-                        value={formData.baseMinPrice}
-                        onChange={(e) => setFormData({ ...formData, baseMinPrice: Number(e.target.value) })}
-                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Baseline Max Price (₹)
-                      </label>
-                      <input
-                        type="number"
-                        step={5000}
-                        value={formData.baseMaxPrice}
-                        onChange={(e) => setFormData({ ...formData, baseMaxPrice: Number(e.target.value) })}
-                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
-                      />
-                    </div>
+                {/* Baseline Price Range */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Baseline Min Price (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={5000}
+                      value={formData.baseMinPrice}
+                      onChange={(e) =>
+                        setFormData({ ...formData, baseMinPrice: Number(e.target.value) || 0 })
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
+                    />
                   </div>
-                )}
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Baseline Max Price (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={5000}
+                      value={formData.baseMaxPrice}
+                      onChange={(e) =>
+                        setFormData({ ...formData, baseMaxPrice: Number(e.target.value) || 0 })
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
+                    />
+                  </div>
+                </div>
 
-                {/* Active Checkbox */}
-                <div className="flex items-center gap-2.5 pt-2">
-                  <input
-                    type="checkbox"
-                    id="option-active-toggle"
-                    checked={formData.isActive}
-                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                    className="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-950 cursor-pointer"
-                  />
-                  <label
-                    htmlFor="option-active-toggle"
-                    className="text-xs font-medium text-slate-700 cursor-pointer"
-                  >
-                    Enable this option in the customer questionnaire
-                  </label>
+                {/* Display Order & Active Status */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Display Order Sequence
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={formData.displayOrder}
+                      onChange={(e) =>
+                        setFormData({ ...formData, displayOrder: Number(e.target.value) || 1 })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-slate-950 text-slate-900"
+                    />
+                  </div>
+                  <div className="flex items-center pt-5">
+                    <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.isActive}
+                        onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-950"
+                      />
+                      <span>Active in Customer Journey</span>
+                    </label>
+                  </div>
                 </div>
 
                 {/* Modal Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition"
                   >
-                    {isSubmitting ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Save className="w-3.5 h-3.5" />
-                    )}
-                    <span>{editingItem ? 'Save Changes' : 'Create Option'}</span>
+                    {isSubmitting ? 'Saving...' : editingItem ? 'Update Option' : 'Create Option'}
                   </button>
                 </div>
               </form>
@@ -874,48 +1166,43 @@ export default function AdminSpacesPage() {
         {/* ========================================================== */}
         {deleteModalItem && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="p-6 space-y-4">
-                <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
-                <div className="text-center">
+                <div>
                   <h3 className="font-semibold text-base text-slate-900">
-                    Delete Option: {deleteModalItem.name}
+                    Remove {deleteModalItem.name}?
                   </h3>
-                  <p className="text-xs text-slate-500 font-mono mt-0.5">{deleteModalItem.slug}</p>
-                </div>
-
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-1.5">
-                  <p className="font-medium text-slate-800">Historical Reference Safeguard:</p>
-                  <p className="leading-relaxed">
-                    If this option has been selected in past customer estimates, it will be <strong>archived &amp; deactivated</strong> to protect historical inquiries. If no inquiries reference it, it will be permanently deleted.
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    If this option has historical customer enquiries attached, it will be automatically{' '}
+                    <strong className="text-slate-700">Archived</strong> to preserve audit logs rather than permanently deleted.
                   </p>
                 </div>
+              </div>
 
-                <div className="flex items-center justify-end gap-2.5 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setDeleteModalItem(null)}
-                    disabled={isDeleting}
-                    className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleConfirmDelete}
-                    disabled={isDeleting}
-                    className="px-4 py-2 text-xs font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition shadow-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {isDeleting ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>Confirm Deletion</span>
-                  </button>
-                </div>
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-600 font-mono">
+                slug: {deleteModalItem.slug} | category: {deleteModalItem.category}
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setDeleteModalItem(null)}
+                  disabled={isDeleting}
+                  className="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={isDeleting}
+                  className="px-4 py-1.5 text-xs font-medium rounded-lg bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer transition"
+                >
+                  {isDeleting ? 'Processing...' : 'Confirm Remove'}
+                </button>
               </div>
             </div>
           </div>

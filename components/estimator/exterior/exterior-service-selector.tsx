@@ -2,62 +2,105 @@
 
 import React from 'react'
 import { Ruler, Hammer, PenTool, Check, ArrowRight } from 'lucide-react'
-import type { ExteriorServiceType } from '@/types/exterior'
+import type { ExteriorServiceConfig, ExteriorServiceType } from '@/types/exterior'
 
 interface ExteriorServiceSelectorProps {
   selectedService: ExteriorServiceType | null
   onSelectService: (service: ExteriorServiceType) => void
+  servicesConfig?: ExteriorServiceConfig[]
 }
 
-const SERVICES: Array<{
-  id: ExteriorServiceType
-  number: string
-  title: string
-  subtitle: string
-  description: string
-  icon: typeof Ruler
-  badge: string
-}> = [
+const DEFAULT_SERVICES_META: Record<
+  ExteriorServiceType,
   {
-    id: 'customization-rooms',
+    number: string
+    title: string
+    subtitle: string
+    description: string
+    icon: typeof Ruler
+    badge: string
+  }
+> = {
+  'customization-rooms': {
     number: '01',
-    title: 'Customization Rooms',
+    title: 'Customization Cost',
     subtitle: 'To find sq.ft',
     description:
-      'Configure residential room quantities, specify custom dimensions, and calculate your approximate total residential built-up square footage.',
+      'Configure residential spaces, room quantities, dimensions and area calculations.',
     icon: Ruler,
     badge: 'Space Planning',
   },
-  {
-    id: 'construction-cost',
+  'construction-cost': {
     number: '02',
     title: 'Construction Cost',
     subtitle: 'With full design',
     description:
-      'Enter your required construction square footage and calculate a turnkey residential quotation with complete architectural design bundled.',
+      'Estimate residential construction costs based on total square footage and selected package.',
     icon: Hammer,
     badge: 'Turnkey Execution',
   },
-  {
-    id: 'design-cost',
+  'design-cost': {
     number: '03',
     title: 'Design Cost',
     subtitle: 'Design services only',
     description:
-      'Select an architectural design package and calculate pure design consultancy fees using administrator-assigned package areas.',
+      'Estimate architectural design fees using administrator-assigned package areas and design rates.',
     icon: PenTool,
     badge: 'Pure Consultancy',
   },
-]
+}
 
 export function ExteriorServiceSelector({
   selectedService,
   onSelectService,
+  servicesConfig,
 }: ExteriorServiceSelectorProps) {
+  // Use passed servicesConfig if available (filtered by isActive), or fall back to defaults
+  const activeServices = React.useMemo(() => {
+    if (servicesConfig && servicesConfig.length > 0) {
+      return servicesConfig
+        .filter((s) => s.isActive)
+        .sort((a, b) => a.displayOrder - b.displayOrder)
+        .map((s, idx) => {
+          const meta = DEFAULT_SERVICES_META[s.id] || {
+            number: String(idx + 1).padStart(2, '0'),
+            title: s.name,
+            subtitle: s.subtitle,
+            description: s.description,
+            icon: Ruler,
+            badge: s.badge || 'Service',
+          }
+          return {
+            id: s.id,
+            number: String(idx + 1).padStart(2, '0'),
+            title: s.name || meta.title,
+            subtitle: s.subtitle || meta.subtitle,
+            description: s.description || meta.description,
+            badge: s.badge || meta.badge,
+            icon: meta.icon,
+          }
+        })
+    }
+
+    // Default 3 services
+    return [
+      DEFAULT_SERVICES_META['customization-rooms'],
+      DEFAULT_SERVICES_META['construction-cost'],
+      DEFAULT_SERVICES_META['design-cost'],
+    ].map((meta, idx) => ({
+      id: (idx === 0
+        ? 'customization-rooms'
+        : idx === 1
+        ? 'construction-cost'
+        : 'design-cost') as ExteriorServiceType,
+      ...meta,
+    }))
+  }, [servicesConfig])
+
   return (
     <div className="space-y-4 pt-1" role="group" aria-label="Select exterior residential service">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {SERVICES.map((s) => {
+      <div className={`grid grid-cols-1 ${activeServices.length === 1 ? 'max-w-md mx-auto' : activeServices.length === 2 ? 'md:grid-cols-2 max-w-2xl mx-auto' : 'md:grid-cols-3'} gap-5`}>
+        {activeServices.map((s) => {
           const isSelected = selectedService === s.id
           const IconComponent = s.icon
 
@@ -111,11 +154,13 @@ export function ExteriorServiceSelector({
                 </div>
 
                 {/* Subtitle badge */}
-                <div className="mb-2">
-                  <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-[#ebe8df] text-[#1f231d] inline-block">
-                    {s.subtitle}
-                  </span>
-                </div>
+                {s.subtitle && (
+                  <div className="mb-2">
+                    <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-[#ebe8df] text-[#1f231d] inline-block">
+                      {s.subtitle}
+                    </span>
+                  </div>
+                )}
 
                 {/* Title */}
                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#1f231d] tracking-tight">

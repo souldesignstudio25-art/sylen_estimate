@@ -1,5 +1,17 @@
 export type ExteriorServiceType = 'customization-rooms' | 'construction-cost' | 'design-cost'
 
+export interface ExteriorServiceConfig {
+  id: ExteriorServiceType
+  name: string
+  subtitle: string
+  description: string
+  badge: string
+  displayOrder: number
+  isActive: boolean
+  updatedAt?: string
+  updatedBy?: string
+}
+
 export type ExteriorPackageTier = 'basic' | 'standard' | 'premium'
 
 export type SpaceCoverageClassification = 'enclosed' | 'covered' | 'partially_covered' | 'open_to_sky'
