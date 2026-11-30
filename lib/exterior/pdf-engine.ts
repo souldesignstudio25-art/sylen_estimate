@@ -17,7 +17,7 @@ const MARGIN_LEFT = 50
 const PAGE_WIDTH = 595.2
 const PAGE_HEIGHT = 841.92
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_LEFT * 2 // 495.2
-const CONTENT_TOP = 635 // Starts cleanly below the gold horizontal divider (divider is around y=665)
+const CONTENT_TOP = 586 // Calibrated vertical start: exactly 21pt below the BEIGE.pdf horizontal gold divider (divider at y=618)
 const CONTENT_BOTTOM = 65 // Stops comfortably above footer contact details (footer is around y=35)
 
 function formatINR(amount: number): string {
@@ -229,8 +229,9 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
     (!estimate.exteriorService && !estimate.calculationBreakdown?.exteriorService)
 
   // Title: ESTIMATE OF ARCHITECTURE / INTERIOR
+  // Positioned with calibrated 21pt clear vertical gap below the horizontal gold divider
   drawText('PROJECT ESTIMATE', MARGIN_LEFT, currentY, 15, fonts.serifBold, COLOR_GOLD)
-  currentY -= 6
+  currentY -= 16 // 7pt clear gap between heading baseline and subtitle
 
   // Subtitle / Eyebrow
   drawText(
@@ -238,12 +239,12 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
       ? 'INTERIOR ARCHITECTURAL SPECIFICATION & BALLPARK PROPOSAL'
       : 'EXTERIOR ARCHITECTURAL SPECIFICATION & BALLPARK PROPOSAL',
     MARGIN_LEFT,
-    currentY - 10,
+    currentY,
     7.5,
     fonts.sansBold,
     COLOR_MUTED
   )
-  currentY -= 24
+  currentY -= 22 // 20.5pt clear gap between subtitle and Client Details card
 
   // Customer & Estimate Metadata Card (Two distinct columns with wrap protection)
   const metaBoxHeight = 56
