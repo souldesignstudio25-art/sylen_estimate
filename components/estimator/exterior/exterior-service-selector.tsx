@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Ruler, Hammer, PenTool, CheckCircle2 } from 'lucide-react'
+import { Ruler, Hammer, PenTool, Check, ArrowRight } from 'lucide-react'
 import type { ExteriorServiceType } from '@/types/exterior'
 
 interface ExteriorServiceSelectorProps {
@@ -11,6 +11,7 @@ interface ExteriorServiceSelectorProps {
 
 const SERVICES: Array<{
   id: ExteriorServiceType
+  number: string
   title: string
   subtitle: string
   description: string
@@ -19,30 +20,33 @@ const SERVICES: Array<{
 }> = [
   {
     id: 'customization-rooms',
+    number: '01',
     title: 'Customization Rooms',
     subtitle: 'To find sq.ft',
     description:
-      'Configure residential rooms, customize dimensions, and calculate your approximate total residential built-up area.',
+      'Configure residential room quantities, specify custom dimensions, and calculate your approximate total residential built-up square footage.',
     icon: Ruler,
-    badge: 'Area Planning',
+    badge: 'Space Planning',
   },
   {
     id: 'construction-cost',
+    number: '02',
     title: 'Construction Cost',
     subtitle: 'With full design',
     description:
-      'Enter your required square footage, choose a package, and calculate your complete construction quotation including full architectural design.',
+      'Enter your required construction square footage and calculate a turnkey residential quotation with complete architectural design bundled.',
     icon: Hammer,
-    badge: 'Turnkey Construction',
+    badge: 'Turnkey Execution',
   },
   {
     id: 'design-cost',
+    number: '03',
     title: 'Design Cost',
     subtitle: 'Design services only',
     description:
-      'Select a design package and calculate pure architectural design fees using administrator-assigned package areas.',
+      'Select an architectural design package and calculate pure design consultancy fees using administrator-assigned package areas.',
     icon: PenTool,
-    badge: 'Architectural Design',
+    badge: 'Pure Consultancy',
   },
 ]
 
@@ -51,80 +55,85 @@ export function ExteriorServiceSelector({
   onSelectService,
 }: ExteriorServiceSelectorProps) {
   return (
-    <div className="space-y-4">
-      <div className="text-center sm:text-left mb-6">
-        <span className="text-xs font-semibold tracking-wider text-amber-500 uppercase">
-          Exterior Estimation Services
-        </span>
-        <h2 className="text-2xl font-light text-stone-100 tracking-tight mt-1">
-          Select Your Architectural Service
-        </h2>
-        <p className="text-sm text-stone-400 mt-1 max-w-xl">
-          Three independent residential estimation journeys tailored for space planning, full construction execution, or pure design consultancy.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="space-y-4 pt-1" role="group" aria-label="Select exterior residential service">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {SERVICES.map((s) => {
           const isSelected = selectedService === s.id
           const IconComponent = s.icon
 
           return (
-            <button
+            <div
               key={s.id}
-              type="button"
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
               onClick={() => onSelectService(s.id)}
-              className={`relative text-left p-6 rounded-2xl border transition-all duration-200 flex flex-col justify-between group ${
+              onKeyDown={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') {
+                  e.preventDefault()
+                  onSelectService(s.id)
+                }
+              }}
+              className={`relative rounded-xl border-2 p-5 sm:p-6 cursor-pointer transition-all duration-200 flex flex-col justify-between group ${
                 isSelected
-                  ? 'border-amber-400 bg-gradient-to-b from-stone-900 to-stone-950 shadow-lg shadow-amber-500/10 ring-1 ring-amber-400/50'
-                  : 'border-stone-800 bg-stone-900/60 hover:bg-stone-900 hover:border-stone-700'
+                  ? 'border-[#1f231d] bg-[#fbfaf7] shadow-md ring-1 ring-[#1f231d]'
+                  : 'border-[#dcd7cb] bg-white hover:border-[#736046] hover:bg-[#faf9f6]'
               }`}
             >
+              {/* Top row: Icon + Number + Selection Mark */}
               <div>
                 <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+                        isSelected
+                          ? 'bg-[#1f231d] text-white'
+                          : 'bg-[#ebe8df] text-[#1f231d] group-hover:bg-[#dcd7cb]'
+                      }`}
+                    >
+                      <IconComponent className="w-4 h-4" />
+                    </div>
+                    <span className="text-[11px] font-bold tracking-widest text-[#736046] uppercase">
+                      {s.number} · {s.badge}
+                    </span>
+                  </div>
+
+                  {/* Circular selection mark */}
                   <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
                       isSelected
-                        ? 'bg-amber-400/10 text-amber-400'
-                        : 'bg-stone-800 text-stone-400 group-hover:text-stone-200'
+                        ? 'bg-[#1f231d] text-white shadow-xs'
+                        : 'border border-[#dcd7cb] bg-white group-hover:border-[#736046]'
                     }`}
                   >
-                    <IconComponent className="w-6 h-6" />
+                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   </div>
-                  <span className="text-[11px] font-medium tracking-wide uppercase px-2.5 py-1 rounded-full bg-stone-800/80 text-stone-300 border border-stone-700/50">
-                    {s.badge}
+                </div>
+
+                {/* Subtitle badge */}
+                <div className="mb-2">
+                  <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-[#ebe8df] text-[#1f231d] inline-block">
+                    {s.subtitle}
                   </span>
                 </div>
 
-                <div className="space-y-1">
-                  <h3 className="text-lg font-medium text-stone-100 tracking-tight group-hover:text-white">
-                    {s.title}
-                  </h3>
-                  <p className="text-xs font-medium text-amber-400 tracking-wide">
-                    {s.subtitle}
-                  </p>
-                </div>
+                {/* Title */}
+                <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#1f231d] tracking-tight">
+                  {s.title}
+                </h3>
 
-                <p className="text-xs text-stone-400 leading-relaxed mt-3">
+                {/* Description */}
+                <p className="text-xs text-[#42463b] leading-relaxed mt-2.5">
                   {s.description}
                 </p>
               </div>
 
-              <div className="pt-5 mt-5 border-t border-stone-800/80 flex items-center justify-between">
-                <span className="text-xs text-stone-400 group-hover:text-stone-300 font-medium">
-                  {isSelected ? 'Service Selected' : 'Select Service'}
-                </span>
-                <div
-                  className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all ${
-                    isSelected
-                      ? 'bg-amber-400 border-amber-400 text-stone-950'
-                      : 'border-stone-700 text-transparent'
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 fill-current" />
-                </div>
+              {/* Bottom action indicator */}
+              <div className="mt-5 pt-3.5 border-t border-[#ebe8df] flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#1f231d] group-hover:text-[#736046] transition-colors">
+                <span>Select {s.title}</span>
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
               </div>
-            </button>
+            </div>
           )
         })}
       </div>
