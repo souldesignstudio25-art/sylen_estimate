@@ -43,7 +43,7 @@ console.log('✓ Finish Galleries tab and component fully integrated')
 // Test 5: Verify Public Selector image rendering and fallback
 console.log('--- Test 5: Verifying Public ExteriorServiceSelector ---')
 const selectorComponent = fs.readFileSync('components/estimator/exterior/exterior-service-selector.tsx', 'utf-8')
-assert(selectorComponent.includes('s.imageUrl && ('), 'Conditional image rendering missing')
+assert(selectorComponent.includes('s.imageUrl ?'), 'Conditional image rendering missing')
 assert(selectorComponent.includes('Image'), 'Next/Image component missing')
 assert(selectorComponent.includes('object-cover'), 'Responsive cover styling missing')
 console.log('✓ components/estimator/exterior/exterior-service-selector.tsx properly renders images with fallback')

@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Ruler, Hammer, PenTool, Check, ArrowRight } from 'lucide-react'
+import { Ruler, Hammer, PenTool, Check, ChevronRight } from 'lucide-react'
 import type { ExteriorServiceConfig, ExteriorServiceType } from '@/types/exterior'
 
 interface ExteriorServiceSelectorProps {
@@ -20,6 +20,7 @@ const DEFAULT_SERVICES_META: Record<
     description: string
     icon: typeof Ruler
     badge: string
+    popular?: boolean
   }
 > = {
   'customization-rooms': {
@@ -39,6 +40,7 @@ const DEFAULT_SERVICES_META: Record<
       'Estimate residential construction costs based on total square footage and selected package.',
     icon: Hammer,
     badge: 'Turnkey Execution',
+    popular: true,
   },
   'design-cost': {
     number: '03',
@@ -70,6 +72,7 @@ export function ExteriorServiceSelector({
             description: s.description,
             icon: Ruler,
             badge: s.badge || 'Service',
+            popular: s.id === 'construction-cost',
           }
           return {
             id: s.id,
@@ -79,6 +82,7 @@ export function ExteriorServiceSelector({
             description: s.description || meta.description,
             badge: s.badge || meta.badge,
             icon: meta.icon,
+            popular: s.id === 'construction-cost' || Boolean(meta.popular),
             imageUrl: s.imageUrl || null,
             altText: s.altText || null,
           }
@@ -103,109 +107,128 @@ export function ExteriorServiceSelector({
   }, [servicesConfig])
 
   return (
-    <div className="space-y-4 pt-1" role="group" aria-label="Select exterior residential service">
-      <div className={`grid grid-cols-1 ${activeServices.length === 1 ? 'max-w-md mx-auto' : activeServices.length === 2 ? 'md:grid-cols-2 max-w-2xl mx-auto' : 'md:grid-cols-3'} gap-5`}>
-        {activeServices.map((s) => {
-          const isSelected = selectedService === s.id
-          const IconComponent = s.icon
+    <div
+      className={`grid grid-cols-1 ${
+        activeServices.length === 1
+          ? 'max-w-md mx-auto'
+          : activeServices.length === 2
+          ? 'md:grid-cols-2 max-w-2xl mx-auto'
+          : 'md:grid-cols-3'
+      } gap-5 lg:gap-7 pt-2`}
+      role="group"
+      aria-label="Select exterior residential service"
+    >
+      {activeServices.map((s, idx) => {
+        const isSelected = selectedService === s.id
+        const IconComponent = s.icon
 
-          return (
-            <div
-              key={s.id}
-              role="button"
-              tabIndex={0}
-              aria-pressed={isSelected}
-              onClick={() => onSelectService(s.id)}
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault()
-                  onSelectService(s.id)
-                }
-              }}
-              className={`relative rounded-xl border-2 overflow-hidden cursor-pointer transition-all duration-200 flex flex-col justify-between group ${
-                isSelected
-                  ? 'border-[#1f231d] bg-[#fbfaf7] shadow-md ring-1 ring-[#1f231d]'
-                  : 'border-[#dcd7cb] bg-white hover:border-[#736046] hover:bg-[#faf9f6]'
-              }`}
-            >
-              {/* Optional Service Cover Image */}
-              {s.imageUrl && (
-                <div className="relative w-full h-44 overflow-hidden bg-[#ebe8df]">
-                  <Image
-                    src={s.imageUrl}
-                    alt={s.altText || s.title}
-                    fill
-                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent pointer-events-none" />
-                  <span className="absolute bottom-2.5 left-3 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-xs">
-                    {s.badge}
+        return (
+          <div
+            key={s.id}
+            role="button"
+            tabIndex={0}
+            aria-pressed={isSelected}
+            onClick={() => onSelectService(s.id)}
+            onKeyDown={(e) => {
+              if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault()
+                onSelectService(s.id)
+              }
+            }}
+            className={`group relative flex flex-col justify-between bg-white border-2 rounded-xl overflow-hidden transition-all duration-200 cursor-pointer shadow-sm ${
+              isSelected
+                ? 'border-[#1f231d] bg-[#fbfaf7] ring-1 ring-[#1f231d] shadow-md'
+                : 'border-[#dcd7cb] hover:border-[#736046] hover:bg-[#faf9f6]'
+            }`}
+          >
+            {/* Popular Tag (matches FinishCard) */}
+            {s.popular && (
+              <span className="popular-tag absolute top-3 right-3 z-20">
+                MOST POPULAR
+              </span>
+            )}
+
+            {/* Service Image Area (matches FinishCard aspect-[16/10]) */}
+            {s.imageUrl ? (
+              <div className="relative aspect-[16/10] bg-[#eae7de] overflow-hidden select-none">
+                <Image
+                  src={s.imageUrl}
+                  alt={s.altText || `${s.title} visual reference`}
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover transition-transform duration-300 group-hover:scale-102"
+                  priority={idx === 0}
+                />
+                {/* Gradient Overlays for contrast (matches FinishCard) */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+              </div>
+            ) : (
+              /* Fallback architectural palette placeholder (matches FinishCard empty state) */
+              <div className="relative aspect-[16/10] bg-[#f5f2ea] border-b border-[#dedad0] flex flex-col items-center justify-center p-6 text-center select-none">
+                <div className="w-10 h-10 rounded-full bg-[#eae5d8] flex items-center justify-center mb-2">
+                  <IconComponent className="w-5 h-5 text-[#736046]" />
+                </div>
+                <span className="text-xs font-bold text-[#1f231d]">
+                  {s.title}
+                </span>
+                <span className="text-[11px] text-[#5a5e52] mt-0.5 max-w-[220px]">
+                  {s.subtitle || 'Architectural exterior service'}
+                </span>
+              </div>
+            )}
+
+            {/* Text Details & Select Indicator (matches FinishCard layout & typography) */}
+            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[10px] sm:text-[11px] uppercase tracking-widest font-bold text-[#736046]">
+                    {s.number} · {s.badge}
+                  </span>
+                  <span
+                    className={`select-mark shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition ${
+                      isSelected
+                        ? 'bg-[#1f231d] text-white shadow-sm'
+                        : 'bg-[#f0ece1] text-[#77786e]'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {isSelected ? (
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    )}
                   </span>
                 </div>
-              )}
 
-              <div className="p-5 sm:p-6 flex flex-col justify-between flex-1">
-                {/* Top row: Icon + Number + Selection Mark */}
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
-                          isSelected
-                            ? 'bg-[#1f231d] text-white'
-                            : 'bg-[#ebe8df] text-[#1f231d] group-hover:bg-[#dcd7cb]'
-                        }`}
-                      >
-                        <IconComponent className="w-4 h-4" />
-                      </div>
-                      <span className="text-[11px] font-bold tracking-widest text-[#736046] uppercase">
-                        {s.number} · {s.badge}
-                      </span>
-                    </div>
+                <h3 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#1f231d]">
+                  {s.title}
+                </h3>
 
-                    {/* Circular selection mark */}
-                    <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
-                        isSelected
-                          ? 'bg-[#1f231d] text-white shadow-xs'
-                          : 'border border-[#dcd7cb] bg-white group-hover:border-[#736046]'
-                      }`}
-                    >
-                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                    </div>
-                  </div>
+                <p className="text-xs sm:text-sm text-[#42463b] mt-1.5 leading-relaxed">
+                  {s.description}
+                </p>
+              </div>
 
-                  {/* Subtitle badge */}
-                  {s.subtitle && (
-                    <div className="mb-2">
-                      <span className="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-[#ebe8df] text-[#1f231d] inline-block">
-                        {s.subtitle}
-                      </span>
-                    </div>
-                  )}
+              {/* Quick Select Bar (matches FinishCard) */}
+              <div className="pt-2 border-t border-[#dedad0] flex items-center justify-between text-xs">
+                <span
+                  className={`font-bold transition ${
+                    isSelected ? 'text-[#1f231d]' : 'text-[#736046]'
+                  }`}
+                >
+                  {isSelected ? '✓ Selected for Estimate' : 'Tap to Select'}
+                </span>
 
-                  {/* Title */}
-                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#1f231d] tracking-tight">
-                    {s.title}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="text-xs text-[#42463b] leading-relaxed mt-2.5">
-                    {s.description}
-                  </p>
-                </div>
-
-                {/* Bottom action indicator */}
-                <div className="mt-5 pt-3.5 border-t border-[#ebe8df] flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#1f231d] group-hover:text-[#736046] transition-colors">
-                  <span>Select {s.title}</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                </div>
+                {s.subtitle && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#736046]">
+                    <span>{s.subtitle}</span>
+                  </span>
+                )}
               </div>
             </div>
-          )
-        })}
-      </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
