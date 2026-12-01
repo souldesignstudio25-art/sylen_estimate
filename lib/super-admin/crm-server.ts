@@ -144,7 +144,7 @@ export function formatEnquiryCategoryLabel(estimate: Partial<EstimateRecord>): s
 export function isCustomerApprovedForSuperAdmin(
   customer?: CustomerRecord | null
 ): boolean {
-  if (!customer || customer.mergedIntoCustomerId) return false
+  if (!customer || customer.mergedIntoCustomerId || customer.isDeleted) return false
   return (
     customer.superAdminApprovalStatus === 'approved' &&
     customer.verificationStatus === 'verified'
@@ -383,6 +383,14 @@ export async function findOrCreateCustomerForEstimate(
           : existing.lastEnquiryAt,
       verificationStatus: existing.verificationStatus || 'pending',
       superAdminApprovalStatus: existing.superAdminApprovalStatus || 'not_approved',
+      ...(existing.isDeleted
+        ? {
+            isDeleted: true,
+            needsDeletionReview: true,
+            lastEnquiryWhileDeletedAt: now,
+            lastNewEstimateWhileDeletedId: estimate.estimateId,
+          }
+        : {}),
       updatedAt: new Date().toISOString(),
     }
 
@@ -435,6 +443,14 @@ export async function findOrCreateCustomerForEstimate(
           new Date(now).getTime() > new Date(existing.lastEnquiryAt || 0).getTime()
             ? now
             : existing.lastEnquiryAt,
+        ...(existing.isDeleted
+          ? {
+              isDeleted: true,
+              needsDeletionReview: true,
+              lastEnquiryWhileDeletedAt: now,
+              lastNewEstimateWhileDeletedId: estimate.estimateId,
+            }
+          : {}),
         updatedAt: new Date().toISOString(),
       }
       await existingById.ref.update(updated)
@@ -611,7 +627,21 @@ export async function syncLeadOnEstimateCreated(estimate: EstimateRecord): Promi
       })
     }
 
-    // GATEWAY CHECK: Stop if customer is pending, verified-not-approved, or rejected
+    // GATEWAY CHECK: Stop if customer is pending, verified-not-approved, rejected, or soft-deleted
+    if (customer.isDeleted) {
+      await recordGatewayAudit(db, {
+        adminUid: 'public_estimator',
+        adminEmail: 'public@sylen.enquiries',
+        action: 'NEW_ENQUIRY_ON_DELETED_VERIFICATION_GROUP',
+        documentId: customer.customerId,
+        updatedData: {
+          estimateId: estimate.estimateId,
+          normalizedPhone: customer.normalizedPhone,
+          needsDeletionReview: true,
+        },
+      })
+      return
+    }
     if (!isCustomerApprovedForSuperAdmin(customer)) {
       return
     }

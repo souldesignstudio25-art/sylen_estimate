@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { authenticateAdminRequest } from '@/lib/auth/server'
+import {
+  restoreVerificationGroups,
+  softDeleteVerificationGroups,
+} from '@/lib/crm/verification-deletion'
 import { recordVerificationAudit } from '@/lib/crm/verification-gateway'
 import { queueCustomerApprovalRevokedSync } from '@/lib/integrations/super-admin-sync'
 import { buildCustomerIdFromEstimate } from '@/lib/super-admin/crm-server'
@@ -37,6 +41,13 @@ const actionSchema = z.discriminatedUnion('action', [
     action: z.literal('revoke_approval'),
     reason: z.string().trim().max(1000).optional(),
   }),
+  z.object({
+    action: z.literal('soft_delete'),
+    reason: z.string().trim().max(500).optional(),
+  }),
+  z.object({
+    action: z.literal('restore'),
+  }),
 ])
 
 export async function GET(
@@ -67,6 +78,16 @@ export async function GET(
     }
 
     const customer = custSnap.data() as CustomerRecord
+    if (
+      customer.isDeleted &&
+      auth.admin.role !== 'Super Admin' &&
+      auth.admin.role !== 'Admin'
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Unauthorized access to deleted group.' },
+        { status: 403 }
+      )
+    }
     const linkedIds = new Set<string>(customer.linkedEstimateIds || [])
 
     // Also inspect all non-deleted estimates in case any matching phone hasn't been appended yet
@@ -159,7 +180,9 @@ export async function POST(
     input.action === 'verify' ||
     input.action === 'reject' ||
     input.action === 'reopen' ||
-    input.action === 'revoke_approval'
+    input.action === 'revoke_approval' ||
+    input.action === 'soft_delete' ||
+    input.action === 'restore'
 
   if (requiresSeniorRole && auth.admin.role !== 'Super Admin' && auth.admin.role !== 'Admin') {
     return NextResponse.json(
@@ -177,6 +200,34 @@ export async function POST(
 
     const current = custSnap.data() as CustomerRecord
     const now = new Date().toISOString()
+
+    if (input.action === 'soft_delete') {
+      const result = await softDeleteVerificationGroups(db, {
+        customerIds: [customerId],
+        actorUid: auth.admin.uid,
+        actorEmail: auth.admin.email,
+        reason: input.reason,
+      })
+      const updated = (await custRef.get()).data()
+      return NextResponse.json({ success: true, data: updated, operation: result })
+    }
+
+    if (input.action === 'restore') {
+      const result = await restoreVerificationGroups(db, {
+        customerIds: [customerId],
+        actorUid: auth.admin.uid,
+        actorEmail: auth.admin.email,
+      })
+      const updated = (await custRef.get()).data()
+      return NextResponse.json({ success: true, data: updated, operation: result })
+    }
+
+    if (current.isDeleted) {
+      return NextResponse.json(
+        { success: false, error: 'Restore this deleted verification group before changing its verification status.' },
+        { status: 400 }
+      )
+    }
 
     if (input.action === 'log_contact') {
       const nextCount = (current.contactAttemptsCount || 0) + 1

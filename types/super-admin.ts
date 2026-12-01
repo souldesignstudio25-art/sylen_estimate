@@ -124,6 +124,19 @@ export interface CustomerRecord {
   notes?: string
   duplicateCandidateIds?: string[]
   mergedIntoCustomerId?: string
+  isDeleted?: boolean
+  deletedAt?: string
+  deletedBy?: string
+  deletedByUid?: string
+  deletedByEmail?: string
+  deletionReason?: string
+  restoredAt?: string
+  restoredBy?: string
+  restoredByUid?: string
+  restoredByEmail?: string
+  needsDeletionReview?: boolean
+  lastEnquiryWhileDeletedAt?: string
+  lastNewEstimateWhileDeletedId?: string
   createdAt: string
   updatedAt: string
 }

@@ -23,6 +23,7 @@ export interface VerificationSummaryStats {
   rejectedLeads: number
   approvedForSuperAdmin: number
   totalEnquiries: number
+  deletedCount?: number
 }
 
 export async function recordVerificationAudit(
@@ -139,6 +140,9 @@ export async function approveCustomerGroupForSuperAdmin(
       if (current.mergedIntoCustomerId) {
         throw new Error('MERGED_CUSTOMER')
       }
+      if (current.isDeleted) {
+        throw new Error('DELETED_GROUP')
+      }
 
       const vStatus = current.verificationStatus || 'pending'
       if (vStatus !== 'verified') {
@@ -167,6 +171,14 @@ export async function approveCustomerGroupForSuperAdmin(
     if (err instanceof Error) {
       if (err.message === 'NOT_FOUND') {
         return { success: false, alreadyApproved: false, status: 404, error: 'Customer group not found.' }
+      }
+      if (err.message === 'DELETED_GROUP') {
+        return {
+          success: false,
+          alreadyApproved: false,
+          status: 400,
+          error: 'Cannot approve a deleted verification group. Restore it from Recently Deleted first.',
+        }
       }
       if (err.message === 'MERGED_CUSTOMER') {
         return {
@@ -309,7 +321,9 @@ export function computeVerificationDashboardSummary(
   customers: CustomerRecord[],
   totalNonDeletedEstimates: number
 ): VerificationSummaryStats {
-  const activeGroups = customers.filter((c) => !c.mergedIntoCustomerId)
+  const nonMerged = customers.filter((c) => !c.mergedIntoCustomerId)
+  const activeGroups = nonMerged.filter((c) => !c.isDeleted)
+  const deletedCount = nonMerged.filter((c) => Boolean(c.isDeleted)).length
   let pendingVerification = 0
   let verifiedLeads = 0
   let rejectedLeads = 0
@@ -333,5 +347,6 @@ export function computeVerificationDashboardSummary(
     rejectedLeads,
     approvedForSuperAdmin,
     totalEnquiries: totalNonDeletedEstimates,
+    deletedCount,
   }
 }

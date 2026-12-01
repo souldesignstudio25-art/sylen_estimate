@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Search,
   Phone,
@@ -23,6 +23,7 @@ import {
   Users,
   X,
   AlertTriangle,
+  Trash2,
 } from 'lucide-react'
 import { AdminLayout } from '@/components/admin/admin-layout'
 import { getAdminIdToken, useAdminAuth } from '@/lib/auth/client'
@@ -37,6 +38,7 @@ interface VerificationSummary {
   rejectedLeads: number
   approvedForSuperAdmin: number
   totalEnquiries: number
+  deletedCount?: number
 }
 
 interface PaginationMeta {
@@ -114,12 +116,18 @@ export default function AdminLeadVerificationPage() {
   })
   const [loading, setLoading] = useState(true)
 
-  // Filters
+  // View & Filters
+  const [viewMode, setViewMode] = useState<'active' | 'deleted'>('active')
+  const [counts, setCounts] = useState<{ activeCount: number; deletedCount: number }>({
+    activeCount: 0,
+    deletedCount: 0,
+  })
   const [search, setSearch] = useState('')
   const [verificationFilter, setVerificationFilter] = useState('')
   const [approvalFilter, setApprovalFilter] = useState('')
   const [sort, setSort] = useState('latest')
   const [page, setPage] = useState(1)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   // Selected Dossier
   const [activeCustomerId, setActiveCustomerId] = useState<string | null>(null)
@@ -139,12 +147,22 @@ export default function AdminLeadVerificationPage() {
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false)
   const [rejectReasonInput, setRejectReasonInput] = useState('')
   const [approveDialogOpen, setApproveDialogOpen] = useState(false)
+  const [deleteDialogState, setDeleteDialogState] = useState<
+    | { mode: 'single'; group: CustomerRecord }
+    | { mode: 'bulk_selected'; targets: CustomerRecord[] }
+    | { mode: 'bulk_filtered'; expectedCount: number }
+    | null
+  >(null)
+  const [deleteReasonInput, setDeleteReasonInput] = useState('')
+  const [deleteConfirmedCheck, setDeleteConfirmedCheck] = useState(false)
+  const [deleteFilteredText, setDeleteFilteredText] = useState('')
 
   const loadGroups = useCallback(async () => {
     setLoading(true)
     try {
       const token = await getAdminIdToken()
       const qs = new URLSearchParams({
+        view: viewMode,
         page: String(page),
         limit: '15',
         sort,
@@ -160,7 +178,11 @@ export default function AdminLeadVerificationPage() {
       if (res.ok && json.success) {
         setSummary(json.data.summary)
         setGroups(json.data.groups || [])
+        if (json.data.counts) {
+          setCounts(json.data.counts)
+        }
         setPagination(json.data.pagination)
+        setSelectedIds([])
       } else {
         toast.error('Load Failed', { description: json.error || 'Could not load lead groups.' })
       }
@@ -169,7 +191,7 @@ export default function AdminLeadVerificationPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, sort, search, verificationFilter, approvalFilter])
+  }, [viewMode, page, sort, search, verificationFilter, approvalFilter])
 
   useEffect(() => {
     loadGroups()
@@ -310,6 +332,146 @@ export default function AdminLeadVerificationPage() {
   const isSeniorAdmin =
     adminProfile?.role === 'Super Admin' || adminProfile?.role === 'Admin'
 
+  const allOnPageSelected =
+    groups.length > 0 && groups.every((g) => selectedIds.includes(g.customerId))
+
+  const selectedGroups = useMemo(
+    () => groups.filter((g) => selectedIds.includes(g.customerId)),
+    [groups, selectedIds]
+  )
+
+  const selectedEnquiryTotal = useMemo(
+    () => selectedGroups.reduce((sum, g) => sum + (g.totalEnquiries || 0), 0),
+    [selectedGroups]
+  )
+
+  const hasActiveFilter = Boolean(search.trim() || verificationFilter || approvalFilter)
+
+  function openDeleteConfirm(
+    state:
+      | { mode: 'single'; group: CustomerRecord }
+      | { mode: 'bulk_selected'; targets: CustomerRecord[] }
+      | { mode: 'bulk_filtered'; expectedCount: number }
+  ) {
+    setDeleteReasonInput('')
+    setDeleteConfirmedCheck(false)
+    setDeleteFilteredText('')
+    setDeleteDialogState(state)
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteDialogState || busyAction) return
+    setBusyAction(true)
+    try {
+      const token = await getAdminIdToken()
+      let res: Response
+      if (deleteDialogState.mode === 'single') {
+        res = await fetch(`/api/admin/lead-verification/${deleteDialogState.group.customerId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'soft_delete',
+            reason: deleteReasonInput.trim() || undefined,
+          }),
+        })
+      } else if (deleteDialogState.mode === 'bulk_selected') {
+        res = await fetch('/api/admin/lead-verification/bulk', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'soft_delete',
+            mode: 'selected',
+            customerIds: deleteDialogState.targets.map((g) => g.customerId),
+            reason: deleteReasonInput.trim() || undefined,
+          }),
+        })
+      } else {
+        res = await fetch('/api/admin/lead-verification/bulk', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'soft_delete_filtered',
+            search: search.trim() || undefined,
+            verificationStatus: verificationFilter || undefined,
+            approvalStatus: approvalFilter || undefined,
+            expectedCount: deleteDialogState.expectedCount,
+            reason: deleteReasonInput.trim() || undefined,
+          }),
+        })
+      }
+
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        toast.error('Delete Failed', { description: json.error || 'Could not delete group(s).' })
+        return
+      }
+
+      const countDeleted =
+        deleteDialogState.mode === 'single' ? 1 : json.data?.succeededCount ?? 0
+      toast.success('Verification Group(s) Deleted', {
+        description: `${countDeleted} group(s) moved to Recently Deleted. Original estimates & Super Admin history remain preserved.`,
+      })
+
+      if (
+        activeCustomerId &&
+        (deleteDialogState.mode === 'single'
+          ? deleteDialogState.group.customerId === activeCustomerId
+          : deleteDialogState.mode === 'bulk_selected'
+            ? deleteDialogState.targets.some((t) => t.customerId === activeCustomerId)
+            : true)
+      ) {
+        setActiveCustomerId(null)
+        setDossier(null)
+      }
+
+      setDeleteDialogState(null)
+      setSelectedIds([])
+      await loadGroups()
+    } finally {
+      setBusyAction(false)
+    }
+  }
+
+  async function handleRestoreGroups(customerIds: string[]) {
+    if (customerIds.length === 0 || busyAction) return
+    setBusyAction(true)
+    try {
+      const token = await getAdminIdToken()
+      const res = await fetch('/api/admin/lead-verification/bulk', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: 'restore', customerIds }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        toast.error('Restore Failed', { description: json.error || 'Unable to restore group(s).' })
+        return
+      }
+      toast.success('Verification Group(s) Restored', {
+        description: `${json.data?.succeededCount || 0} group(s) restored to active Lead Verification.`,
+      })
+      if (activeCustomerId && customerIds.includes(activeCustomerId)) {
+        await openDossier(activeCustomerId)
+      }
+      setSelectedIds([])
+      await loadGroups()
+    } finally {
+      setBusyAction(false)
+    }
+  }
+
   return (
     <AdminLayout
       title="Lead Verification"
@@ -449,6 +611,113 @@ export default function AdminLeadVerificationPage() {
           </select>
         </div>
 
+        {/* Active vs Recently Deleted View Tabs + Bulk Safeguard Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('active')
+                setPage(1)
+                setSelectedIds([])
+              }}
+              className={`px-3.5 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                viewMode === 'active'
+                  ? 'bg-indigo-600 text-white font-semibold'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              Active Lead Groups ({counts.activeCount || summary?.totalUniqueLeads || 0})
+            </button>
+            {isSeniorAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('deleted')
+                  setPage(1)
+                  setSelectedIds([])
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                  viewMode === 'deleted'
+                    ? 'bg-rose-600 text-white font-semibold'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Recently Deleted ({counts.deletedCount ?? summary?.deletedCount ?? 0})</span>
+              </button>
+            )}
+          </div>
+
+          {isSeniorAdmin &&
+            viewMode === 'active' &&
+            hasActiveFilter &&
+            pagination.totalCount > 0 && (
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() =>
+                  openDeleteConfirm({
+                    mode: 'bulk_filtered',
+                    expectedCount: pagination.totalCount,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete All Filtered ({pagination.totalCount})</span>
+              </button>
+            )}
+        </div>
+
+        {/* Bulk Actions Toolbar */}
+        {isSeniorAdmin && selectedIds.length > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-amber-900">
+              <span className="font-bold">{selectedIds.length} group(s) selected</span>
+              <span className="text-amber-700">
+                ({selectedEnquiryTotal} associated enquiry/enquiries on this page)
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {viewMode === 'active' ? (
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() =>
+                    openDeleteConfirm({
+                      mode: 'bulk_selected',
+                      targets: selectedGroups,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Selected ({selectedIds.length})</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => handleRestoreGroups(selectedIds)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Restore Selected ({selectedIds.length})</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => setSelectedIds([])}
+                className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-slate-700 hover:bg-slate-50 font-medium cursor-pointer"
+              >
+                Clear Selection
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Unique Mobile Number Groups Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
           {loading ? (
@@ -468,12 +737,29 @@ export default function AdminLeadVerificationPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                    {isSeniorAdmin && (
+                      <th className="py-3 px-4 w-10">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all groups on current page"
+                          checked={allOnPageSelected}
+                          onChange={(e) =>
+                            setSelectedIds(
+                              e.target.checked ? groups.map((g) => g.customerId) : []
+                            )
+                          }
+                          className="rounded border-slate-300 cursor-pointer"
+                        />
+                      </th>
+                    )}
                     <th className="py-3 px-4 font-semibold">Customer & Mobile</th>
                     <th className="py-3 px-4 font-semibold">Enquiries & Categories</th>
-                    <th className="py-3 px-4 font-semibold">Timeline</th>
+                    <th className="py-3 px-4 font-semibold">
+                      {viewMode === 'deleted' ? 'Deleted Info' : 'Timeline'}
+                    </th>
                     <th className="py-3 px-4 font-semibold">Verification</th>
                     <th className="py-3 px-4 font-semibold">Super Admin Status</th>
-                    <th className="py-3 px-4 font-semibold text-right">Review</th>
+                    <th className="py-3 px-4 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -483,8 +769,35 @@ export default function AdminLeadVerificationPage() {
                       onClick={() => openDossier(g.customerId)}
                       className="hover:bg-slate-50/80 cursor-pointer transition-colors"
                     >
+                      {isSeniorAdmin && (
+                        <td
+                          className="py-3.5 px-4"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${g.fullName}`}
+                            checked={selectedIds.includes(g.customerId)}
+                            onChange={(e) =>
+                              setSelectedIds((prev) =>
+                                e.target.checked
+                                  ? [...prev, g.customerId]
+                                  : prev.filter((id) => id !== g.customerId)
+                              )
+                            }
+                            className="rounded border-slate-300 cursor-pointer"
+                          />
+                        </td>
+                      )}
                       <td className="py-3.5 px-4">
-                        <p className="font-semibold text-slate-900">{g.fullName}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-slate-900">{g.fullName}</p>
+                          {g.isDeleted && g.needsDeletionReview && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                              New enquiry received while deleted
+                            </span>
+                          )}
+                        </div>
                         <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
                           <span className="font-mono text-slate-700">{g.primaryPhone}</span>
                           {g.primaryEmail && <span>· {g.primaryEmail}</span>}
@@ -508,12 +821,32 @@ export default function AdminLeadVerificationPage() {
                       </td>
 
                       <td className="py-3.5 px-4 text-[11px] text-slate-600">
-                        <p>
-                          Latest: {new Date(g.lastEnquiryAt).toLocaleDateString('en-IN')}
-                        </p>
-                        <p className="text-slate-400">
-                          First: {new Date(g.firstEnquiryAt).toLocaleDateString('en-IN')}
-                        </p>
+                        {viewMode === 'deleted' ? (
+                          <>
+                            <p className="font-medium text-rose-700">
+                              By {g.deletedBy || g.deletedByEmail || 'Admin'}
+                            </p>
+                            <p className="text-slate-500">
+                              {g.deletedAt
+                                ? new Date(g.deletedAt).toLocaleString('en-IN')
+                                : '—'}
+                            </p>
+                            {g.deletionReason && (
+                              <p className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                                {g.deletionReason}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <p>
+                              Latest: {new Date(g.lastEnquiryAt).toLocaleDateString('en-IN')}
+                            </p>
+                            <p className="text-slate-400">
+                              First: {new Date(g.firstEnquiryAt).toLocaleDateString('en-IN')}
+                            </p>
+                          </>
+                        )}
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -525,16 +858,47 @@ export default function AdminLeadVerificationPage() {
                       </td>
 
                       <td className="py-3.5 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openDossier(g.customerId)
-                          }}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] cursor-pointer"
-                        >
-                          Open Dossier
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openDossier(g.customerId)
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] cursor-pointer"
+                          >
+                            Open Dossier
+                          </button>
+                          {isSeniorAdmin && viewMode === 'active' && (
+                            <button
+                              type="button"
+                              disabled={busyAction}
+                              title="Delete Verification Group"
+                              aria-label={`Delete ${g.fullName}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openDeleteConfirm({ mode: 'single', group: g })
+                              }}
+                              className="p-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 cursor-pointer disabled:opacity-40"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {isSeniorAdmin && viewMode === 'deleted' && (
+                            <button
+                              type="button"
+                              disabled={busyAction}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleRestoreGroups([g.customerId])
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer disabled:opacity-40"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Restore</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -773,7 +1137,51 @@ export default function AdminLeadVerificationPage() {
                             <span>Added to Super Admin</span>
                           </span>
                         )}
+
+                        {!dossier.customer.isDeleted ? (
+                          <button
+                            type="button"
+                            disabled={busyAction}
+                            onClick={() =>
+                              openDeleteConfirm({ mode: 'single', group: dossier.customer })
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span>Delete Group</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyAction}
+                            onClick={() => handleRestoreGroups([dossier.customer.customerId])}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                            <span>Restore Verification Group</span>
+                          </button>
+                        )}
                       </div>
+
+                      {dossier.customer.isDeleted && (
+                        <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-rose-900 space-y-1">
+                          <p className="font-semibold">
+                            Deleted on{' '}
+                            {dossier.customer.deletedAt
+                              ? new Date(dossier.customer.deletedAt).toLocaleString('en-IN')
+                              : '—'}{' '}
+                            by {dossier.customer.deletedBy || dossier.customer.deletedByEmail || 'Admin'}
+                          </p>
+                          {dossier.customer.deletionReason && (
+                            <p>Reason: {dossier.customer.deletionReason}</p>
+                          )}
+                          {dossier.customer.needsDeletionReview && (
+                            <p className="text-amber-800 font-semibold">
+                              Alert: A customer enquiry was submitted under this mobile number while deleted.
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1111,6 +1519,148 @@ export default function AdminLeadVerificationPage() {
                 className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer disabled:opacity-50"
               >
                 {busyAction ? 'Publishing...' : 'Confirm & Add to Super Admin'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete / Bulk Delete Confirmation Dialog */}
+      {deleteDialogState && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-rose-200 text-xs">
+            <div className="flex items-center gap-2 text-rose-700">
+              <Trash2 className="w-5 h-5" />
+              <h3 className="text-base font-bold text-slate-900">
+                {deleteDialogState.mode === 'single'
+                  ? 'Delete Lead Verification Group?'
+                  : deleteDialogState.mode === 'bulk_selected'
+                    ? `Delete ${deleteDialogState.targets.length} Selected Lead Group(s)?`
+                    : `Delete All ${deleteDialogState.expectedCount} Filtered Lead Group(s)?`}
+              </h3>
+            </div>
+
+            {deleteDialogState.mode === 'single' && (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-slate-700">
+                <p>
+                  <span className="text-slate-400">Customer Name:</span>{' '}
+                  <strong>{deleteDialogState.group.fullName}</strong>
+                </p>
+                <p>
+                  <span className="text-slate-400">Mobile Number:</span>{' '}
+                  <strong className="font-mono">{deleteDialogState.group.primaryPhone}</strong>
+                </p>
+                <p>
+                  <span className="text-slate-400">Associated Enquiries:</span>{' '}
+                  <strong>{deleteDialogState.group.totalEnquiries || 0}</strong>
+                </p>
+                <p className="flex items-center gap-2">
+                  <span className="text-slate-400">Verification Status:</span>{' '}
+                  {getVerificationBadge(deleteDialogState.group.verificationStatus)}
+                </p>
+                <p className="flex items-center gap-2">
+                  <span className="text-slate-400">Super Admin Approval:</span>{' '}
+                  {getApprovalBadge(deleteDialogState.group.superAdminApprovalStatus)}
+                </p>
+              </div>
+            )}
+
+            {deleteDialogState.mode === 'bulk_selected' && (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1 text-slate-700">
+                <p>
+                  <strong>{deleteDialogState.targets.length}</strong> unique mobile-number group(s) selected,
+                  covering{' '}
+                  <strong>
+                    {deleteDialogState.targets.reduce((s, g) => s + (g.totalEnquiries || 0), 0)}
+                  </strong>{' '}
+                  associated enquiry record(s).
+                </p>
+              </div>
+            )}
+
+            {deleteDialogState.mode === 'bulk_filtered' && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 space-y-2 text-rose-900">
+                <p className="font-semibold">
+                  Exact server-matched groups under current filters: {deleteDialogState.expectedCount}
+                </p>
+                <p>Type DELETE below to confirm deleting every matching verification group across pages:</p>
+                <input
+                  type="text"
+                  value={deleteFilteredText}
+                  onChange={(e) => setDeleteFilteredText(e.target.value)}
+                  placeholder="Type DELETE"
+                  className="w-full px-3 py-1.5 rounded-lg border border-rose-300 bg-white font-mono text-slate-900"
+                />
+              </div>
+            )}
+
+            {(deleteDialogState.mode === 'bulk_filtered' ||
+              (deleteDialogState.mode === 'single' &&
+                deleteDialogState.group.superAdminApprovalStatus === 'approved') ||
+              (deleteDialogState.mode === 'bulk_selected' &&
+                deleteDialogState.targets.some(
+                  (g) => g.superAdminApprovalStatus === 'approved'
+                ))) && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-amber-900 space-y-1.5">
+                <p className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  Super Admin Relationship Protection
+                </p>
+                <p>
+                  One or more selected groups are already approved in Super Admin CRM. Soft-deleting removes
+                  them from active verification and pauses active CRM leads, while preserving all original
+                  estimates, CRM history, activities, follow-ups, and verification/approval states.
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                Deletion Reason (optional)
+              </label>
+              <textarea
+                rows={2}
+                value={deleteReasonInput}
+                onChange={(e) => setDeleteReasonInput(e.target.value)}
+                placeholder="e.g., Duplicate group cleanup, stale test lead..."
+                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+              />
+            </div>
+
+            <label className="flex items-start gap-2 text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={deleteConfirmedCheck}
+                onChange={(e) => setDeleteConfirmedCheck(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300"
+              />
+              <span>
+                I confirm soft-deleting these verification group(s) while preserving original Firestore
+                estimates and Super Admin CRM history.
+              </span>
+            </label>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => setDeleteDialogState(null)}
+                className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  busyAction ||
+                  !deleteConfirmedCheck ||
+                  (deleteDialogState.mode === 'bulk_filtered' &&
+                    deleteFilteredText.trim() !== 'DELETE')
+                }
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer disabled:opacity-40"
+              >
+                {busyAction ? 'Deleting...' : 'Confirm Delete'}
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { authenticateAdminRequest } from '@/lib/auth/server'
+import { filterAndSortVerificationGroups } from '@/lib/crm/verification-deletion'
 import {
   computeVerificationDashboardSummary,
   syncHistoricalEnquiriesToVerificationGroups,
@@ -29,7 +30,19 @@ export async function GET(request: Request) {
 
   try {
     const url = new URL(request.url)
-    const search = (url.searchParams.get('search') || '').trim().toLowerCase()
+    const viewParam = url.searchParams.get('view') === 'deleted' ? 'deleted' : 'active'
+    if (
+      viewParam === 'deleted' &&
+      auth.admin.role !== 'Super Admin' &&
+      auth.admin.role !== 'Admin'
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Only Admin or Super Admin roles can inspect deleted groups.' },
+        { status: 403 }
+      )
+    }
+
+    const search = (url.searchParams.get('search') || '').trim()
     const verificationStatus = url.searchParams.get('verificationStatus') || ''
     const approvalStatus = url.searchParams.get('approvalStatus') || ''
     const sort = url.searchParams.get('sort') || 'latest' // latest | oldest | enquiries
@@ -53,41 +66,16 @@ export async function GET(request: Request) {
       estimatesCountSnap.data().count
     )
 
-    let filtered = allCustomers.map((c) => ({
-      ...c,
-      verificationStatus: c.verificationStatus || ('pending' as const),
-      superAdminApprovalStatus: c.superAdminApprovalStatus || ('not_approved' as const),
-    }))
-
-    if (verificationStatus) {
-      filtered = filtered.filter((c) => c.verificationStatus === verificationStatus)
-    }
-
-    if (approvalStatus) {
-      filtered = filtered.filter((c) => c.superAdminApprovalStatus === approvalStatus)
-    }
-
-    if (search) {
-      const searchDigits = search.replace(/\D/g, '')
-      filtered = filtered.filter(
-        (c) =>
-          c.fullName.toLowerCase().includes(search) ||
-          (c.primaryPhone || '').toLowerCase().includes(search) ||
-          (c.originalMobileNumber || '').toLowerCase().includes(search) ||
-          (c.primaryEmail || '').toLowerCase().includes(search) ||
-          (searchDigits.length >= 3 && (c.normalizedPhone || '').includes(searchDigits))
-      )
-    }
-
-    filtered.sort((a, b) => {
-      if (sort === 'oldest') {
-        return new Date(a.lastEnquiryAt).getTime() - new Date(b.lastEnquiryAt).getTime()
+    const { groups: filtered, activeCount, deletedCount } = filterAndSortVerificationGroups(
+      allCustomers,
+      {
+        view: viewParam,
+        search,
+        verificationStatus,
+        approvalStatus,
+        sort,
       }
-      if (sort === 'enquiries') {
-        return (b.totalEnquiries || 0) - (a.totalEnquiries || 0)
-      }
-      return new Date(b.lastEnquiryAt).getTime() - new Date(a.lastEnquiryAt).getTime()
-    })
+    )
 
     const totalCount = filtered.length
     const totalPages = Math.max(1, Math.ceil(totalCount / limit))
@@ -99,6 +87,10 @@ export async function GET(request: Request) {
       data: {
         summary,
         groups: paginated,
+        counts: {
+          activeCount,
+          deletedCount,
+        },
         pagination: {
           page,
           limit,
