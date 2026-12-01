@@ -8,6 +8,7 @@ import {
   buildCustomerIdFromEstimate,
   formatEnquiryCategoryLabel,
 } from '@/lib/super-admin/crm-server'
+import { queueEnquiryDeletionSync } from '@/lib/integrations/super-admin-sync'
 import type { EstimateRecord } from '@/types'
 import type { CustomerRecord } from '@/types/super-admin'
 
@@ -368,6 +369,17 @@ export async function softDeleteEnquiries(
     isFilteredBatch: params.isFilteredBatch,
   })
 
+  if (succeededIds.length > 0) {
+    await queueEnquiryDeletionSync(db, {
+      estimateIds: succeededIds,
+      isDeleted: true,
+      actorUid: params.actorUid,
+      actorEmail: params.actorEmail,
+      reason: params.reason,
+      operationId: bulkOperationId,
+    }).catch((err) => console.error('Non-blocking Super Admin deletion sync error:', err))
+  }
+
   return result
 }
 
@@ -465,6 +477,16 @@ export async function restoreEnquiries(
     bulkOperationId,
     result,
   })
+
+  if (succeededIds.length > 0) {
+    await queueEnquiryDeletionSync(db, {
+      estimateIds: succeededIds,
+      isDeleted: false,
+      actorUid: params.actorUid,
+      actorEmail: params.actorEmail,
+      operationId: bulkOperationId,
+    }).catch((err) => console.error('Non-blocking Super Admin restore sync error:', err))
+  }
 
   return result
 }

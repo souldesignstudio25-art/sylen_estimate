@@ -12,6 +12,7 @@ import {
   recordLeadActivity,
 } from '@/lib/super-admin/crm-server'
 import { enqueueAutomationEvent } from '@/lib/super-admin/n8n-server'
+import { queueCustomerApprovedSync } from '@/lib/integrations/super-admin-sync'
 import type { EstimateRecord } from '@/types'
 import type { CustomerRecord } from '@/types/super-admin'
 
@@ -277,6 +278,19 @@ export async function approveCustomerGroupForSuperAdmin(
         approvedByAdminEmail: params.adminEmail,
       },
     })
+
+    // Enqueue durable HMAC-signed sync to standalone Super Admin Express/MongoDB backend
+    await queueCustomerApprovedSync(db, {
+      customer: {
+        ...approvedCustomer,
+        linkedEstimateIds: validEstimates.map((e) => e.estimateId),
+        enquiryCategories: Array.from(categoriesSet),
+      },
+      estimates: validEstimates,
+      approvedByAdminUid: params.adminUid,
+      approvedByAdminEmail: params.adminEmail,
+      approvedAt: now,
+    }).catch((err) => console.error('Non-blocking Super Admin customer approval sync error:', err))
   }
 
   return {

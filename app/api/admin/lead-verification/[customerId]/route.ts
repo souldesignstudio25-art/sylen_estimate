@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { authenticateAdminRequest } from '@/lib/auth/server'
 import { recordVerificationAudit } from '@/lib/crm/verification-gateway'
+import { queueCustomerApprovalRevokedSync } from '@/lib/integrations/super-admin-sync'
 import { buildCustomerIdFromEstimate } from '@/lib/super-admin/crm-server'
 import { getAdminDb } from '@/lib/firebase/admin'
 import type { EstimateRecord } from '@/types'
@@ -295,6 +296,15 @@ export async function POST(
         },
       })
 
+      if (current.superAdminApprovalStatus === 'approved') {
+        await queueCustomerApprovalRevokedSync(db, {
+          customerId,
+          actorUid: auth.admin.uid,
+          actorEmail: auth.admin.email,
+          reason: input.reason,
+        }).catch((err) => console.error('Non-blocking Super Admin rejection revoke sync failed:', err))
+      }
+
       const updated = (await custRef.get()).data()
       return NextResponse.json({ success: true, data: updated })
     }
@@ -344,6 +354,14 @@ export async function POST(
       previousData: { superAdminApprovalStatus: current.superAdminApprovalStatus || 'approved' },
       updatedData: { superAdminApprovalStatus: 'not_approved', reason: input.reason || null },
     })
+
+    await queueCustomerApprovalRevokedSync(db, {
+      customerId,
+      actorUid: auth.admin.uid,
+      actorEmail: auth.admin.email,
+      reason: input.reason,
+    }).catch((err) => console.error('Non-blocking Super Admin revoke sync failed:', err))
+
     const updated = (await custRef.get()).data()
     return NextResponse.json({ success: true, data: updated })
   } catch (error) {

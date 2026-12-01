@@ -625,6 +625,15 @@ export async function syncLeadOnEstimateCreated(estimate: EstimateRecord): Promi
       'system:approved_customer_repeat_enquiry'
     )
 
+    // Sync repeat enquiry from already-approved customer into standalone Super Admin Express backend
+    const { queueApprovedCustomerNewEnquirySync } = await import('@/lib/integrations/super-admin-sync')
+    await queueApprovedCustomerNewEnquirySync(db, {
+      customer,
+      estimate,
+    }).catch((syncErr) =>
+      console.error('Non-blocking Super Admin repeat enquiry sync error:', syncErr)
+    )
+
     if (customer.crmStatus === 'removed') {
       await recordLeadActivity(db, {
         estimateId: estimate.estimateId,

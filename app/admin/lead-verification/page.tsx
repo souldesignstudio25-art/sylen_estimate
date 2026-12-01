@@ -276,6 +276,31 @@ export default function AdminLeadVerificationPage() {
     }
   }
 
+  async function handleRetrySuperAdminSync() {
+    setBusyAction(true)
+    try {
+      const token = await getAdminIdToken()
+      const res = await fetch('/api/admin/super-admin-sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ retryAllPending: true }),
+      })
+      const json = await res.json()
+      if (res.ok && json.success) {
+        toast.success('Super Admin Outbox Dispatched', {
+          description: `Processed ${json.data.retriedCount || 0} pending/failed sync event(s).`,
+        })
+      } else {
+        toast.error(json.error || 'Sync retry failed.')
+      }
+    } finally {
+      setBusyAction(false)
+    }
+  }
+
   function copyValue(label: string, val?: string) {
     if (!val) return
     navigator.clipboard?.writeText(val)
@@ -298,15 +323,26 @@ export default function AdminLeadVerificationPage() {
           </div>
           <div className="flex items-center gap-2">
             {isSeniorAdmin && (
-              <button
-                type="button"
-                disabled={busyAction}
-                onClick={handleBackfillSync}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer disabled:opacity-50"
-              >
-                <Users className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Sync Historical Enquiries</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={handleBackfillSync}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer disabled:opacity-50"
+                >
+                  <Users className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Sync Historical Enquiries</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={handleRetrySuperAdminSync}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer disabled:opacity-50"
+                >
+                  <Crown className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Dispatch CRM Sync</span>
+                </button>
+              </>
             )}
             <button
               type="button"

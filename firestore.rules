@@ -157,6 +157,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Durable Normal Admin -> Standalone Super Admin HMAC sync outbox (server Admin SDK only)
+    match /normalAdminSyncEvents/{syncId} {
+      allow read, write: if false;
+    }
+
     // Deny all other collections by default
     match /{document=**} {
       allow read, write: if false;
