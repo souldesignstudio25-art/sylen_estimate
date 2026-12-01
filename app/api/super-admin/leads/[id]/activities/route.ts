@@ -54,7 +54,17 @@ export async function POST(
     }
 
     const estimate = estSnap.data() as EstimateRecord
-    const { crm, customer } = await ensureLeadCrmForEstimate(db, estimate)
+    const crmContext = await ensureLeadCrmForEstimate(db, estimate)
+    if (!crmContext) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Forbidden: Enquiry customer group is not approved for Super Admin CRM.',
+        },
+        { status: 403 }
+      )
+    }
+    const { crm, customer } = crmContext
 
     if (
       !hasSuperAdminPermission(auth.user.role, 'leads:read_all') &&

@@ -5,6 +5,7 @@ import {
   authenticateSuperAdminRequest,
   recordSuperAdminAuditLog,
 } from '@/lib/super-admin/auth-server'
+import { isCustomerApprovedForSuperAdmin } from '@/lib/super-admin/crm-server'
 import { hasSuperAdminPermission } from '@/lib/super-admin/rbac'
 import { getAdminDb } from '@/lib/firebase/admin'
 import type { EstimateRecord } from '@/types'
@@ -46,6 +47,15 @@ export async function GET(
     }
 
     const customer = custSnap.data() as CustomerRecord
+    if (!isCustomerApprovedForSuperAdmin(customer)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Forbidden: Customer group has not been verified and approved by Normal Admin.',
+        },
+        { status: 403 }
+      )
+    }
     const [mgmtSnap, activitiesSnap, tasksSnap] = await Promise.all([
       db.collection('leadManagement').where('customerId', '==', id).get(),
       db.collection('leadActivities').where('customerId', '==', id).get(),
@@ -65,12 +75,39 @@ export async function GET(
     }
 
     const enquiries: Array<{ estimate: EstimateRecord; crm: LeadManagementRecord }> = []
+    const seenEstimateIds = new Set<string>()
     for (const crm of crmRecords) {
       const estSnap = await db.collection('estimates').doc(crm.estimateId).get()
       if (estSnap.exists) {
         const est = estSnap.data() as EstimateRecord
         if (!est.isDeleted) {
+          seenEstimateIds.add(est.estimateId)
           enquiries.push({ estimate: est, crm })
+        }
+      }
+    }
+
+    // Ensure every linked estimate on the approved customer appears inside the customer dossier
+    for (const linkedId of customer.linkedEstimateIds || []) {
+      if (seenEstimateIds.has(linkedId)) continue
+      const estSnap = await db.collection('estimates').doc(linkedId).get()
+      if (estSnap.exists) {
+        const est = estSnap.data() as EstimateRecord
+        if (!est.isDeleted) {
+          const fallbackCrm: LeadManagementRecord = {
+            estimateId: est.estimateId,
+            customerId: customer.customerId,
+            pipelineStageId: 'new-lead',
+            pipelineStageName: 'New Enquiry',
+            priority: 'Warm',
+            tags: [est.projectCategory === 'exterior' ? 'Exterior' : 'Interior'],
+            source: est.source,
+            verifiedContractAmount: null,
+            revenueVerified: false,
+            createdAt: est.createdAt,
+            updatedAt: est.updatedAt || est.createdAt,
+          }
+          enquiries.push({ estimate: est, crm: fallbackCrm })
         }
       }
     }
@@ -143,6 +180,12 @@ export async function PATCH(
     }
 
     const target = targetSnap.data() as CustomerRecord
+    if (!isCustomerApprovedForSuperAdmin(target)) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Customer is not approved for Super Admin CRM.' },
+        { status: 403 }
+      )
+    }
     const now = new Date().toISOString()
 
     if (parsed.data.mergeFromCustomerId) {
@@ -169,6 +212,12 @@ export async function PATCH(
       }
 
       const source = sourceSnap.data() as CustomerRecord
+      if (!isCustomerApprovedForSuperAdmin(source)) {
+        return NextResponse.json(
+          { success: false, error: 'Forbidden: Only approved customer records can be merged here.' },
+          { status: 403 }
+        )
+      }
       const [srcLeads, srcActs, srcTasks] = await Promise.all([
         db.collection('leadManagement').where('customerId', '==', source.customerId).get(),
         db.collection('leadActivities').where('customerId', '==', source.customerId).get(),

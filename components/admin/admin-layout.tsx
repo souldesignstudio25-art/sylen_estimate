@@ -68,6 +68,7 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
   const coreNavItems = [
     { label: 'Overview', href: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'All Enquiries', href: '/admin/enquiries', icon: Users },
+    { label: 'Lead Verification', href: '/admin/lead-verification', icon: ShieldCheck },
   ]
 
   // Interior Management Items

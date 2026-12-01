@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { authenticateAdminRequest } from '@/lib/auth/server'
+import { filterAndSortEnquiries } from '@/lib/crm/enquiry-deletion'
 import { getAdminDb } from '@/lib/firebase/admin'
 import type { EstimateRecord } from '@/types'
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
@@ -27,93 +28,24 @@ export async function GET(request: Request) {
     const finishLevel = searchParams.get('finishLevel') || ''
     const sort = searchParams.get('sort') || 'newest'
     const includeDeleted = searchParams.get('includeDeleted') === 'true'
+    const viewParam = searchParams.get('view') as 'active' | 'trash' | 'all' | null
     const isExport = searchParams.get('export') === 'csv'
     const customerContact = searchParams.get('customerContact')?.trim().toLowerCase() || ''
 
     const snapshot = await db.collection('estimates').get()
-    let records = snapshot.docs.map((doc: QueryDocumentSnapshot) => ({ id: doc.id, ...doc.data() }) as unknown as EstimateRecord)
+    const rawDocs = snapshot.docs.map(
+      (doc: QueryDocumentSnapshot) => ({ id: doc.id, ...doc.data() }) as unknown as EstimateRecord
+    )
 
-    // Compute total enquiries associated with each customer contact (e164, mobile, or email)
-    const contactCountMap = new Map<string, number>()
-    records.forEach((r: EstimateRecord) => {
-      if (r.isDeleted && !includeDeleted) return
-      const keys = new Set<string>()
-      if (r.e164PhoneNumber) keys.add(r.e164PhoneNumber.trim())
-      if (r.mobileNumber) keys.add(r.mobileNumber.trim())
-      if (r.email) keys.add(r.email.trim().toLowerCase())
-      keys.forEach((k) => {
-        contactCountMap.set(k, (contactCountMap.get(k) || 0) + 1)
-      })
-    })
-
-    // Attach customerEnquiryCount to every record
-    records = records.map((r: EstimateRecord) => {
-      const phoneCount = (r.e164PhoneNumber && contactCountMap.get(r.e164PhoneNumber.trim())) || 0
-      const mobileCount = (r.mobileNumber && contactCountMap.get(r.mobileNumber.trim())) || 0
-      const emailCount = (r.email && contactCountMap.get(r.email.trim().toLowerCase())) || 0
-      const maxCount = Math.max(phoneCount, mobileCount, emailCount, 1)
-      return {
-        ...r,
-        customerEnquiryCount: maxCount,
-      }
-    })
-
-    // Filter deleted
-    if (!includeDeleted) {
-      records = records.filter((r: EstimateRecord) => !r.isDeleted)
-    }
-
-    // Filter by specific customer history if requested
-    if (customerContact) {
-      records = records.filter(
-        (r: EstimateRecord) =>
-          r.e164PhoneNumber?.trim().toLowerCase() === customerContact ||
-          r.mobileNumber?.trim().toLowerCase() === customerContact ||
-          (r.email && r.email.trim().toLowerCase() === customerContact)
-      )
-    }
-
-    // Filter by search (name, phone, e164, email, estimateId)
-    if (search) {
-      records = records.filter(
-        (r: EstimateRecord) =>
-          r.fullName?.toLowerCase().includes(search) ||
-          r.mobileNumber?.includes(search) ||
-          r.e164PhoneNumber?.includes(search) ||
-          (r.email && r.email.toLowerCase().includes(search)) ||
-          r.estimateId?.toLowerCase().includes(search) ||
-          r.country?.toLowerCase().includes(search)
-      )
-    }
-
-    // Filter by lead status
-    if (status) {
-      records = records.filter((r: EstimateRecord) => r.leadStatus === status)
-    }
-
-    // Filter by property type
-    if (propertyType) {
-      records = records.filter((r: EstimateRecord) => r.propertyType === propertyType)
-    }
-
-    // Filter by finish level
-    if (finishLevel) {
-      records = records.filter((r: EstimateRecord) => r.finishLevel === finishLevel)
-    }
-
-    // Sorting
-    records.sort((a: EstimateRecord, b: EstimateRecord) => {
-      if (sort === 'oldest') {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      }
-      if (sort === 'budget_high') {
-        return (b.estimatedMaxPrice || 0) - (a.estimatedMaxPrice || 0)
-      }
-      if (sort === 'budget_low') {
-        return (a.estimatedMinPrice || 0) - (b.estimatedMinPrice || 0)
-      }
-      // default newest
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    const { records, activeCount, trashCount } = filterAndSortEnquiries(rawDocs, {
+      search,
+      status,
+      propertyType,
+      finishLevel,
+      sort,
+      view: viewParam || (includeDeleted ? 'all' : 'active'),
+      includeDeleted,
+      customerContact,
     })
 
     // CSV Export option
@@ -178,6 +110,10 @@ export async function GET(request: Request) {
       success: true,
       data: {
         enquiries: paginatedRecords,
+        counts: {
+          active: activeCount,
+          trash: trashCount,
+        },
         pagination: {
           page,
           limit,

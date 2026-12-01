@@ -14,11 +14,29 @@ import type {
 
 export const DEFAULT_AUTOMATION_WORKFLOWS: Omit<AutomationWorkflowSetting, 'updatedAt'>[] = [
   {
-    key: 'wf_new_lead_instant_alert',
-    name: 'New Lead Instant Notification & Auto-Ack',
-    eventType: 'lead.created',
-    description: 'Notifies sales owner immediately and dispatches optional customer confirmation when a new enquiry arrives.',
+    key: 'wf_lead_group_approved',
+    name: 'Verified Customer Approved for Super Admin',
+    eventType: 'customer.lead_group_approved',
+    description: 'Fires once when Normal Admin verifies a customer mobile-number group and clicks Add to Super Admin.',
     enabled: true,
+    webhookPath: '/webhook/sylen/lead-group-approved',
+    maxRetries: 3,
+  },
+  {
+    key: 'wf_approved_customer_new_enquiry',
+    name: 'New Enquiry from Already-Approved Customer',
+    eventType: 'customer.new_enquiry_received',
+    description: 'Notifies CRM owners when an already-approved customer submits a repeat enquiry under the same mobile number.',
+    enabled: true,
+    webhookPath: '/webhook/sylen/customer-new-enquiry',
+    maxRetries: 3,
+  },
+  {
+    key: 'wf_new_lead_instant_alert',
+    name: 'New Lead Instant Notification (Post-Approval)',
+    eventType: 'lead.created',
+    description: 'Legacy lead notification trigger — only dispatches for approved customers.',
+    enabled: false,
     webhookPath: '/webhook/sylen/lead-created',
     maxRetries: 3,
   },

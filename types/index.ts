@@ -274,6 +274,10 @@ export interface EstimateRecord {
   assignedTo?: string
   isDeleted?: boolean
   deletedAt?: string
+  deletedBy?: string
+  deletionReason?: string
+  restoredAt?: string
+  restoredBy?: string
   pricingSnapshot?: EstimatePricingSnapshot
   calculationBreakdown?: CalculationBreakdown
   // Historical preservation

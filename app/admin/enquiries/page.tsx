@@ -23,7 +23,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { AdminLayout } from '@/components/admin/admin-layout'
-import { getAdminIdToken } from '@/lib/auth/client'
+import { getAdminIdToken, useAdminAuth } from '@/lib/auth/client'
 import { toast } from '@/lib/notifications/toast'
 import type { EstimateRecord, FinishLevel, LeadStatus, ProjectType, PropertyType } from '@/types'
 
@@ -48,6 +48,7 @@ function formatPriceINR(amount: number): string {
 }
 
 export default function AdminEnquiriesPage() {
+  const { adminProfile } = useAdminAuth()
   const [enquiries, setEnquiries] = useState<EstimateRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -65,8 +66,32 @@ export default function AdminEnquiriesPage() {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
-  const [showDeleted, setShowDeleted] = useState(false)
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [activeCount, setActiveCount] = useState(0)
+  const [trashCount, setTrashCount] = useState(0)
+  const [viewMode, setViewMode] = useState<'active' | 'trash'>('active')
+
+  // Multi-page preserved selection keyed by estimateId
+  const [selectedItemsMap, setSelectedItemsMap] = useState<
+    Record<string, { estimateId: string; fullName: string; phone: string }>
+  >({})
+  const selectedIds = Object.keys(selectedItemsMap)
+
+  // Bulk Confirmation Dialog State
+  const [bulkDialog, setBulkDialog] = useState<
+    'soft_delete' | 'soft_delete_filtered' | 'permanent_delete' | null
+  >(null)
+  const [bulkAckChecked, setBulkAckChecked] = useState(false)
+  const [bulkReason, setBulkReason] = useState('')
+  const [permanentConfirmText, setPermanentConfirmText] = useState('')
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [lastBulkBanner, setLastBulkBanner] = useState<{
+    bulkOperationId: string
+    actionType: string
+    succeededCount: number
+    skippedCount: number
+    failedCount: number
+    failures: Array<{ estimateId: string; reason: string }>
+  } | null>(null)
 
   // Customer History Modal State
   const [customerHistoryContact, setCustomerHistoryContact] = useState<{ name: string; phone: string; email?: string } | null>(null)
@@ -117,7 +142,7 @@ export default function AdminEnquiriesPage() {
         propertyType: propertyFilter,
         finishLevel: finishFilter,
         sort,
-        includeDeleted: showDeleted.toString(),
+        view: viewMode,
       })
 
       const res = await fetch(`/api/admin/enquiries?${params.toString()}`, {
@@ -126,8 +151,12 @@ export default function AdminEnquiriesPage() {
       const data = await res.json()
       if (data.success && data.data) {
         setEnquiries(data.data.enquiries)
-        setTotalPages(data.data.pagination.totalPages)
+        setTotalPages(Math.max(1, data.data.pagination.totalPages || 1))
         setTotalCount(data.data.pagination.total)
+        if (data.data.counts) {
+          setActiveCount(data.data.counts.active ?? 0)
+          setTrashCount(data.data.counts.trash ?? 0)
+        }
       } else {
         const msg = data.error || 'Failed to fetch enquiries.'
         setError(msg)
@@ -141,7 +170,7 @@ export default function AdminEnquiriesPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, search, statusFilter, propertyFilter, finishFilter, sort, showDeleted])
+  }, [page, search, statusFilter, propertyFilter, finishFilter, sort, viewMode])
 
   useEffect(() => {
     fetchEnquiries()
@@ -269,7 +298,7 @@ export default function AdminEnquiriesPage() {
         propertyType: propertyFilter,
         finishLevel: finishFilter,
         sort,
-        includeDeleted: showDeleted.toString(),
+        view: viewMode,
         export: 'csv',
       })
 
@@ -298,18 +327,161 @@ export default function AdminEnquiriesPage() {
     }
   }
 
-  function toggleSelectAll() {
-    if (selectedIds.length === enquiries.length) {
-      setSelectedIds([])
-    } else {
-      setSelectedIds(enquiries.map((e) => e.estimateId))
-    }
+  const allPageSelected =
+    enquiries.length > 0 && enquiries.every((e) => Boolean(selectedItemsMap[e.estimateId]))
+
+  function toggleSelectPage() {
+    setSelectedItemsMap((prev) => {
+      const next = { ...prev }
+      if (allPageSelected) {
+        enquiries.forEach((e) => {
+          delete next[e.estimateId]
+        })
+      } else {
+        enquiries.forEach((e) => {
+          next[e.estimateId] = {
+            estimateId: e.estimateId,
+            fullName: e.fullName,
+            phone: e.e164PhoneNumber || e.mobileNumber || '',
+          }
+        })
+      }
+      return next
+    })
   }
 
-  function toggleSelectOne(id: string) {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+  function toggleSelectOne(enquiry: EstimateRecord) {
+    setSelectedItemsMap((prev) => {
+      const next = { ...prev }
+      if (next[enquiry.estimateId]) {
+        delete next[enquiry.estimateId]
+      } else {
+        next[enquiry.estimateId] = {
+          estimateId: enquiry.estimateId,
+          fullName: enquiry.fullName,
+          phone: enquiry.e164PhoneNumber || enquiry.mobileNumber || '',
+        }
+      }
+      return next
+    })
+  }
+
+  function clearSelection() {
+    setSelectedItemsMap({})
+  }
+
+  function switchViewMode(nextMode: 'active' | 'trash') {
+    setViewMode(nextMode)
+    setPage(1)
+    setSelectedItemsMap({})
+    setLastBulkBanner(null)
+  }
+
+  async function executeBulkOperation(
+    action: 'soft_delete' | 'soft_delete_filtered' | 'restore' | 'permanent_delete'
+  ) {
+    if (bulkBusy) return
+    setBulkBusy(true)
+    const toastId = toast.loading(
+      action === 'restore'
+        ? 'Restoring selected enquiries...'
+        : action === 'permanent_delete'
+          ? 'Permanently deleting archived enquiries...'
+          : 'Moving selected enquiries to Trash...'
     )
+    try {
+      const token = await getAdminIdToken()
+      let payload: Record<string, unknown>
+      if (action === 'soft_delete_filtered') {
+        payload = {
+          action: 'soft_delete_filtered',
+          filters: {
+            search,
+            status: statusFilter,
+            propertyType: propertyFilter,
+            finishLevel: finishFilter,
+            sort,
+          },
+          expectedCount: totalCount,
+          reason: bulkReason.trim() || undefined,
+        }
+      } else if (action === 'permanent_delete') {
+        payload = {
+          action: 'permanent_delete',
+          estimateIds: selectedIds,
+          confirmationText: permanentConfirmText,
+          reason: bulkReason.trim() || undefined,
+        }
+      } else if (action === 'restore') {
+        payload = {
+          action: 'restore',
+          estimateIds: selectedIds,
+        }
+      } else {
+        payload = {
+          action: 'soft_delete',
+          estimateIds: selectedIds,
+          reason: bulkReason.trim() || undefined,
+        }
+      }
+
+      const res = await fetch('/api/admin/enquiries/bulk', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      })
+      const json = await res.json()
+      toast.dismiss(toastId)
+
+      if (!res.ok || !json.success) {
+        toast.error('Bulk Action Failed', {
+          description: json.error || 'Could not process bulk operation.',
+        })
+        return
+      }
+
+      const result = json.data
+      setLastBulkBanner({
+        bulkOperationId: result.bulkOperationId,
+        actionType: result.actionType,
+        succeededCount: result.succeededCount,
+        skippedCount: result.skippedCount,
+        failedCount: result.failedCount,
+        failures: result.failures || [],
+      })
+
+      if (result.failedCount > 0) {
+        toast.warning('Completed with partial failures', {
+          description: `${result.succeededCount} succeeded, ${result.failedCount} failed (ID: ${result.bulkOperationId}).`,
+        })
+      } else {
+        toast.success(
+          action === 'restore'
+            ? `Restored ${result.succeededCount} enquiry(ies)`
+            : action === 'permanent_delete'
+              ? `Permanently deleted ${result.succeededCount} enquiry(ies)`
+              : `Moved ${result.succeededCount} enquiry(ies) to Trash`,
+          { description: `Operation ID: ${result.bulkOperationId}` }
+        )
+      }
+
+      setBulkDialog(null)
+      setBulkAckChecked(false)
+      setBulkReason('')
+      setPermanentConfirmText('')
+      setSelectedItemsMap({})
+      setSelectedEnquiry(null)
+      await fetchEnquiries()
+    } catch (err) {
+      console.error('Bulk operation error:', err)
+      toast.dismiss(toastId)
+      toast.error('Network Error', { description: 'Failed to execute bulk enquiry action.' })
+    } finally {
+      setBulkBusy(false)
+    }
   }
 
   return (
@@ -428,18 +600,152 @@ export default function AdminEnquiriesPage() {
               <option value="budget_low">Budget: Low to High</option>
             </select>
 
-            {/* Include Soft-Deleted */}
-            <label className="flex items-center gap-1.5 text-slate-600 cursor-pointer font-medium">
-              <input
-                type="checkbox"
-                checked={showDeleted}
-                onChange={(e) => setShowDeleted(e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-              />
-              <span>Show Archived</span>
-            </label>
+            {/* Active vs Trash View Tabs */}
+            <div className="inline-flex items-center p-1 rounded-lg bg-slate-100 border border-slate-200 sm:ml-auto">
+              <button
+                type="button"
+                onClick={() => switchViewMode('active')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                  viewMode === 'active'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Active Enquiries ({activeCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => switchViewMode('trash')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                  viewMode === 'trash'
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-rose-700'
+                }`}
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Trash / Deleted ({trashCount})</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Bulk Actions Toolbar */}
+        {(selectedIds.length > 0 || (viewMode === 'active' && (search || statusFilter || propertyFilter || finishFilter) && totalCount > 0)) && (
+          <div className="bg-indigo-950 text-white px-4 py-3 rounded-xl shadow-md flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-800/80 font-bold text-indigo-100">
+                {selectedIds.length} selected
+              </span>
+              <button
+                type="button"
+                onClick={toggleSelectPage}
+                className="text-indigo-200 hover:text-white underline cursor-pointer font-medium"
+              >
+                {allPageSelected ? 'Deselect Current Page' : `Select All on Page (${enquiries.length})`}
+              </button>
+              {selectedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="text-slate-300 hover:text-white underline cursor-pointer"
+                >
+                  Clear Selection
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {viewMode === 'active' ? (
+                <>
+                  {selectedIds.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={() => {
+                        setBulkAckChecked(false)
+                        setBulkReason('')
+                        setBulkDialog('soft_delete')
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Selected ({selectedIds.length})</span>
+                    </button>
+                  )}
+                  {(search || statusFilter || propertyFilter || finishFilter) && totalCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={() => {
+                        setBulkAckChecked(false)
+                        setBulkReason('')
+                        setBulkDialog('soft_delete_filtered')
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-900/70 hover:bg-rose-800 border border-rose-500/40 text-rose-100 font-medium cursor-pointer disabled:opacity-50"
+                    >
+                      <span>Delete All Filtered ({totalCount})</span>
+                    </button>
+                  )}
+                </>
+              ) : (
+                selectedIds.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={() => executeBulkOperation('restore')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Restore Selected ({selectedIds.length})</span>
+                    </button>
+                    {adminProfile?.role === 'Super Admin' && (
+                      <button
+                        type="button"
+                        disabled={bulkBusy}
+                        onClick={() => {
+                          setBulkAckChecked(false)
+                          setPermanentConfirmText('')
+                          setBulkReason('')
+                          setBulkDialog('permanent_delete')
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Permanently Delete ({selectedIds.length})</span>
+                      </button>
+                    )}
+                  </>
+                )
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Partial Success / Audit Feedback Banner */}
+        {lastBulkBanner && (
+          <div
+            className={`px-4 py-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+              lastBulkBanner.failedCount > 0
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`}
+          >
+            <div>
+              <strong>Bulk Operation Complete:</strong> {lastBulkBanner.succeededCount} succeeded
+              {lastBulkBanner.skippedCount > 0 ? `, ${lastBulkBanner.skippedCount} skipped` : ''}
+              {lastBulkBanner.failedCount > 0 ? `, ${lastBulkBanner.failedCount} failed` : ''} ·{' '}
+              <span className="font-mono text-[11px]">{lastBulkBanner.bulkOperationId}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLastBulkBanner(null)}
+              className="text-slate-500 hover:text-slate-900 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {/* Data Table */}
         <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs overflow-hidden">
@@ -481,8 +787,9 @@ export default function AdminEnquiriesPage() {
                       <th className="py-3 px-4 w-10">
                         <input
                           type="checkbox"
-                          checked={selectedIds.length === enquiries.length && enquiries.length > 0}
-                          onChange={toggleSelectAll}
+                          aria-label="Select all enquiries on current page"
+                          checked={allPageSelected}
+                          onChange={toggleSelectPage}
                           className="rounded border-slate-300 text-indigo-600"
                         />
                       </th>
@@ -508,8 +815,9 @@ export default function AdminEnquiriesPage() {
                         <td className="py-3 px-4">
                           <input
                             type="checkbox"
-                            checked={selectedIds.includes(enquiry.estimateId)}
-                            onChange={() => toggleSelectOne(enquiry.estimateId)}
+                            aria-label={`Select enquiry ${enquiry.estimateId}`}
+                            checked={Boolean(selectedItemsMap[enquiry.estimateId])}
+                            onChange={() => toggleSelectOne(enquiry)}
                             className="rounded border-slate-300 text-indigo-600"
                           />
                         </td>
@@ -1172,6 +1480,201 @@ export default function AdminEnquiriesPage() {
                     ))}
                   </div>
                 )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bulk Delete Selected Confirmation Modal */}
+        {bulkDialog === 'soft_delete' && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-rose-700 flex items-center gap-2">
+                  <Trash2 className="w-4 h-4" />
+                  <span>Confirm Bulk Delete ({selectedIds.length} enquiries)</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setBulkDialog(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-amber-900 space-y-1">
+                <p className="font-semibold">Customer & Super Admin CRM Protection Notice:</p>
+                <p>
+                  Selected enquiries will be moved to Trash (soft-deleted) and excluded from active lists and active Super Admin CRM opportunities. Customer profiles, sibling enquiries under the same mobile number, CRM history, and audit logs remain preserved.
+                </p>
+              </div>
+
+              <div className="max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-1">
+                {selectedIds.map((id) => {
+                  const info = selectedItemsMap[id]
+                  return (
+                    <div key={id} className="flex items-center justify-between text-[11px] text-slate-700">
+                      <span className="font-medium truncate">{info?.fullName || 'Enquiry'}</span>
+                      <span className="font-mono text-slate-500">{id}</span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div>
+                <label className="block text-slate-600 font-medium mb-1">
+                  Deletion Reason (optional)
+                </label>
+                <input
+                  type="text"
+                  value={bulkReason}
+                  onChange={(e) => setBulkReason(e.target.value)}
+                  placeholder="Duplicate submissions, test records, spam..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                />
+              </div>
+
+              <label className="flex items-start gap-2 text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bulkAckChecked}
+                  onChange={(e) => setBulkAckChecked(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300"
+                />
+                <span>
+                  I acknowledge deleting these <strong>{selectedIds.length}</strong> selected enquiry(ies) to Trash.
+                </span>
+              </label>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setBulkDialog(null)}
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy || !bulkAckChecked}
+                  onClick={() => executeBulkOperation('soft_delete')}
+                  className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {bulkBusy ? 'Moving to Trash...' : `Delete ${selectedIds.length} Selected`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bulk Delete All Filtered Confirmation Modal */}
+        {bulkDialog === 'soft_delete_filtered' && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+            <div className="bg-white border border-rose-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs">
+              <h3 className="text-base font-bold text-rose-700">
+                Confirm Delete All Filtered ({totalCount} matching enquiries)
+              </h3>
+              <p className="text-slate-600">
+                This action applies across <strong>all pages</strong> matching your active search/filter criteria ({totalCount} total enquiries), not only the current page.
+              </p>
+              <div>
+                <label className="block text-slate-600 font-medium mb-1">
+                  Deletion Reason (optional)
+                </label>
+                <input
+                  type="text"
+                  value={bulkReason}
+                  onChange={(e) => setBulkReason(e.target.value)}
+                  placeholder="Reason for clearing filtered enquiries..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                />
+              </div>
+              <label className="flex items-start gap-2 text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bulkAckChecked}
+                  onChange={(e) => setBulkAckChecked(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300"
+                />
+                <span>
+                  I confirm moving all <strong>{totalCount}</strong> matching active enquiries to Trash.
+                </span>
+              </label>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkDialog(null)}
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy || !bulkAckChecked}
+                  onClick={() => executeBulkOperation('soft_delete_filtered')}
+                  className="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {bulkBusy ? 'Processing...' : `Delete All ${totalCount} Matching`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Permanent Delete Confirmation Modal (Trash Only / Super Admin Only) */}
+        {bulkDialog === 'permanent_delete' && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+            <div className="bg-white border border-rose-300 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs">
+              <h3 className="text-base font-bold text-rose-800">
+                Permanently Delete {selectedIds.length} Archived Enquiry(ies)
+              </h3>
+              <p className="text-rose-700">
+                Permanent deletion removes the estimate document from Firestore permanently and cannot be undone. Customer records, audit history, and other sibling enquiries remain preserved.
+              </p>
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">
+                  Type <code className="px-1.5 py-0.5 rounded bg-slate-100">DELETE PERMANENTLY</code> to confirm
+                </label>
+                <input
+                  type="text"
+                  value={permanentConfirmText}
+                  onChange={(e) => setPermanentConfirmText(e.target.value)}
+                  placeholder="DELETE PERMANENTLY"
+                  className="w-full px-3 py-2 rounded-lg border border-rose-300 font-mono"
+                />
+              </div>
+              <label className="flex items-start gap-2 text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bulkAckChecked}
+                  onChange={(e) => setBulkAckChecked(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300"
+                />
+                <span>
+                  I understand permanent deletion cannot be reversed.
+                </span>
+              </label>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkDialog(null)}
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    bulkBusy ||
+                    !bulkAckChecked ||
+                    permanentConfirmText !== 'DELETE PERMANENTLY'
+                  }
+                  onClick={() => executeBulkOperation('permanent_delete')}
+                  className="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {bulkBusy ? 'Deleting...' : 'Delete Permanently'}
+                </button>
               </div>
             </div>
           </div>

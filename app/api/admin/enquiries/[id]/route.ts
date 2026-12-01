@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { authenticateAdminRequest, recordAuditLog } from '@/lib/auth/server'
+import { restoreEnquiries, softDeleteEnquiries } from '@/lib/crm/enquiry-deletion'
 import { getAdminDb } from '@/lib/firebase/admin'
 import { calculateEstimateServer } from '@/lib/pricing/server'
 import type {
@@ -78,10 +79,23 @@ export async function PATCH(
     if (body.adminNotes !== undefined) updates.adminNotes = body.adminNotes
     if (body.assignedTo !== undefined) updates.assignedTo = body.assignedTo
     if (body.isDeleted !== undefined) {
-      updates.isDeleted = body.isDeleted
       if (body.isDeleted) {
-        updates.deletedAt = new Date().toISOString()
+        await softDeleteEnquiries(db, {
+          estimateIds: [id],
+          actorUid: auth.admin!.uid,
+          actorEmail: auth.admin!.email,
+          reason: typeof body.deletionReason === 'string' ? body.deletionReason : undefined,
+          actionName: 'SINGLE_SOFT_DELETE_ENQUIRY',
+        })
+      } else {
+        await restoreEnquiries(db, {
+          estimateIds: [id],
+          actorUid: auth.admin!.uid,
+          actorEmail: auth.admin!.email,
+        })
       }
+      const refreshedDoc = (await docRef.get()).data()
+      return NextResponse.json({ success: true, data: refreshedDoc })
     }
 
     const newProperty = (body.propertyType || previousData.propertyType) as PropertyType
@@ -163,24 +177,14 @@ export async function DELETE(
       return NextResponse.json({ success: false, error: 'Enquiry not found.' }, { status: 404 })
     }
 
-    // Soft delete preservation
-    await docRef.update({
-      isDeleted: true,
-      deletedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+    await softDeleteEnquiries(db, {
+      estimateIds: [id],
+      actorUid: auth.admin!.uid,
+      actorEmail: auth.admin!.email,
+      actionName: 'SOFT_DELETE_ENQUIRY',
     })
 
-    await recordAuditLog({
-      adminUid: auth.admin!.uid,
-      adminEmail: auth.admin!.email,
-      action: 'SOFT_DELETE_ENQUIRY',
-      collectionName: 'estimates',
-      documentId: id,
-      previousData: { isDeleted: false },
-      updatedData: { isDeleted: true },
-    })
-
-    return NextResponse.json({ success: true, message: 'Enquiry soft-deleted successfully.' })
+    return NextResponse.json({ success: true, message: 'Enquiry soft-deleted safely.' })
   } catch (error) {
     console.error('Error deleting enquiry:', error)
     return NextResponse.json({ success: false, error: 'Failed to delete enquiry.' }, { status: 500 })

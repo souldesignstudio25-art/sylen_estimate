@@ -48,6 +48,22 @@ try {
   check((await fetch(`${BASE}/`)).status === 200, 'Public estimator responds 200')
   check((await fetch(`${BASE}/admin/login`)).status === 200, 'Legacy /admin/login responds 200')
   check((await fetch(`${BASE}/super-admin/login`)).status === 200, 'Super Admin login responds 200')
+  check(
+    (await fetch(`${BASE}/api/admin/lead-verification`)).status === 401,
+    'Unauthenticated GET /api/admin/lead-verification blocked',
+    401
+  )
+  check(
+    (
+      await fetch(`${BASE}/api/admin/enquiries/bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'soft_delete', estimateIds: ['est_1'] }),
+      })
+    ).status === 401,
+    'Unauthenticated POST /api/admin/enquiries/bulk blocked',
+    401
+  )
 
   const protectedPaths = [
     '/api/super-admin/leads',

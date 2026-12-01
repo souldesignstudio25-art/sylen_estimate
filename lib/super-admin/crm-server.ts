@@ -6,6 +6,7 @@ import crypto from 'crypto'
 import type { Firestore, QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { getAdminDb } from '@/lib/firebase/admin'
 import { enqueueAutomationEvent } from '@/lib/super-admin/n8n-server'
+import { normalizeCustomerMobileKey } from '@/lib/utils/phone'
 import type { EstimateRecord, LeadStatus } from '@/types'
 import type {
   CustomerRecord,
@@ -108,11 +109,14 @@ export const DEFAULT_SUPER_ADMIN_SETTINGS: Omit<SuperAdminSettings, 'updatedAt'>
   staleLeadDays: 7,
 }
 
-export function normalizePhoneForMatching(phone?: string): string {
+export function normalizePhoneForMatching(
+  phone?: string,
+  countryHint?: string,
+  dialCode?: string
+): string {
   if (!phone) return ''
-  const trimmed = phone.trim()
-  const digits = trimmed.replace(/\D/g, '')
-  return digits
+  const normalized = normalizeCustomerMobileKey(phone, countryHint, dialCode)
+  return normalized.isValid ? normalized.normalizedDigitsKey : ''
 }
 
 export function normalizeEmailForMatching(email?: string): string {
@@ -123,6 +127,28 @@ export function normalizeEmailForMatching(email?: string): string {
 export function normalizeNameForMatching(name?: string): string {
   if (!name) return ''
   return name.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+export function formatEnquiryCategoryLabel(estimate: Partial<EstimateRecord>): string {
+  if (estimate.projectCategory === 'exterior') {
+    if (estimate.exteriorService === 'customization-rooms') return 'Exterior · Customization Cost'
+    if (estimate.exteriorService === 'construction-cost') return 'Exterior · Construction Cost'
+    if (estimate.exteriorService === 'design-cost') return 'Exterior · Design Cost'
+    return 'Exterior Design'
+  }
+  return estimate.spaceSelectionMode === 'custom'
+    ? 'Interior · Custom Spaces'
+    : 'Interior Design'
+}
+
+export function isCustomerApprovedForSuperAdmin(
+  customer?: CustomerRecord | null
+): boolean {
+  if (!customer || customer.mergedIntoCustomerId) return false
+  return (
+    customer.superAdminApprovalStatus === 'approved' &&
+    customer.verificationStatus === 'verified'
+  )
 }
 
 export function mapLeadStatusToStageId(status: LeadStatus | string | undefined): string {
@@ -237,26 +263,73 @@ export async function recordLeadActivity(
 }
 
 export function buildCustomerIdFromEstimate(estimate: EstimateRecord): string {
-  const phoneKey = normalizePhoneForMatching(estimate.e164PhoneNumber || estimate.mobileNumber)
-  const emailKey = normalizeEmailForMatching(estimate.email)
-  const seed = phoneKey || emailKey || estimate.estimateId
-  const hash = crypto.createHash('sha1').update(seed).digest('hex').slice(0, 14)
-  return `cust_${hash}`
+  const norm = normalizeCustomerMobileKey(
+    estimate.e164PhoneNumber || estimate.mobileNumber,
+    estimate.country,
+    estimate.countryCode
+  )
+  if (norm.isValid && norm.normalizedDigitsKey) {
+    const hash = crypto.createHash('sha1').update(norm.normalizedDigitsKey).digest('hex').slice(0, 14)
+    return `cust_${hash}`
+  }
+  // Fallback strictly per-estimate when phone number is invalid so invalid numbers never merge unrelated leads
+  const fallbackHash = crypto
+    .createHash('sha1')
+    .update(`invalid:${estimate.estimateId}`)
+    .digest('hex')
+    .slice(0, 14)
+  return `cust_inv_${fallbackHash}`
+}
+
+async function recordGatewayAudit(
+  db: Firestore,
+  params: {
+    adminUid: string
+    adminEmail: string
+    action: string
+    documentId: string
+    previousData?: Record<string, unknown> | null
+    updatedData?: Record<string, unknown> | null
+  }
+): Promise<void> {
+  try {
+    await db
+      .collection('auditLogs')
+      .doc()
+      .set({
+        adminUid: params.adminUid,
+        adminEmail: params.adminEmail,
+        scope: 'admin',
+        action: params.action,
+        collectionName: 'customers',
+        documentId: params.documentId,
+        previousData: params.previousData ?? null,
+        updatedData: params.updatedData ?? null,
+        timestamp: new Date().toISOString(),
+      })
+  } catch (err) {
+    console.error('Failed to record gateway audit log:', err)
+  }
 }
 
 export async function findOrCreateCustomerForEstimate(
   db: Firestore,
   estimate: EstimateRecord
-): Promise<CustomerRecord> {
-  const normalizedPhone = normalizePhoneForMatching(
-    estimate.e164PhoneNumber || estimate.mobileNumber
+): Promise<{ customer: CustomerRecord; createdNewGroup: boolean; newlyAttached: boolean }> {
+  const phoneNorm = normalizeCustomerMobileKey(
+    estimate.e164PhoneNumber || estimate.mobileNumber,
+    estimate.country,
+    estimate.countryCode
   )
+  const normalizedPhone = phoneNorm.isValid ? phoneNorm.normalizedDigitsKey : ''
   const normalizedEmail = normalizeEmailForMatching(estimate.email)
   const normalizedName = normalizeNameForMatching(estimate.fullName)
+  const categoryLabel = formatEnquiryCategoryLabel(estimate)
   const now = estimate.createdAt || new Date().toISOString()
 
   let matchedDoc: QueryDocumentSnapshot | null = null
 
+  // Primary customer grouping key MUST be validated normalized mobile number — never email alone
   if (normalizedPhone) {
     const byPhone = await db
       .collection('customers')
@@ -268,29 +341,35 @@ export async function findOrCreateCustomerForEstimate(
     }
   }
 
-  if (!matchedDoc && normalizedEmail) {
-    const byEmail = await db
-      .collection('customers')
-      .where('normalizedEmail', '==', normalizedEmail)
-      .limit(1)
-      .get()
-    if (!byEmail.empty) {
-      matchedDoc = byEmail.docs[0]
-    }
-  }
-
   if (matchedDoc) {
-    const existing = matchedDoc.data() as CustomerRecord
-    // Resolve merge forwarding chain if previously merged
+    let targetRef = matchedDoc.ref
+    let existing = matchedDoc.data() as CustomerRecord
+
     if (existing.mergedIntoCustomerId) {
       const targetSnap = await db.collection('customers').doc(existing.mergedIntoCustomerId).get()
       if (targetSnap.exists) {
-        return targetSnap.data() as CustomerRecord
+        targetRef = targetSnap.ref
+        existing = targetSnap.data() as CustomerRecord
       }
     }
 
+    const prevLinked = Array.isArray(existing.linkedEstimateIds)
+      ? existing.linkedEstimateIds
+      : []
+    const alreadyLinked = prevLinked.includes(estimate.estimateId)
+    if (alreadyLinked) {
+      return { customer: existing, createdNewGroup: false, newlyAttached: false }
+    }
+
+    const nextLinked = [...prevLinked, estimate.estimateId]
+    const nextCategories = Array.from(
+      new Set([...(existing.enquiryCategories || []), categoryLabel])
+    )
+
     const updated: Partial<CustomerRecord> = {
-      totalEnquiries: (existing.totalEnquiries || 0) + 1,
+      linkedEstimateIds: nextLinked,
+      enquiryCategories: nextCategories,
+      totalEnquiries: Math.max((existing.totalEnquiries || 0) + 1, nextLinked.length),
       activeEnquiries:
         (existing.activeEnquiries || 0) +
         (estimate.leadStatus === 'Converted' || estimate.leadStatus === 'Closed' ? 0 : 1),
@@ -302,6 +381,8 @@ export async function findOrCreateCustomerForEstimate(
         new Date(now).getTime() > new Date(existing.lastEnquiryAt || 0).getTime()
           ? now
           : existing.lastEnquiryAt,
+      verificationStatus: existing.verificationStatus || 'pending',
+      superAdminApprovalStatus: existing.superAdminApprovalStatus || 'not_approved',
       updatedAt: new Date().toISOString(),
     }
 
@@ -312,41 +393,77 @@ export async function findOrCreateCustomerForEstimate(
     ) {
       updated.additionalEmails = [...(existing.additionalEmails || []), normalizedEmail]
     }
+
+    const displayPhone = phoneNorm.isValid
+      ? phoneNorm.canonicalE164
+      : estimate.e164PhoneNumber || estimate.mobileNumber
     if (
-      normalizedPhone &&
-      normalizedPhone !== existing.normalizedPhone &&
-      !existing.additionalPhones?.includes(estimate.e164PhoneNumber)
+      displayPhone &&
+      displayPhone !== existing.primaryPhone &&
+      !existing.additionalPhones?.includes(displayPhone)
     ) {
-      updated.additionalPhones = [...(existing.additionalPhones || []), estimate.e164PhoneNumber]
+      updated.additionalPhones = [...(existing.additionalPhones || []), displayPhone]
     }
 
-    await matchedDoc.ref.update(updated)
-    return { ...existing, ...updated }
+    await targetRef.update(updated)
+    return {
+      customer: { ...existing, ...updated },
+      createdNewGroup: false,
+      newlyAttached: true,
+    }
   }
 
-  // Soft duplicate candidate detection by normalized name (flagged for manual review, NOT auto-merged)
-  let duplicateCandidateIds: string[] = []
-  if (normalizedName) {
-    const nameSnap = await db
-      .collection('customers')
-      .where('normalizedName', '==', normalizedName)
-      .limit(5)
-      .get()
-    duplicateCandidateIds = nameSnap.docs.map((d) => d.id)
-  }
-
+  // Deterministic document ID keyed by normalized mobile hash
   const customerId = buildCustomerIdFromEstimate(estimate)
+  const existingById = await db.collection('customers').doc(customerId).get()
+  if (existingById.exists) {
+    const existing = existingById.data() as CustomerRecord
+    const prevLinked = Array.isArray(existing.linkedEstimateIds)
+      ? existing.linkedEstimateIds
+      : []
+    if (!prevLinked.includes(estimate.estimateId)) {
+      const nextLinked = [...prevLinked, estimate.estimateId]
+      const updated: Partial<CustomerRecord> = {
+        linkedEstimateIds: nextLinked,
+        enquiryCategories: Array.from(
+          new Set([...(existing.enquiryCategories || []), categoryLabel])
+        ),
+        totalEnquiries: Math.max((existing.totalEnquiries || 0) + 1, nextLinked.length),
+        totalEstimatedMin: (existing.totalEstimatedMin || 0) + (estimate.estimatedMinPrice || 0),
+        totalEstimatedMax: (existing.totalEstimatedMax || 0) + (estimate.estimatedMaxPrice || 0),
+        lastEnquiryAt:
+          new Date(now).getTime() > new Date(existing.lastEnquiryAt || 0).getTime()
+            ? now
+            : existing.lastEnquiryAt,
+        updatedAt: new Date().toISOString(),
+      }
+      await existingById.ref.update(updated)
+      return {
+        customer: { ...existing, ...updated },
+        createdNewGroup: false,
+        newlyAttached: true,
+      }
+    }
+    return { customer: existing, createdNewGroup: false, newlyAttached: false }
+  }
+
   const newCustomer: CustomerRecord = {
     customerId,
     fullName: estimate.fullName,
     normalizedName,
-    primaryPhone: estimate.e164PhoneNumber || estimate.mobileNumber,
+    primaryPhone: phoneNorm.isValid
+      ? phoneNorm.canonicalE164
+      : estimate.e164PhoneNumber || estimate.mobileNumber,
+    originalMobileNumber: estimate.mobileNumber || estimate.e164PhoneNumber,
     normalizedPhone,
+    ...(phoneNorm.isValid ? { whatsappNumber: phoneNorm.whatsappDigits } : {}),
     additionalPhones: [],
     ...(estimate.email ? { primaryEmail: estimate.email, normalizedEmail } : {}),
     additionalEmails: [],
     country: estimate.country,
     countryCode: estimate.countryCode,
+    linkedEstimateIds: [estimate.estimateId],
+    enquiryCategories: [categoryLabel],
     tags: [],
     totalEnquiries: 1,
     activeEnquiries:
@@ -357,172 +474,233 @@ export async function findOrCreateCustomerForEstimate(
     verifiedRevenueAmount: null,
     lastEnquiryAt: now,
     firstEnquiryAt: now,
-    duplicateCandidateIds,
+    verificationStatus: 'pending',
+    contactAttemptsCount: 0,
+    superAdminApprovalStatus: 'not_approved',
+    duplicateCandidateIds: [],
     createdAt: now,
     updatedAt: new Date().toISOString(),
   }
 
   await db.collection('customers').doc(customerId).set(newCustomer)
-  return newCustomer
+  return { customer: newCustomer, createdNewGroup: true, newlyAttached: true }
 }
 
-export async function syncLeadOnEstimateCreated(estimate: EstimateRecord): Promise<void> {
-  const db = getAdminDb()
-  if (!db) return
-
-  try {
-    const [stages, settings, customer] = await Promise.all([
-      ensurePipelineStages(db),
-      getSuperAdminSettings(db),
-      findOrCreateCustomerForEstimate(db, estimate),
-    ])
-
-    const stageId = mapLeadStatusToStageId(estimate.leadStatus)
-    const stageObj = stages.find((s) => s.id === stageId) || stages[0]
-    const now = estimate.createdAt || new Date().toISOString()
-
-    const maxEst = estimate.estimatedMaxPrice || 0
-    const priority: LeadPriority =
-      maxEst >= settings.highValueThresholdInr
-        ? 'Hot'
-        : maxEst >= settings.highValueThresholdInr * 0.4
-          ? 'Warm'
-          : 'Cold'
-
-    const slaHours = stageObj?.defaultSlaHours || settings.defaultResponseSlaHours || 4
-    const slaDueAt = new Date(new Date(now).getTime() + slaHours * 3600_000).toISOString()
-
-    const crmRecord: LeadManagementRecord = {
-      estimateId: estimate.estimateId,
-      customerId: customer.customerId,
-      pipelineStageId: stageObj.id,
-      pipelineStageName: stageObj.name,
-      priority,
-      tags: [
-        estimate.projectCategory === 'exterior' ? 'Exterior' : 'Interior',
-        ...(estimate.exteriorService ? [estimate.exteriorService] : []),
-      ],
-      source: estimate.source || 'SYLEN ENQUIRIES Web Platform',
-      slaDueAt,
-      firstResponseAt: undefined,
-      firstResponseMinutes: null,
-      verifiedContractAmount: null,
-      revenueVerified: false,
-      isArchived: false,
-      createdAt: now,
-      updatedAt: now,
-    }
-
-    await db.collection('leadManagement').doc(estimate.estimateId).set(crmRecord)
-
-    await recordLeadActivity(db, {
-      estimateId: estimate.estimateId,
-      customerId: customer.customerId,
-      type: 'customer_linked',
-      summary: `Enquiry captured & linked to customer ${customer.fullName}`,
-      details: `Category: ${estimate.projectCategory}, Range: INR ${estimate.estimatedMinPrice.toLocaleString('en-IN')} - ${estimate.estimatedMaxPrice.toLocaleString('en-IN')}`,
-      actorUid: 'system',
-      actorName: 'SYLEN Platform',
-      actorEmail: 'system@sdesign.co.in',
-      metadata: {
-        customerId: customer.customerId,
-        stageId: stageObj.id,
-        priority,
-      },
-    })
-
-    // Fire durable n8n outbox events
-    await enqueueAutomationEvent({
-      eventType: 'lead.created',
-      entityType: 'lead',
-      entityId: estimate.estimateId,
-      idempotencyKey: `lead.created:${estimate.estimateId}`,
-      dispatchImmediately: true,
-      payload: {
-        estimateId: estimate.estimateId,
-        customerId: customer.customerId,
-        fullName: estimate.fullName,
-        phone: estimate.e164PhoneNumber,
-        email: estimate.email || null,
-        projectCategory: estimate.projectCategory,
-        exteriorService: estimate.exteriorService || null,
-        estimatedMinPrice: estimate.estimatedMinPrice,
-        estimatedMaxPrice: estimate.estimatedMaxPrice,
-        currency: estimate.currency,
-        priority,
-        stageId: stageObj.id,
-        createdAt: now,
-      },
-    })
-
-    if (maxEst >= settings.highValueThresholdInr) {
-      await enqueueAutomationEvent({
-        eventType: 'lead.updated',
-        entityType: 'lead',
-        entityId: estimate.estimateId,
-        idempotencyKey: `lead.high_value:${estimate.estimateId}`,
-        dispatchImmediately: true,
-        payload: {
-          reason: 'high_value_threshold_exceeded',
-          estimateId: estimate.estimateId,
-          customerId: customer.customerId,
-          fullName: estimate.fullName,
-          estimatedMaxPrice: maxEst,
-          threshold: settings.highValueThresholdInr,
-        },
-      })
-    }
-  } catch (err) {
-    console.error('Non-blocking Super Admin CRM sync failed for estimate:', estimate.estimateId, err)
-  }
-}
-
-export async function ensureLeadCrmForEstimate(
+/**
+ * Provisions or preserves a Super Admin `leadManagement/{estimateId}` CRM record
+ * ONLY when called for an explicitly approved customer group.
+ */
+export async function provisionCrmForApprovedEstimate(
   db: Firestore,
-  estimate: EstimateRecord
-): Promise<{ crm: LeadManagementRecord; customer: CustomerRecord }> {
+  estimate: EstimateRecord,
+  customer: CustomerRecord,
+  actorEmail = 'system'
+): Promise<LeadManagementRecord> {
   const crmRef = db.collection('leadManagement').doc(estimate.estimateId)
-  const crmSnap = await crmRef.get()
-  if (crmSnap.exists) {
-    const crm = crmSnap.data() as LeadManagementRecord
-    const custSnap = await db.collection('customers').doc(crm.customerId).get()
-    const customer = custSnap.exists
-      ? (custSnap.data() as CustomerRecord)
-      : await findOrCreateCustomerForEstimate(db, estimate)
-    return { crm, customer }
+  const existingSnap = await crmRef.get()
+  const now = new Date().toISOString()
+
+  if (existingSnap.exists) {
+    const existing = existingSnap.data() as LeadManagementRecord
+    if (existing.customerId !== customer.customerId) {
+      await crmRef.update({ customerId: customer.customerId, updatedAt: now })
+      return { ...existing, customerId: customer.customerId, updatedAt: now }
+    }
+    return existing
   }
 
-  // Lazy non-destructive provisioning for historical estimates
-  const [stages, settings, customer] = await Promise.all([
+  const [stages, settings] = await Promise.all([
     ensurePipelineStages(db),
     getSuperAdminSettings(db),
-    findOrCreateCustomerForEstimate(db, estimate),
   ])
+
   const stageId = mapLeadStatusToStageId(estimate.leadStatus)
   const stageObj = stages.find((s) => s.id === stageId) || stages[0]
-  const createdAt = estimate.createdAt || new Date().toISOString()
-  const priority: LeadPriority =
-    (estimate.estimatedMaxPrice || 0) >= settings.highValueThresholdInr ? 'Hot' : 'Warm'
+  const createdAt = estimate.createdAt || now
+  const maxEst = estimate.estimatedMaxPrice || 0
 
-  const crm: LeadManagementRecord = {
+  const priority: LeadPriority =
+    maxEst >= settings.highValueThresholdInr
+      ? 'Hot'
+      : maxEst >= settings.highValueThresholdInr * 0.4
+        ? 'Warm'
+        : 'Cold'
+
+  const slaHours = stageObj?.defaultSlaHours || settings.defaultResponseSlaHours || 4
+  const slaDueAt = new Date(new Date(createdAt).getTime() + slaHours * 3600_000).toISOString()
+
+  const crmRecord: LeadManagementRecord = {
     estimateId: estimate.estimateId,
     customerId: customer.customerId,
     pipelineStageId: stageObj.id,
     pipelineStageName: stageObj.name,
     priority,
-    assignedToName: estimate.assignedTo,
-    tags: [estimate.projectCategory === 'exterior' ? 'Exterior' : 'Interior'],
+    ...(customer.leadOwnerUid ? { assignedToUid: customer.leadOwnerUid, assignedToName: customer.leadOwnerName } : {}),
+    tags: [
+      estimate.projectCategory === 'exterior' ? 'Exterior' : 'Interior',
+      ...(estimate.exteriorService ? [estimate.exteriorService] : []),
+    ],
     source: estimate.source || 'SYLEN ENQUIRIES Web Platform',
+    slaDueAt,
+    firstResponseAt: undefined,
+    firstResponseMinutes: null,
     verifiedContractAmount: null,
     revenueVerified: false,
     isArchived: false,
     createdAt,
-    updatedAt: estimate.updatedAt || createdAt,
+    updatedAt: now,
+    updatedBy: actorEmail,
   }
-  await crmRef.set(crm)
+
+  await crmRef.set(crmRecord)
+  return crmRecord
+}
+
+/**
+ * Gateway hook executed on public estimate submission (`POST /api/estimates`).
+ * NEVER publishes new unapproved enquiries to Super Admin CRM or fires executive n8n events.
+ * Only if the matching normalized mobile-number group is ALREADY approved (`superAdminApprovalStatus === 'approved'`)
+ * does this automatically attach the new opportunity into the Super Admin dossier and emit `customer.new_enquiry_received`.
+ */
+export async function syncLeadOnEstimateCreated(estimate: EstimateRecord): Promise<void> {
+  const db = getAdminDb()
+  if (!db) return
+
+  try {
+    const { customer, createdNewGroup, newlyAttached } =
+      await findOrCreateCustomerForEstimate(db, estimate)
+
+    if (createdNewGroup) {
+      await recordGatewayAudit(db, {
+        adminUid: 'public_estimator',
+        adminEmail: 'public@sylen.enquiries',
+        action: 'CUSTOMER_GROUP_CREATED',
+        documentId: customer.customerId,
+        updatedData: {
+          estimateId: estimate.estimateId,
+          normalizedPhone: customer.normalizedPhone,
+          verificationStatus: customer.verificationStatus,
+          superAdminApprovalStatus: customer.superAdminApprovalStatus,
+        },
+      })
+    } else if (newlyAttached) {
+      await recordGatewayAudit(db, {
+        adminUid: 'public_estimator',
+        adminEmail: 'public@sylen.enquiries',
+        action: isCustomerApprovedForSuperAdmin(customer)
+          ? 'APPROVED_CUSTOMER_NEW_ENQUIRY_ATTACHED'
+          : 'ENQUIRY_ATTACHED_TO_GROUP',
+        documentId: customer.customerId,
+        updatedData: {
+          estimateId: estimate.estimateId,
+          totalEnquiries: customer.totalEnquiries,
+          superAdminApprovalStatus: customer.superAdminApprovalStatus,
+        },
+      })
+    }
+
+    // GATEWAY CHECK: Stop if customer is pending, verified-not-approved, or rejected
+    if (!isCustomerApprovedForSuperAdmin(customer)) {
+      return
+    }
+
+    // Future enquiry from an ALREADY APPROVED customer: automatically publish into Super Admin CRM dossier
+    const crm = await provisionCrmForApprovedEstimate(
+      db,
+      estimate,
+      customer,
+      'system:approved_customer_repeat_enquiry'
+    )
+
+    await recordLeadActivity(db, {
+      estimateId: estimate.estimateId,
+      customerId: customer.customerId,
+      type: 'customer_linked',
+      summary: `New repeat enquiry automatically attached to approved customer ${customer.fullName}`,
+      details: `Category: ${estimate.projectCategory}, Range: INR ${(estimate.estimatedMinPrice || 0).toLocaleString('en-IN')} - ${(estimate.estimatedMaxPrice || 0).toLocaleString('en-IN')}`,
+      actorUid: 'system',
+      actorName: 'SYLEN Platform',
+      actorEmail: 'system@sdesign.co.in',
+      metadata: {
+        customerId: customer.customerId,
+        stageId: crm.pipelineStageId,
+        priority: crm.priority,
+      },
+    })
+
+    await enqueueAutomationEvent({
+      eventType: 'customer.new_enquiry_received',
+      entityType: 'lead',
+      entityId: estimate.estimateId,
+      idempotencyKey: `customer.new_enquiry_received:${estimate.estimateId}`,
+      dispatchImmediately: true,
+      payload: {
+        customerId: customer.customerId,
+        customerName: customer.fullName,
+        normalizedPhone: customer.normalizedPhone,
+        estimateId: estimate.estimateId,
+        category: formatEnquiryCategoryLabel(estimate),
+        estimatedMinPrice: estimate.estimatedMinPrice,
+        estimatedMaxPrice: estimate.estimatedMaxPrice,
+        currency: estimate.currency,
+        totalEnquiries: customer.totalEnquiries,
+        createdAt: estimate.createdAt,
+      },
+    })
+  } catch (err) {
+    console.error(
+      'Non-blocking gateway sync failed for estimate:',
+      estimate.estimateId,
+      err
+    )
+  }
+}
+
+/**
+ * Resolves CRM & customer context for a single estimate INSIDE Super Admin endpoints.
+ * Strictly returns null if the customer group is NOT approved (`superAdminApprovalStatus !== 'approved'`),
+ * ensuring pending or rejected enquiries never leak or get lazily provisioned into Super Admin.
+ */
+export async function ensureLeadCrmForEstimate(
+  db: Firestore,
+  estimate: EstimateRecord
+): Promise<{ crm: LeadManagementRecord; customer: CustomerRecord } | null> {
+  const crmSnap = await db.collection('leadManagement').doc(estimate.estimateId).get()
+
+  let customer: CustomerRecord | null = null
+  if (crmSnap.exists) {
+    const crmData = crmSnap.data() as LeadManagementRecord
+    if (crmData.customerId) {
+      const custSnap = await db.collection('customers').doc(crmData.customerId).get()
+      if (custSnap.exists) {
+        customer = custSnap.data() as CustomerRecord
+      }
+    }
+  }
+
+  if (!customer) {
+    const derivedId = buildCustomerIdFromEstimate(estimate)
+    const custByIdSnap = await db.collection('customers').doc(derivedId).get()
+    if (custByIdSnap.exists) {
+      customer = custByIdSnap.data() as CustomerRecord
+    }
+  }
+
+  if (!isCustomerApprovedForSuperAdmin(customer) || !customer) {
+    return null
+  }
+
+  const crm = crmSnap.exists
+    ? (crmSnap.data() as LeadManagementRecord)
+    : await provisionCrmForApprovedEstimate(db, estimate, customer, 'system:sync')
+
   return { crm, customer }
 }
 
+/**
+ * Loads ONLY approved Super Admin customers and their associated estimates (`superAdminApprovalStatus === 'approved'`).
+ * Pending and rejected customer groups are strictly excluded on the server.
+ */
 export async function loadEnrichedLeads(db: Firestore): Promise<{
   leads: EnrichedLeadRecord[]
   stages: PipelineStage[]
@@ -540,23 +718,42 @@ export async function loadEnrichedLeads(db: Firestore): Promise<{
     mgmtMap.set(doc.id, doc.data() as LeadManagementRecord)
   })
 
-  const customersMap = new Map<string, CustomerRecord>()
+  const approvedCustomersMap = new Map<string, CustomerRecord>()
+  const estimateToCustomerMap = new Map<string, CustomerRecord>()
+
   customersSnap.docs.forEach((doc: QueryDocumentSnapshot) => {
-    customersMap.set(doc.id, doc.data() as CustomerRecord)
+    const cust = doc.data() as CustomerRecord
+    if (isCustomerApprovedForSuperAdmin(cust)) {
+      approvedCustomersMap.set(cust.customerId, cust)
+      if (Array.isArray(cust.linkedEstimateIds)) {
+        cust.linkedEstimateIds.forEach((eid) => {
+          estimateToCustomerMap.set(eid, cust)
+        })
+      }
+    }
   })
 
   const stageById = new Map(stages.map((s) => [s.id, s]))
 
-  const leads: EnrichedLeadRecord[] = estimatesSnap.docs.map((doc: QueryDocumentSnapshot) => {
+  const leads: EnrichedLeadRecord[] = []
+  estimatesSnap.docs.forEach((doc: QueryDocumentSnapshot) => {
     const est = doc.data() as EstimateRecord
     const existingMgmt = mgmtMap.get(est.estimateId)
+    const approvedCustomer =
+      (existingMgmt?.customerId ? approvedCustomersMap.get(existingMgmt.customerId) : undefined) ||
+      estimateToCustomerMap.get(est.estimateId)
+
+    // Strict Super Admin Gateway Enforcement: exclude pending, rejected, or unapproved leads
+    if (!approvedCustomer) {
+      return
+    }
+
     const fallbackStageId = mapLeadStatusToStageId(est.leadStatus)
     const fallbackStage = stageById.get(fallbackStageId) || stages[0]
-    const inferredCustomerId = existingMgmt?.customerId || buildCustomerIdFromEstimate(est)
 
     const crm: LeadManagementRecord = existingMgmt || {
       estimateId: est.estimateId,
-      customerId: inferredCustomerId,
+      customerId: approvedCustomer.customerId,
       pipelineStageId: fallbackStage.id,
       pipelineStageName: fallbackStage.name,
       priority: 'Warm',
@@ -570,9 +767,7 @@ export async function loadEnrichedLeads(db: Firestore): Promise<{
       updatedAt: est.updatedAt || est.createdAt,
     }
 
-    const customer = customersMap.get(crm.customerId) || null
-
-    return {
+    leads.push({
       estimateId: est.estimateId,
       fullName: est.fullName,
       e164PhoneNumber: est.e164PhoneNumber,
@@ -593,13 +788,13 @@ export async function loadEnrichedLeads(db: Firestore): Promise<{
       adminNotes: est.adminNotes,
       isDeleted: est.isDeleted,
       crm,
-      customer,
-    }
+      customer: approvedCustomer,
+    })
   })
 
   leads.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   )
 
-  return { leads, stages, customersMap }
+  return { leads, stages, customersMap: approvedCustomersMap }
 }

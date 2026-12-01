@@ -6,12 +6,16 @@ import {
   authenticateSuperAdminRequest,
   recordSuperAdminAuditLog,
 } from '@/lib/super-admin/auth-server'
-import { ensureLeadCrmForEstimate, recordLeadActivity } from '@/lib/super-admin/crm-server'
+import {
+  ensureLeadCrmForEstimate,
+  isCustomerApprovedForSuperAdmin,
+  recordLeadActivity,
+} from '@/lib/super-admin/crm-server'
 import { enqueueAutomationEvent } from '@/lib/super-admin/n8n-server'
 import { hasSuperAdminPermission } from '@/lib/super-admin/rbac'
 import { getAdminDb } from '@/lib/firebase/admin'
 import type { EstimateRecord } from '@/types'
-import type { FollowUpTaskRecord, SuperAdminUser } from '@/types/super-admin'
+import type { CustomerRecord, FollowUpTaskRecord, SuperAdminUser } from '@/types/super-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,9 +43,28 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url)
     const scope = url.searchParams.get('scope') || 'all' // today | upcoming | overdue | completed | mine | all
-    const snap = await db.collection('followUpTasks').get()
+    const [snap, customersSnap] = await Promise.all([
+      db.collection('followUpTasks').get(),
+      db.collection('customers').get(),
+    ])
 
-    let tasks = snap.docs.map((d: QueryDocumentSnapshot) => d.data() as FollowUpTaskRecord)
+    const approvedCustomerIds = new Set<string>()
+    const approvedEstimateIds = new Set<string>()
+    customersSnap.docs.forEach((doc: QueryDocumentSnapshot) => {
+      const cust = doc.data() as CustomerRecord
+      if (isCustomerApprovedForSuperAdmin(cust)) {
+        approvedCustomerIds.add(cust.customerId)
+        cust.linkedEstimateIds?.forEach((eid) => approvedEstimateIds.add(eid))
+      }
+    })
+
+    let tasks = snap.docs
+      .map((d: QueryDocumentSnapshot) => d.data() as FollowUpTaskRecord)
+      .filter(
+        (t) =>
+          (t.customerId && approvedCustomerIds.has(t.customerId)) ||
+          approvedEstimateIds.has(t.estimateId)
+      )
     const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
     if (!canReadAll) {
       tasks = tasks.filter(
@@ -130,7 +153,14 @@ export async function POST(request: Request) {
     }
 
     const estimate = estDoc.data() as EstimateRecord
-    const { crm, customer } = await ensureLeadCrmForEstimate(db, estimate)
+    const crmContext = await ensureLeadCrmForEstimate(db, estimate)
+    if (!crmContext) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: Enquiry customer is not approved for Super Admin.' },
+        { status: 403 }
+      )
+    }
+    const { crm, customer } = crmContext
 
     if (
       !hasSuperAdminPermission(auth.user.role, 'leads:read_all') &&

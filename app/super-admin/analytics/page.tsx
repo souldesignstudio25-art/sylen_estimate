@@ -8,6 +8,15 @@ import { toast } from '@/lib/notifications/toast'
 
 interface AnalyticsReport {
   range: string
+  gatewaySummary?: {
+    totalPublicEnquiries: number
+    totalUniqueMobileGroups: number
+    pendingVerificationGroups: number
+    verifiedGroups: number
+    rejectedGroups: number
+    approvedSuperAdminCustomers: number
+    totalApprovedEnquiries: number
+  }
   kpis: {
     totalLeads: number
     activeLeads: number
@@ -146,6 +155,52 @@ export default function SuperAdminAnalyticsPage() {
           </div>
         ) : (
           <div className="space-y-6">
+            {data.gatewaySummary && (
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-[11px]">
+                <div>
+                  <p className="text-slate-500">Public Enquiries</p>
+                  <p className="text-base font-bold text-white">
+                    {data.gatewaySummary.totalPublicEnquiries}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Unique Mobile Groups</p>
+                  <p className="text-base font-bold text-white">
+                    {data.gatewaySummary.totalUniqueMobileGroups}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Pending Review</p>
+                  <p className="text-base font-bold text-amber-300">
+                    {data.gatewaySummary.pendingVerificationGroups}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Verified Groups</p>
+                  <p className="text-base font-bold text-emerald-300">
+                    {data.gatewaySummary.verifiedGroups}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Rejected Groups</p>
+                  <p className="text-base font-bold text-rose-300">
+                    {data.gatewaySummary.rejectedGroups}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Approved Customers</p>
+                  <p className="text-base font-bold text-indigo-300">
+                    {data.gatewaySummary.approvedSuperAdminCustomers}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Approved Enquiries</p>
+                  <p className="text-base font-bold text-amber-300">
+                    {data.gatewaySummary.totalApprovedEnquiries}
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
               <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-4">
                 <p className="text-slate-400">Enquiries in Window</p>

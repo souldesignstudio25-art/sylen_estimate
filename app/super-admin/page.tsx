@@ -18,6 +18,15 @@ import { toast } from '@/lib/notifications/toast'
 import type { EnrichedLeadRecord } from '@/types/super-admin'
 
 interface AnalyticsOverviewData {
+  gatewaySummary?: {
+    totalPublicEnquiries: number
+    totalUniqueMobileGroups: number
+    pendingVerificationGroups: number
+    verifiedGroups: number
+    rejectedGroups: number
+    approvedSuperAdminCustomers: number
+    totalApprovedEnquiries: number
+  }
   kpis: {
     totalLeads: number
     newLeadsLast7Days: number
@@ -103,6 +112,26 @@ export default function SuperAdminOverviewPage() {
         </div>
       ) : (
         <div className="space-y-6">
+          {data.gatewaySummary && (
+            <div className="rounded-xl bg-slate-900/60 border border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-300">
+              <span>
+                <strong className="text-amber-300">Approval Gateway:</strong>{' '}
+                {data.gatewaySummary.approvedSuperAdminCustomers} approved customer(s) (
+                {data.gatewaySummary.totalApprovedEnquiries} enquiries) visible here out of{' '}
+                {data.gatewaySummary.totalUniqueMobileGroups} unique mobile groups (
+                {data.gatewaySummary.totalPublicEnquiries} total public enquiries).
+              </span>
+              <span className="text-slate-400">
+                Pending verification: {data.gatewaySummary.pendingVerificationGroups} · Verified awaiting approval:{' '}
+                {Math.max(
+                  0,
+                  data.gatewaySummary.verifiedGroups - data.gatewaySummary.approvedSuperAdminCustomers
+                )}{' '}
+                · Rejected: {data.gatewaySummary.rejectedGroups}
+              </span>
+            </div>
+          )}
+
           {/* Primary KPI Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-2">

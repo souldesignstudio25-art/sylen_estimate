@@ -59,7 +59,28 @@ export async function GET(
     }
 
     const estimate = estDoc.data() as EstimateRecord
-    const { crm, customer } = await ensureLeadCrmForEstimate(db, estimate)
+    if (estimate.isDeleted) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'ENQUIRY_DELETED',
+          error: 'This enquiry was deleted in the Admin Panel and archived.',
+          deletedAt: estimate.deletedAt || null,
+        },
+        { status: 410 }
+      )
+    }
+    const crmContext = await ensureLeadCrmForEstimate(db, estimate)
+    if (!crmContext) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Forbidden: Enquiry belongs to a customer group pending or rejected in Lead Verification.',
+        },
+        { status: 403 }
+      )
+    }
+    const { crm, customer } = crmContext
 
     const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
     if (!canReadAll && crm.assignedToUid !== auth.user.uid) {
@@ -155,7 +176,27 @@ export async function PATCH(
     }
 
     const estimate = estSnap.data() as EstimateRecord
-    const { crm, customer } = await ensureLeadCrmForEstimate(db, estimate)
+    if (estimate.isDeleted) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'ENQUIRY_DELETED',
+          error: 'Deleted enquiries cannot be modified in active Super Admin CRM.',
+        },
+        { status: 410 }
+      )
+    }
+    const crmContext = await ensureLeadCrmForEstimate(db, estimate)
+    if (!crmContext) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Forbidden: Enquiry belongs to a customer group that is not approved for Super Admin CRM.',
+        },
+        { status: 403 }
+      )
+    }
+    const { crm, customer } = crmContext
 
     const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
     if (!canReadAll && crm.assignedToUid !== auth.user.uid) {

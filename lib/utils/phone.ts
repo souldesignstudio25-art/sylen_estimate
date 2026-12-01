@@ -132,3 +132,98 @@ export function validatePhoneNumber(
     }
   }
 }
+
+export interface NormalizedCustomerPhone {
+  isValid: boolean
+  canonicalE164: string
+  normalizedDigitsKey: string // Canonical digits key without '+', e.g. '919876543210'
+  whatsappDigits: string // Digits ready for https://wa.me/<digits>
+  countryCode: string
+  dialCode: string
+}
+
+/**
+ * Canonicalizes a mobile number for customer grouping across formatting variations
+ * (e.g. "9876543210", "+91 9876543210", "91-9876543210", "+91-98765-43210") -> "+919876543210".
+ * Rejects invalid numbers so they never accidentally merge unrelated leads.
+ */
+export function normalizeCustomerMobileKey(
+  rawInput?: string | null,
+  countryHint?: string | null,
+  explicitDialCode?: string | null
+): NormalizedCustomerPhone {
+  const emptyResult: NormalizedCustomerPhone = {
+    isValid: false,
+    canonicalE164: '',
+    normalizedDigitsKey: '',
+    whatsappDigits: '',
+    countryCode: '',
+    dialCode: '',
+  }
+
+  const raw = (rawInput || '').trim()
+  if (!raw) return emptyResult
+
+  // Resolve country code hint from ISO code ("IN") or country name ("India")
+  let resolvedCountry: CountryCode = 'IN'
+  if (countryHint) {
+    const upper = countryHint.trim().toUpperCase()
+    const byCode = COUNTRIES.find((c) => c.code === upper)
+    const byName = COUNTRIES.find((c) => c.name.toLowerCase() === countryHint.trim().toLowerCase())
+    if (byCode) resolvedCountry = byCode.code
+    else if (byName) resolvedCountry = byName.code
+    else if (/^[A-Z]{2}$/.test(upper)) resolvedCountry = upper as CountryCode
+  } else if (explicitDialCode) {
+    const cleanDial = explicitDialCode.startsWith('+') ? explicitDialCode : `+${explicitDialCode}`
+    const byDial = COUNTRIES.find((c) => c.dialCode === cleanDial)
+    if (byDial) resolvedCountry = byDial.code
+  }
+
+  const digitsOnly = raw.replace(/\D/g, '')
+  const candidates: Array<{ input: string; defaultCountry?: CountryCode }> = []
+
+  if (raw.startsWith('+')) {
+    candidates.push({ input: `+${digitsOnly}` })
+  } else {
+    // 1. Try parsing as national number in resolved country first (e.g. 9876543210 in IN -> +919876543210)
+    candidates.push({ input: digitsOnly, defaultCountry: resolvedCountry })
+
+    // 2. Handle numbers typed with country calling code without '+' (e.g. 91-9876543210)
+    const dialDigits = (explicitDialCode || `+${getCountryCallingCode(resolvedCountry)}`).replace(/\D/g, '')
+    if (digitsOnly.length > 10 && digitsOnly.startsWith(dialDigits)) {
+      candidates.push({ input: `+${digitsOnly}` })
+    } else if (dialDigits && digitsOnly.length <= 10) {
+      candidates.push({ input: `+${dialDigits}${digitsOnly}` })
+    }
+
+    // 3. Last attempt as explicit international if caller included another country dial code without '+'
+    if (digitsOnly.length >= 11) {
+      candidates.push({ input: `+${digitsOnly}` })
+    }
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = candidate.defaultCountry
+        ? parsePhoneNumberFromString(candidate.input, candidate.defaultCountry)
+        : parsePhoneNumberFromString(candidate.input)
+
+      if (parsed && parsed.isValid()) {
+        const e164 = parsed.number
+        const digits = e164.replace(/\D/g, '')
+        return {
+          isValid: true,
+          canonicalE164: e164,
+          normalizedDigitsKey: digits,
+          whatsappDigits: digits,
+          countryCode: parsed.country || resolvedCountry,
+          dialCode: `+${parsed.countryCallingCode}`,
+        }
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+
+  return emptyResult
+}

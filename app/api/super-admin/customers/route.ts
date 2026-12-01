@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { authenticateSuperAdminRequest } from '@/lib/super-admin/auth-server'
-import { findOrCreateCustomerForEstimate } from '@/lib/super-admin/crm-server'
+import { isCustomerApprovedForSuperAdmin } from '@/lib/super-admin/crm-server'
 import { hasSuperAdminPermission } from '@/lib/super-admin/rbac'
 import { getAdminDb } from '@/lib/firebase/admin'
-import type { EstimateRecord } from '@/types'
 import type { CustomerRecord, LeadManagementRecord } from '@/types/super-admin'
 
 export const dynamic = 'force-dynamic'
@@ -25,9 +24,8 @@ export async function GET(request: Request) {
     const search = (url.searchParams.get('search') || '').trim().toLowerCase()
     const duplicatesOnly = url.searchParams.get('duplicatesOnly') === 'true'
 
-    const [customersSnap, estimatesSnap, mgmtSnap] = await Promise.all([
+    const [customersSnap, mgmtSnap] = await Promise.all([
       db.collection('customers').get(),
-      db.collection('estimates').where('isDeleted', '==', false).get(),
       db.collection('leadManagement').get(),
     ])
 
@@ -36,42 +34,10 @@ export async function GET(request: Request) {
       mgmtMap.set(doc.id, doc.data() as LeadManagementRecord)
     })
 
-    // Ensure historical estimates without CRM records are represented cleanly
-    if (customersSnap.empty && !estimatesSnap.empty) {
-      for (const estDoc of estimatesSnap.docs) {
-        const est = estDoc.data() as EstimateRecord
-        if (!mgmtMap.has(est.estimateId)) {
-          const cust = await findOrCreateCustomerForEstimate(db, est)
-          await db
-            .collection('leadManagement')
-            .doc(est.estimateId)
-            .set({
-              estimateId: est.estimateId,
-              customerId: cust.customerId,
-              pipelineStageId: 'new-lead',
-              pipelineStageName: 'New Enquiry',
-              priority: 'Warm',
-              tags: [est.projectCategory === 'exterior' ? 'Exterior' : 'Interior'],
-              source: est.source,
-              verifiedContractAmount: null,
-              revenueVerified: false,
-              isArchived: false,
-              createdAt: est.createdAt,
-              updatedAt: est.updatedAt || est.createdAt,
-            })
-            .catch(() => {})
-        }
-      }
-    }
-
-    const refreshedSnap =
-      customersSnap.empty && !estimatesSnap.empty
-        ? await db.collection('customers').get()
-        : customersSnap
-
-    let customers = refreshedSnap.docs
+    // Strictly return only Normal Admin verified & Super Admin approved customer groups
+    let customers = customersSnap.docs
       .map((d: QueryDocumentSnapshot) => d.data() as CustomerRecord)
-      .filter((c) => !c.mergedIntoCustomerId)
+      .filter((c) => isCustomerApprovedForSuperAdmin(c))
 
     // Sales Executive sees only customers with at least one lead assigned to them
     if (!hasSuperAdminPermission(auth.user.role, 'leads:read_all')) {

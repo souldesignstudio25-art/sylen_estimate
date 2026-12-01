@@ -50,6 +50,9 @@ export interface SuperAdminUser {
 
 export type LeadPriority = 'Hot' | 'Warm' | 'Cold'
 
+export type LeadVerificationStatus = 'pending' | 'verified' | 'rejected'
+export type SuperAdminApprovalStatus = 'not_approved' | 'approved'
+
 export interface PipelineStage {
   id: string
   name: string
@@ -69,13 +72,17 @@ export interface CustomerRecord {
   fullName: string
   normalizedName: string
   primaryPhone: string
+  originalMobileNumber?: string
   normalizedPhone: string
+  whatsappNumber?: string
   additionalPhones: string[]
   primaryEmail?: string
   normalizedEmail?: string
   additionalEmails: string[]
   country: string
   countryCode: string
+  linkedEstimateIds?: string[]
+  enquiryCategories?: string[]
   tags: string[]
   totalEnquiries: number
   activeEnquiries: number
@@ -85,6 +92,22 @@ export interface CustomerRecord {
   verifiedRevenueAmount: number | null
   lastEnquiryAt: string
   firstEnquiryAt: string
+  verificationStatus?: LeadVerificationStatus
+  verifiedAt?: string
+  verifiedByAdminUid?: string
+  verifiedByAdminEmail?: string
+  verificationNotes?: string
+  rejectionReason?: string
+  rejectedAt?: string
+  rejectedByAdminUid?: string
+  rejectedByAdminEmail?: string
+  contactAttemptsCount?: number
+  lastContactAttemptAt?: string
+  superAdminApprovalStatus?: SuperAdminApprovalStatus
+  approvedAt?: string
+  approvedByAdminUid?: string
+  approvedByAdminEmail?: string
+  linkedSuperAdminCustomerId?: string
   leadOwnerUid?: string
   leadOwnerName?: string
   notes?: string
@@ -199,6 +222,8 @@ export interface FollowUpTaskRecord {
 }
 
 export type AutomationEventType =
+  | 'customer.lead_group_approved'
+  | 'customer.new_enquiry_received'
   | 'lead.created'
   | 'lead.updated'
   | 'lead.stage_changed'

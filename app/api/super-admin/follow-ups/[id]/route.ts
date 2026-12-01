@@ -4,10 +4,10 @@ import {
   authenticateSuperAdminRequest,
   recordSuperAdminAuditLog,
 } from '@/lib/super-admin/auth-server'
-import { recordLeadActivity } from '@/lib/super-admin/crm-server'
+import { isCustomerApprovedForSuperAdmin, recordLeadActivity } from '@/lib/super-admin/crm-server'
 import { hasSuperAdminPermission } from '@/lib/super-admin/rbac'
 import { getAdminDb } from '@/lib/firebase/admin'
-import type { FollowUpTaskRecord } from '@/types/super-admin'
+import type { CustomerRecord, FollowUpTaskRecord } from '@/types/super-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -56,6 +56,15 @@ export async function PATCH(
     }
 
     const existing = snap.data() as FollowUpTaskRecord
+    if (existing.customerId) {
+      const custSnap = await db.collection('customers').doc(existing.customerId).get()
+      if (!custSnap.exists || !isCustomerApprovedForSuperAdmin(custSnap.data() as CustomerRecord)) {
+        return NextResponse.json(
+          { success: false, error: 'Forbidden: Customer is not approved for Super Admin CRM.' },
+          { status: 403 }
+        )
+      }
+    }
     if (
       !hasSuperAdminPermission(auth.user.role, 'leads:read_all') &&
       existing.assignedToUid !== auth.user.uid

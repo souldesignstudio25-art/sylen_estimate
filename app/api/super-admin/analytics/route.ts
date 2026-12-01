@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { authenticateSuperAdminRequest } from '@/lib/super-admin/auth-server'
-import { loadEnrichedLeads } from '@/lib/super-admin/crm-server'
+import { isCustomerApprovedForSuperAdmin, loadEnrichedLeads } from '@/lib/super-admin/crm-server'
 import { hasSuperAdminPermission } from '@/lib/super-admin/rbac'
 import { getAdminDb } from '@/lib/firebase/admin'
-import type { FollowUpTaskRecord } from '@/types/super-admin'
+import type { CustomerRecord, FollowUpTaskRecord } from '@/types/super-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,10 +24,29 @@ export async function GET(request: Request) {
     const range = url.searchParams.get('range') || '30d' // 7d | 30d | 90d | all
     const format = url.searchParams.get('format') || 'json'
 
-    const [{ leads: allLeads, stages, customersMap }, tasksSnap] = await Promise.all([
-      loadEnrichedLeads(db),
-      db.collection('followUpTasks').get(),
-    ])
+    const [{ leads: allLeads, stages, customersMap }, tasksSnap, allCustomersSnap, allEstimatesCountSnap] =
+      await Promise.all([
+        loadEnrichedLeads(db),
+        db.collection('followUpTasks').get(),
+        db.collection('customers').get(),
+        db.collection('estimates').where('isDeleted', '==', false).count().get(),
+      ])
+
+    const allCustomerGroups = allCustomersSnap.docs
+      .map((d: QueryDocumentSnapshot) => d.data() as CustomerRecord)
+      .filter((c) => !c.mergedIntoCustomerId)
+    const gatewaySummary = {
+      totalPublicEnquiries: allEstimatesCountSnap.data().count,
+      totalUniqueMobileGroups: allCustomerGroups.length,
+      pendingVerificationGroups: allCustomerGroups.filter(
+        (c) => (c.verificationStatus || 'pending') === 'pending'
+      ).length,
+      verifiedGroups: allCustomerGroups.filter((c) => c.verificationStatus === 'verified').length,
+      rejectedGroups: allCustomerGroups.filter((c) => c.verificationStatus === 'rejected').length,
+      approvedSuperAdminCustomers: allCustomerGroups.filter((c) => isCustomerApprovedForSuperAdmin(c))
+        .length,
+      totalApprovedEnquiries: allLeads.length,
+    }
 
     const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
     const scopedLeads = canReadAll
@@ -42,9 +61,17 @@ export async function GET(request: Request) {
       ? scopedLeads.filter((l) => new Date(l.createdAt).getTime() >= cutoffMs)
       : scopedLeads
 
+    const approvedCustomerIds = new Set(customersMap.keys())
+    const approvedEstimateIds = new Set(allLeads.map((l) => l.estimateId))
+
     const tasks = tasksSnap.docs
       .map((d: QueryDocumentSnapshot) => d.data() as FollowUpTaskRecord)
-      .filter((t) => canReadAll || t.assignedToUid === auth.user!.uid)
+      .filter(
+        (t) =>
+          ((t.customerId && approvedCustomerIds.has(t.customerId)) ||
+            approvedEstimateIds.has(t.estimateId)) &&
+          (canReadAll || t.assignedToUid === auth.user!.uid)
+      )
 
     if (format === 'csv') {
       if (!hasSuperAdminPermission(auth.user.role, 'analytics:read')) {
@@ -201,6 +228,7 @@ export async function GET(request: Request) {
       success: true,
       data: {
         range,
+        gatewaySummary,
         kpis: {
           totalLeads: leads.length,
           newLeadsLast7Days: scopedLeads.filter(
