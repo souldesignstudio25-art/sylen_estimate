@@ -27,9 +27,16 @@ export async function GET(request: Request) {
     const stageId = url.searchParams.get('stageId') || ''
     const priority = url.searchParams.get('priority') || ''
     const assignedToUid = url.searchParams.get('assignedToUid') || ''
-    const limit = Math.min(Number(url.searchParams.get('limit')) || 250, 1000)
+    const crmStatusParam = (url.searchParams.get('crmStatus') || 'active') as
+      | 'active'
+      | 'removed'
+      | 'all'
+    const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
+    const limit = Math.min(Number(url.searchParams.get('limit')) || 50, 500)
 
-    const { leads, stages } = await loadEnrichedLeads(db)
+    const { leads, stages, activeCount, removedCount } = await loadEnrichedLeads(db, {
+      crmStatus: crmStatusParam,
+    })
 
     const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
     let filtered = canReadAll
@@ -62,10 +69,24 @@ export async function GET(request: Request) {
       )
     }
 
+    const totalCount = filtered.length
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit))
+    const offset = (page - 1) * limit
+
     return NextResponse.json({
       success: true,
-      data: filtered.slice(0, limit),
-      totalCount: filtered.length,
+      data: filtered.slice(offset, offset + limit),
+      totalCount,
+      counts: {
+        active: activeCount,
+        removed: removedCount,
+      },
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages,
+      },
       stages,
     })
   } catch (error) {

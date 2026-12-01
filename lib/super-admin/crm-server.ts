@@ -529,6 +529,7 @@ export async function provisionCrmForApprovedEstimate(
   const slaHours = stageObj?.defaultSlaHours || settings.defaultResponseSlaHours || 4
   const slaDueAt = new Date(new Date(createdAt).getTime() + slaHours * 3600_000).toISOString()
 
+  const isHeldRemoved = customer.crmStatus === 'removed'
   const crmRecord: LeadManagementRecord = {
     estimateId: estimate.estimateId,
     customerId: customer.customerId,
@@ -547,6 +548,17 @@ export async function provisionCrmForApprovedEstimate(
     verifiedContractAmount: null,
     revenueVerified: false,
     isArchived: false,
+    crmStatus: isHeldRemoved ? 'removed' : 'active',
+    ...(isHeldRemoved
+      ? {
+          removedAt: customer.crmRemovedAt || now,
+          removedByUid: customer.crmRemovedByUid,
+          removedByEmail: customer.crmRemovedByEmail,
+          removalReason:
+            customer.crmRemovalReason ||
+            'Held in Removed Leads: customer was previously removed from CRM.',
+        }
+      : {}),
     createdAt,
     updatedAt: now,
     updatedBy: actorEmail,
@@ -604,13 +616,39 @@ export async function syncLeadOnEstimateCreated(estimate: EstimateRecord): Promi
       return
     }
 
-    // Future enquiry from an ALREADY APPROVED customer: automatically publish into Super Admin CRM dossier
+    // Future enquiry from an ALREADY APPROVED customer:
+    // If customer's CRM was previously removed, attach to group & hold in removed state (never silently restore into active CRM).
     const crm = await provisionCrmForApprovedEstimate(
       db,
       estimate,
       customer,
       'system:approved_customer_repeat_enquiry'
     )
+
+    if (customer.crmStatus === 'removed') {
+      await recordLeadActivity(db, {
+        estimateId: estimate.estimateId,
+        customerId: customer.customerId,
+        type: 'customer_linked',
+        summary: `New repeat enquiry attached to removed CRM customer ${customer.fullName} (held in Removed Leads)`,
+        details: `Previous removal preserved. Explicitly click 'Restore to CRM' to reactivate.`,
+        actorUid: 'system',
+        actorName: 'SYLEN Platform',
+        actorEmail: 'system@sdesign.co.in',
+        metadata: {
+          customerId: customer.customerId,
+          crmStatus: 'removed',
+        },
+      })
+      await recordGatewayAudit(db, {
+        adminUid: 'system',
+        adminEmail: 'system@sdesign.co.in',
+        action: 'FUTURE_ENQUIRY_HELD_CRM_REMOVED',
+        documentId: customer.customerId,
+        updatedData: { estimateId: estimate.estimateId, crmStatus: 'removed' },
+      })
+      return
+    }
 
     await recordLeadActivity(db, {
       estimateId: estimate.estimateId,
@@ -701,11 +739,17 @@ export async function ensureLeadCrmForEstimate(
  * Loads ONLY approved Super Admin customers and their associated estimates (`superAdminApprovalStatus === 'approved'`).
  * Pending and rejected customer groups are strictly excluded on the server.
  */
-export async function loadEnrichedLeads(db: Firestore): Promise<{
+export async function loadEnrichedLeads(
+  db: Firestore,
+  options?: { crmStatus?: 'active' | 'removed' | 'all' }
+): Promise<{
   leads: EnrichedLeadRecord[]
   stages: PipelineStage[]
   customersMap: Map<string, CustomerRecord>
+  activeCount: number
+  removedCount: number
 }> {
+  const filterMode = options?.crmStatus ?? 'active'
   const [estimatesSnap, leadMgmtSnap, customersSnap, stages] = await Promise.all([
     db.collection('estimates').where('isDeleted', '==', false).get(),
     db.collection('leadManagement').get(),
@@ -735,7 +779,7 @@ export async function loadEnrichedLeads(db: Firestore): Promise<{
 
   const stageById = new Map(stages.map((s) => [s.id, s]))
 
-  const leads: EnrichedLeadRecord[] = []
+  const allApprovedLeads: EnrichedLeadRecord[] = []
   estimatesSnap.docs.forEach((doc: QueryDocumentSnapshot) => {
     const est = doc.data() as EstimateRecord
     const existingMgmt = mgmtMap.get(est.estimateId)
@@ -763,11 +807,12 @@ export async function loadEnrichedLeads(db: Firestore): Promise<{
       verifiedContractAmount: null,
       revenueVerified: false,
       isArchived: false,
+      crmStatus: approvedCustomer.crmStatus === 'removed' ? 'removed' : 'active',
       createdAt: est.createdAt,
       updatedAt: est.updatedAt || est.createdAt,
     }
 
-    leads.push({
+    allApprovedLeads.push({
       estimateId: est.estimateId,
       fullName: est.fullName,
       e164PhoneNumber: est.e164PhoneNumber,
@@ -792,9 +837,19 @@ export async function loadEnrichedLeads(db: Firestore): Promise<{
     })
   })
 
+  const activeCount = allApprovedLeads.filter((l) => l.crm.crmStatus !== 'removed').length
+  const removedCount = allApprovedLeads.filter((l) => l.crm.crmStatus === 'removed').length
+
+  const leads =
+    filterMode === 'all'
+      ? allApprovedLeads
+      : filterMode === 'removed'
+        ? allApprovedLeads.filter((l) => l.crm.crmStatus === 'removed')
+        : allApprovedLeads.filter((l) => l.crm.crmStatus !== 'removed')
+
   leads.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   )
 
-  return { leads, stages, customersMap: approvedCustomersMap }
+  return { leads, stages, customersMap: approvedCustomersMap, activeCount, removedCount }
 }

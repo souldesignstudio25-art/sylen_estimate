@@ -152,6 +152,11 @@ export default function SuperAdminCustomerDetailPage() {
                         <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px]">
                           {crm.pipelineStageName}
                         </span>
+                        {crm.crmStatus === 'removed' && (
+                          <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-semibold">
+                            Removed from CRM
+                          </span>
+                        )}
                       </div>
                       <p className="text-slate-400 mt-1">
                         Quote: ₹{(estimate.estimatedMinPrice || 0).toLocaleString('en-IN')} – ₹

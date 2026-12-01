@@ -43,10 +43,19 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url)
     const scope = url.searchParams.get('scope') || 'all' // today | upcoming | overdue | completed | mine | all
-    const [snap, customersSnap] = await Promise.all([
+    const [snap, customersSnap, mgmtSnap] = await Promise.all([
       db.collection('followUpTasks').get(),
       db.collection('customers').get(),
+      db.collection('leadManagement').get(),
     ])
+
+    const removedLeadIds = new Set<string>()
+    mgmtSnap.docs.forEach((doc: QueryDocumentSnapshot) => {
+      const m = doc.data()
+      if (m.crmStatus === 'removed') {
+        removedLeadIds.add(doc.id)
+      }
+    })
 
     const approvedCustomerIds = new Set<string>()
     const approvedEstimateIds = new Set<string>()
@@ -60,11 +69,16 @@ export async function GET(request: Request) {
 
     let tasks = snap.docs
       .map((d: QueryDocumentSnapshot) => d.data() as FollowUpTaskRecord)
-      .filter(
-        (t) =>
+      .filter((t) => {
+        const isApproved =
           (t.customerId && approvedCustomerIds.has(t.customerId)) ||
           approvedEstimateIds.has(t.estimateId)
-      )
+        if (!isApproved) return false
+        // Exclude suppressed or removed-lead pending reminders from active queues, preserving completed history
+        const isRemovedLead = removedLeadIds.has(t.estimateId) || t.suppressedByCrmRemoval
+        if (isRemovedLead && t.status !== 'Completed') return false
+        return true
+      })
     const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
     if (!canReadAll) {
       tasks = tasks.filter(
@@ -161,6 +175,15 @@ export async function POST(request: Request) {
       )
     }
     const { crm, customer } = crmContext
+    if (crm.crmStatus === 'removed') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Cannot schedule active follow-up reminders on a lead removed from CRM.',
+        },
+        { status: 409 }
+      )
+    }
 
     if (
       !hasSuperAdminPermission(auth.user.role, 'leads:read_all') &&

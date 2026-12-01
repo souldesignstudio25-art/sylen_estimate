@@ -24,13 +24,31 @@ export async function GET(request: Request) {
     const range = url.searchParams.get('range') || '30d' // 7d | 30d | 90d | all
     const format = url.searchParams.get('format') || 'json'
 
-    const [{ leads: allLeads, stages, customersMap }, tasksSnap, allCustomersSnap, allEstimatesCountSnap] =
+    const [{ leads: allApprovedLeads, stages, customersMap, removedCount }, tasksSnap, allCustomersSnap, allEstimatesCountSnap] =
       await Promise.all([
-        loadEnrichedLeads(db),
+        loadEnrichedLeads(db, { crmStatus: 'all' }),
         db.collection('followUpTasks').get(),
         db.collection('customers').get(),
         db.collection('estimates').where('isDeleted', '==', false).count().get(),
       ])
+
+    const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
+    const allScopedApproved = canReadAll
+      ? allApprovedLeads
+      : allApprovedLeads.filter((l) => l.crm.assignedToUid === auth.user!.uid)
+    // Active CRM leads only (excludes removed leads from active pipeline counts & funnels)
+    const scopedLeads = allScopedApproved.filter((l) => l.crm.crmStatus !== 'removed')
+
+    const nowMs = Date.now()
+    const daysMap: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 }
+    const cutoffMs = daysMap[range] ? nowMs - daysMap[range] * 86_400_000 : 0
+
+    const leads = cutoffMs
+      ? scopedLeads.filter((l) => new Date(l.createdAt).getTime() >= cutoffMs)
+      : scopedLeads
+    const historicalAllInWindow = cutoffMs
+      ? allScopedApproved.filter((l) => new Date(l.createdAt).getTime() >= cutoffMs)
+      : allScopedApproved
 
     const allCustomerGroups = allCustomersSnap.docs
       .map((d: QueryDocumentSnapshot) => d.data() as CustomerRecord)
@@ -45,31 +63,18 @@ export async function GET(request: Request) {
       rejectedGroups: allCustomerGroups.filter((c) => c.verificationStatus === 'rejected').length,
       approvedSuperAdminCustomers: allCustomerGroups.filter((c) => isCustomerApprovedForSuperAdmin(c))
         .length,
-      totalApprovedEnquiries: allLeads.length,
+      totalApprovedEnquiries: scopedLeads.length,
+      removedCrmLeads: removedCount,
     }
 
-    const canReadAll = hasSuperAdminPermission(auth.user.role, 'leads:read_all')
-    const scopedLeads = canReadAll
-      ? allLeads
-      : allLeads.filter((l) => l.crm.assignedToUid === auth.user!.uid)
-
-    const nowMs = Date.now()
-    const daysMap: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 }
-    const cutoffMs = daysMap[range] ? nowMs - daysMap[range] * 86_400_000 : 0
-
-    const leads = cutoffMs
-      ? scopedLeads.filter((l) => new Date(l.createdAt).getTime() >= cutoffMs)
-      : scopedLeads
-
-    const approvedCustomerIds = new Set(customersMap.keys())
-    const approvedEstimateIds = new Set(allLeads.map((l) => l.estimateId))
+    const activeLeadIdSet = new Set(scopedLeads.map((l) => l.estimateId))
 
     const tasks = tasksSnap.docs
       .map((d: QueryDocumentSnapshot) => d.data() as FollowUpTaskRecord)
       .filter(
         (t) =>
-          ((t.customerId && approvedCustomerIds.has(t.customerId)) ||
-            approvedEstimateIds.has(t.estimateId)) &&
+          !t.suppressedByCrmRemoval &&
+          activeLeadIdSet.has(t.estimateId) &&
           (canReadAll || t.assignedToUid === auth.user!.uid)
       )
 
@@ -130,7 +135,8 @@ export async function GET(request: Request) {
     const activeLeads = leads.filter(
       (l) => l.crm.pipelineStageId !== 'converted' && l.crm.pipelineStageId !== 'lost'
     )
-    const convertedLeads = leads.filter((l) => l.crm.pipelineStageId === 'converted')
+    // Historical won deals & Verified Revenue remain accurate even if a won lead was later archived/removed from active CRM
+    const convertedLeads = historicalAllInWindow.filter((l) => l.crm.pipelineStageId === 'converted')
     const lostLeads = leads.filter((l) => l.crm.pipelineStageId === 'lost')
 
     const totalEstimatedPipelineMin = activeLeads.reduce(
@@ -145,8 +151,7 @@ export async function GET(request: Request) {
     const allQuotedMin = leads.reduce((sum, l) => sum + (l.estimatedMinPrice || 0), 0)
     const allQuotedMax = leads.reduce((sum, l) => sum + (l.estimatedMaxPrice || 0), 0)
 
-    // Verified Revenue is strictly kept separate from estimated quotation totals
-    const verifiedDeals = leads.filter(
+    const verifiedDeals = historicalAllInWindow.filter(
       (l) => l.crm.revenueVerified === true && typeof l.crm.verifiedContractAmount === 'number'
     )
     const verifiedRevenueAmount = verifiedDeals.reduce(

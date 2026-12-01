@@ -13,6 +13,9 @@ export type SuperAdminPermission =
   | 'leads:read_assigned'
   | 'leads:write'
   | 'leads:assign'
+  | 'leads:remove'
+  | 'leads:bulk_remove'
+  | 'leads:restore'
   | 'leads:delete'
   | 'customers:read'
   | 'customers:write'
@@ -110,6 +113,14 @@ export interface CustomerRecord {
   linkedSuperAdminCustomerId?: string
   leadOwnerUid?: string
   leadOwnerName?: string
+  crmStatus?: 'active' | 'removed'
+  crmRemovedAt?: string
+  crmRemovedByUid?: string
+  crmRemovedByEmail?: string
+  crmRemovalReason?: string
+  crmRestoredAt?: string
+  crmRestoredByUid?: string
+  crmRestoredByEmail?: string
   notes?: string
   duplicateCandidateIds?: string[]
   mergedIntoCustomerId?: string
@@ -139,6 +150,15 @@ export interface LeadManagementRecord {
   firstResponseAt?: string
   firstResponseMinutes?: number | null
   isArchived?: boolean
+  crmStatus?: 'active' | 'removed'
+  removedAt?: string
+  removedByUid?: string
+  removedByEmail?: string
+  removalReason?: string
+  previousStageIdBeforeRemoval?: string
+  restoredAt?: string
+  restoredByUid?: string
+  restoredByEmail?: string
   createdAt: string
   updatedAt: string
   updatedBy?: string
@@ -217,6 +237,7 @@ export interface FollowUpTaskRecord {
   completedAt?: string
   completedByUid?: string
   reminderSentAt?: string
+  suppressedByCrmRemoval?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -224,6 +245,8 @@ export interface FollowUpTaskRecord {
 export type AutomationEventType =
   | 'customer.lead_group_approved'
   | 'customer.new_enquiry_received'
+  | 'crm.lead_removed'
+  | 'crm.lead_restored'
   | 'lead.created'
   | 'lead.updated'
   | 'lead.stage_changed'

@@ -32,6 +32,24 @@ export const DEFAULT_AUTOMATION_WORKFLOWS: Omit<AutomationWorkflowSetting, 'upda
     maxRetries: 3,
   },
   {
+    key: 'wf_crm_lead_removed',
+    name: 'CRM Lead Removed Notification',
+    eventType: 'crm.lead_removed',
+    description: 'Fires when a lead is soft-removed from active Super Admin CRM while preserving original records.',
+    enabled: true,
+    webhookPath: '/webhook/sylen/crm-lead-removed',
+    maxRetries: 3,
+  },
+  {
+    key: 'wf_crm_lead_restored',
+    name: 'CRM Lead Restored Notification',
+    eventType: 'crm.lead_restored',
+    description: 'Fires when a removed lead is explicitly restored into active Super Admin CRM.',
+    enabled: true,
+    webhookPath: '/webhook/sylen/crm-lead-restored',
+    maxRetries: 3,
+  },
+  {
     key: 'wf_new_lead_instant_alert',
     name: 'New Lead Instant Notification (Post-Approval)',
     eventType: 'lead.created',
@@ -277,8 +295,9 @@ export async function enqueueAutomationEvent(params: {
   payload: Record<string, unknown>
   idempotencyKey?: string
   dispatchImmediately?: boolean
+  db?: Firestore
 }): Promise<AutomationEventRecord | null> {
-  const db = getAdminDb()
+  const db = params.db || getAdminDb()
   if (!db) return null
 
   const now = new Date().toISOString()
@@ -317,16 +336,17 @@ export async function enqueueAutomationEvent(params: {
   await db.collection('automationEvents').doc(eventId).set(record)
 
   if (params.dispatchImmediately) {
-    return dispatchAutomationEvent(eventId)
+    return dispatchAutomationEvent(eventId, db)
   }
 
   return record
 }
 
 export async function dispatchAutomationEvent(
-  eventId: string
+  eventId: string,
+  dbOverride?: Firestore
 ): Promise<AutomationEventRecord | null> {
-  const db = getAdminDb()
+  const db = dbOverride || getAdminDb()
   if (!db) return null
 
   const eventRef = db.collection('automationEvents').doc(eventId)

@@ -206,6 +206,18 @@ export async function PATCH(
       )
     }
 
+    if (crm.crmStatus === 'removed') {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'CRM_LEAD_REMOVED',
+          error:
+            'This lead was removed from active CRM management. Restore it to CRM before updating pipeline stage or assigning team members.',
+        },
+        { status: 409 }
+      )
+    }
+
     if (body.assignedToUid !== undefined && !hasSuperAdminPermission(auth.user.role, 'leads:assign')) {
       return NextResponse.json(
         { success: false, error: 'Forbidden: Your role cannot reassign leads.' },

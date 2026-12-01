@@ -3,6 +3,7 @@ if (typeof window !== 'undefined') {
 }
 
 import crypto from 'crypto'
+import type { Firestore } from 'firebase-admin/firestore'
 import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin'
 import { hasSuperAdminPermission, isValidSuperAdminRole } from '@/lib/super-admin/rbac'
 import type {
@@ -317,8 +318,9 @@ export async function recordSuperAdminAuditLog(params: {
   previousData?: Record<string, unknown> | null
   updatedData?: Record<string, unknown> | null
   request?: Request
+  db?: Firestore
 }): Promise<void> {
-  const db = getAdminDb()
+  const db = params.db || getAdminDb()
   if (!db) return
 
   try {

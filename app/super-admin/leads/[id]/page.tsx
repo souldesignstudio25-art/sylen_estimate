@@ -14,6 +14,9 @@ import {
   CheckCircle2,
   User,
   ShieldAlert,
+  UserMinus,
+  RotateCcw,
+  X,
 } from 'lucide-react'
 import { SuperAdminLayout } from '@/components/super-admin/super-admin-layout'
 import { superAdminFetch, useSuperAdminAuth } from '@/lib/super-admin/auth-client'
@@ -66,6 +69,11 @@ export default function SuperAdminLeadDetailPage() {
   // Verified contract revenue form
   const [verifiedContract, setVerifiedContract] = useState('')
   const [lostReason, setLostReason] = useState('')
+
+  // CRM Remove Modal
+  const [removeModalOpen, setRemoveModalOpen] = useState(false)
+  const [removalReason, setRemovalReason] = useState('')
+  const [crmStatusBusy, setCrmStatusBusy] = useState(false)
 
   const loadDetail = useCallback(async () => {
     if (!id) return
@@ -195,8 +203,40 @@ export default function SuperAdminLeadDetailPage() {
 
   const canWrite = profile ? hasSuperAdminPermission(profile.role, 'leads:write') : false
   const canAssign = profile ? hasSuperAdminPermission(profile.role, 'leads:assign') : false
+  const canRemove = profile ? hasSuperAdminPermission(profile.role, 'leads:remove') : false
+  const canRestore = profile ? hasSuperAdminPermission(profile.role, 'leads:restore') : false
   const canVerifyRevenue =
     profile?.role === 'Super Admin' || profile?.role === 'Business Manager'
+  const isRemovedFromCrm = data?.crm?.crmStatus === 'removed'
+
+  async function handleCrmStatusAction(action: 'remove' | 'restore') {
+    if (crmStatusBusy) return
+    setCrmStatusBusy(true)
+    try {
+      const res = await superAdminFetch(`/api/super-admin/leads/${id}/crm-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          action === 'remove'
+            ? { action: 'remove', reason: removalReason.trim() || undefined }
+            : { action: 'restore' }
+        ),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        toast.error(json.error || `Failed to ${action} lead.`)
+        return
+      }
+      toast.success(
+        action === 'remove' ? 'Removed from active CRM' : 'Restored to active CRM'
+      )
+      setRemoveModalOpen(false)
+      setRemovalReason('')
+      loadDetail()
+    } finally {
+      setCrmStatusBusy(false)
+    }
+  }
 
   return (
     <SuperAdminLayout
@@ -204,13 +244,39 @@ export default function SuperAdminLeadDetailPage() {
       subtitle={data ? `Estimate ${data.estimate.estimateId}` : 'Loading full enquiry dossier'}
       requiredPermission="leads:read_assigned"
       headerActions={
-        <Link
-          href="/super-admin/leads"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 no-underline"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Leads</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          {data && !isRemovedFromCrm && canRemove && (
+            <button
+              type="button"
+              onClick={() => {
+                setRemovalReason('')
+                setRemoveModalOpen(true)
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-xs font-semibold text-rose-200 cursor-pointer"
+            >
+              <UserMinus className="w-3.5 h-3.5" />
+              <span>Remove from CRM</span>
+            </button>
+          )}
+          {data && isRemovedFromCrm && canRestore && (
+            <button
+              type="button"
+              disabled={crmStatusBusy}
+              onClick={() => handleCrmStatusAction('restore')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Restore to CRM</span>
+            </button>
+          )}
+          <Link
+            href="/super-admin/leads"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 no-underline"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Leads</span>
+          </Link>
+        </div>
       }
     >
       {loading || !data ? (
@@ -218,7 +284,35 @@ export default function SuperAdminLeadDetailPage() {
           {loading ? 'Loading lead profile and timeline...' : 'Lead not available.'}
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="space-y-4">
+          {isRemovedFromCrm && (
+            <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="space-y-0.5">
+                <p className="font-bold text-rose-200">
+                  Removed from Active Super Admin CRM
+                </p>
+                <p className="text-rose-200/80">
+                  {data.crm.removalReason || 'Removed from active CRM'} ·{' '}
+                  {data.crm.removedAt
+                    ? `Removed ${new Date(data.crm.removedAt).toLocaleString('en-IN')}`
+                    : ''}
+                  {data.crm.removedByEmail ? ` by ${data.crm.removedByEmail}` : ''}
+                </p>
+              </div>
+              {canRestore && (
+                <button
+                  type="button"
+                  disabled={crmStatusBusy}
+                  onClick={() => handleCrmStatusAction('restore')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Restore to CRM</span>
+                </button>
+              )}
+            </div>
+          )}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Left / Main Column */}
           <div className="xl:col-span-2 space-y-6">
             {/* Quote & Customer Summary */}
@@ -633,6 +727,81 @@ export default function SuperAdminLeadDetailPage() {
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+          </div>
+        </div>
+      )}
+
+      {removeModalOpen && data && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <UserMinus className="w-4 h-4 text-rose-400" />
+                <span>Remove from CRM</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRemoveModalOpen(false)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-slate-300 leading-relaxed">
+              Remove this lead from the Super Admin CRM? Its original enquiries and customer records will be preserved. This action will remove the lead from active CRM management.
+            </p>
+            <div className="rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-1.5 text-slate-300">
+              <p>
+                <span className="text-slate-500">Customer Name:</span>{' '}
+                <strong className="text-white">{data.estimate.fullName}</strong>
+              </p>
+              <p>
+                <span className="text-slate-500">Mobile Number:</span>{' '}
+                <strong className="font-mono text-white">{data.estimate.e164PhoneNumber}</strong>
+              </p>
+              <p>
+                <span className="text-slate-500">Associated Enquiries:</span>{' '}
+                <strong className="text-white">{data.customer.totalEnquiries}</strong>
+              </p>
+              <p>
+                <span className="text-slate-500">Current Stage:</span>{' '}
+                <strong className="text-amber-300">{data.crm.pipelineStageName}</strong>
+              </p>
+              <p>
+                <span className="text-slate-500">Assigned Member:</span>{' '}
+                <strong className="text-white">{data.crm.assignedToName || 'Unassigned'}</strong>
+              </p>
+            </div>
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">
+                Removal Reason (optional)
+              </label>
+              <input
+                type="text"
+                value={removalReason}
+                onChange={(e) => setRemovalReason(e.target.value)}
+                placeholder="Reason for removing lead from active CRM..."
+                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRemoveModalOpen(false)}
+                className="px-3.5 py-2 rounded-lg border border-slate-700 text-slate-300 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={crmStatusBusy}
+                onClick={() => handleCrmStatusAction('remove')}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {crmStatusBusy ? 'Removing...' : 'Confirm Remove from CRM'}
+              </button>
             </div>
           </div>
         </div>

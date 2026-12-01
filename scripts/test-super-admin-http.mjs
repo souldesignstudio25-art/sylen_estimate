@@ -64,6 +64,28 @@ try {
     'Unauthenticated POST /api/admin/enquiries/bulk blocked',
     401
   )
+  check(
+    (
+      await fetch(`${BASE}/api/super-admin/leads/bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'remove', estimateIds: ['est_1'] }),
+      })
+    ).status === 401,
+    'Unauthenticated POST /api/super-admin/leads/bulk blocked',
+    401
+  )
+  check(
+    (
+      await fetch(`${BASE}/api/super-admin/leads/est_1/crm-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'remove' }),
+      })
+    ).status === 401,
+    'Unauthenticated POST /api/super-admin/leads/[id]/crm-status blocked',
+    401
+  )
 
   const protectedPaths = [
     '/api/super-admin/leads',
