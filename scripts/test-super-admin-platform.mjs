@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import crypto from 'crypto'
 import { registerHooks } from 'node:module'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // Ensure session signing test works offline without modifying .env
 process.env.SUPER_ADMIN_SESSION_SECRET =
@@ -15,9 +15,7 @@ registerHooks({
     if (target.startsWith('@/')) {
       target = pathToFileURL(path.join(process.cwd(), target.slice(2))).href
     } else if ((target.startsWith('./') || target.startsWith('../')) && context.parentURL) {
-      const parentDir = path.dirname(
-        new URL(context.parentURL).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-      )
+      const parentDir = path.dirname(fileURLToPath(context.parentURL))
       const candidate = path.resolve(parentDir, target)
       if (!fs.existsSync(candidate) && fs.existsSync(candidate + '.ts')) {
         target = pathToFileURL(candidate + '.ts').href
@@ -29,7 +27,7 @@ registerHooks({
       !target.endsWith('.mjs') &&
       target.startsWith('file://')
     ) {
-      const p = new URL(target).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+      const p = fileURLToPath(target)
       if (fs.existsSync(p + '.ts')) target = target + '.ts'
     }
     return nextResolve(target, context)

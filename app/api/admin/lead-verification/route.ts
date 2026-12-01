@@ -6,6 +6,12 @@ import {
   computeVerificationDashboardSummary,
   syncHistoricalEnquiriesToVerificationGroups,
 } from '@/lib/crm/verification-gateway'
+import {
+  buildCustomerSyncSummary,
+  getSuperAdminSyncConfig,
+  sanitizeSyncError,
+  type NormalAdminSyncEventRecord,
+} from '@/lib/integrations/super-admin-sync'
 import { getAdminDb } from '@/lib/firebase/admin'
 import type { CustomerRecord } from '@/types/super-admin'
 
@@ -52,10 +58,15 @@ export async function GET(request: Request) {
     // Ensure any ungrouped historical/new estimates appear in Lead Verification as pending review
     await syncHistoricalEnquiriesToVerificationGroups(db, 'system', 'system@sylen.enquiries')
 
-    const [customersSnap, estimatesCountSnap] = await Promise.all([
+    const [customersSnap, estimatesCountSnap, syncEventsSnap] = await Promise.all([
       db.collection('customers').get(),
       db.collection('estimates').where('isDeleted', '==', false).count().get(),
+      db.collection('normalAdminSyncEvents').get(),
     ])
+
+    const allSyncEvents = syncEventsSnap.docs.map(
+      (doc: QueryDocumentSnapshot) => doc.data() as NormalAdminSyncEventRecord
+    )
 
     const allCustomers = customersSnap.docs
       .map((doc: QueryDocumentSnapshot) => doc.data() as CustomerRecord)
@@ -80,13 +91,22 @@ export async function GET(request: Request) {
     const totalCount = filtered.length
     const totalPages = Math.max(1, Math.ceil(totalCount / limit))
     const offset = (page - 1) * limit
-    const paginated = filtered.slice(offset, offset + limit)
+    const paginated = filtered.slice(offset, offset + limit).map((group) => ({
+      ...group,
+      syncSummary: buildCustomerSyncSummary(group, allSyncEvents),
+    }))
+    const syncCfg = getSuperAdminSyncConfig()
 
     return NextResponse.json({
       success: true,
       data: {
         summary,
         groups: paginated,
+        syncConfig: {
+          configured: syncCfg.configured,
+          targetHostMasked: syncCfg.targetHostMasked,
+          reason: syncCfg.reason ? sanitizeSyncError(syncCfg.reason) : null,
+        },
         counts: {
           activeCount,
           deletedCount,

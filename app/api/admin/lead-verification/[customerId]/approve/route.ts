@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { authenticateAdminRequest } from '@/lib/auth/server'
 import { approveCustomerGroupForSuperAdmin } from '@/lib/crm/verification-gateway'
 import { getAdminDb } from '@/lib/firebase/admin'
+import { sanitizeOutboxEventForAdmin } from '@/lib/integrations/super-admin-sync'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,8 +44,11 @@ export async function POST(
     return NextResponse.json({
       success: true,
       alreadyApproved: result.alreadyApproved,
+      syncedToSuperAdmin: result.syncSummary?.displayStatus === 'synchronized',
       data: result.customer,
       linkedEstimatesCount: result.linkedEstimatesCount,
+      syncSummary: result.syncSummary || null,
+      syncEvent: result.syncEvent ? sanitizeOutboxEventForAdmin(result.syncEvent) : null,
     })
   } catch (error) {
     console.error('Error approving customer group for Super Admin:', error)

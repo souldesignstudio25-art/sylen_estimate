@@ -12,7 +12,13 @@ import {
   recordLeadActivity,
 } from '@/lib/super-admin/crm-server'
 import { enqueueAutomationEvent } from '@/lib/super-admin/n8n-server'
-import { queueCustomerApprovedSync } from '@/lib/integrations/super-admin-sync'
+import {
+  buildCustomerSyncSummary,
+  queueCustomerApprovedSync,
+  sanitizeSyncError,
+  type CustomerSyncSummary,
+  type NormalAdminSyncEventRecord,
+} from '@/lib/integrations/super-admin-sync'
 import type { EstimateRecord } from '@/types'
 import type { CustomerRecord } from '@/types/super-admin'
 
@@ -114,6 +120,7 @@ export async function approveCustomerGroupForSuperAdmin(
     customerId: string
     adminUid: string
     adminEmail: string
+    fetchImpl?: typeof fetch
   }
 ): Promise<{
   success: boolean
@@ -122,6 +129,8 @@ export async function approveCustomerGroupForSuperAdmin(
   error?: string
   customer?: CustomerRecord
   linkedEstimatesCount?: number
+  syncEvent?: NormalAdminSyncEventRecord | null
+  syncSummary?: CustomerSyncSummary
 }> {
   const custRef = db.collection('customers').doc(params.customerId)
   const now = new Date().toISOString()
@@ -238,6 +247,14 @@ export async function approveCustomerGroupForSuperAdmin(
     await provisionCrmForApprovedEstimate(db, est, approvedCustomer, params.adminEmail)
   }
 
+  const finalCustomer: CustomerRecord = {
+    ...approvedCustomer,
+    linkedEstimateIds: validEstimates.map((e) => e.estimateId),
+    enquiryCategories: Array.from(categoriesSet),
+  }
+
+  let syncEvent: NormalAdminSyncEventRecord | null = null
+
   if (!alreadyApproved) {
     for (const est of validEstimates) {
       await recordLeadActivity(db, {
@@ -291,29 +308,64 @@ export async function approveCustomerGroupForSuperAdmin(
       },
     })
 
-    // Enqueue durable HMAC-signed sync to standalone Super Admin Express/MongoDB backend
-    await queueCustomerApprovedSync(db, {
-      customer: {
-        ...approvedCustomer,
-        linkedEstimateIds: validEstimates.map((e) => e.estimateId),
-        enquiryCategories: Array.from(categoriesSet),
-      },
-      estimates: validEstimates,
-      approvedByAdminUid: params.adminUid,
-      approvedByAdminEmail: params.adminEmail,
-      approvedAt: now,
-    }).catch((err) => console.error('Non-blocking Super Admin customer approval sync error:', err))
+    // Enqueue & dispatch durable HMAC-signed sync to standalone Super Admin Express/MongoDB backend
+    try {
+      syncEvent = await queueCustomerApprovedSync(db, {
+        customer: finalCustomer,
+        estimates: validEstimates,
+        approvedByAdminUid: params.adminUid,
+        approvedByAdminEmail: params.adminEmail,
+        approvedAt: now,
+        fetchImpl: params.fetchImpl,
+      })
+    } catch (err) {
+      console.error('Non-blocking Super Admin customer approval sync error:', err)
+    }
+  } else {
+    // Already approved locally: verify whether remote sync already succeeded; if not, retry synchronization
+    try {
+      const outboxSnap = await db.collection('normalAdminSyncEvents').get()
+      const events = outboxSnap.docs.map(
+        (d: QueryDocumentSnapshot) => d.data() as NormalAdminSyncEventRecord
+      )
+      const existingSummary = buildCustomerSyncSummary(finalCustomer, events)
+      if (existingSummary.displayStatus !== 'synchronized') {
+        syncEvent = await queueCustomerApprovedSync(db, {
+          customer: finalCustomer,
+          estimates: validEstimates,
+          approvedByAdminUid: approvedCustomer.approvedByAdminUid || params.adminUid,
+          approvedByAdminEmail: approvedCustomer.approvedByAdminEmail || params.adminEmail,
+          approvedAt: approvedCustomer.approvedAt || now,
+          fetchImpl: params.fetchImpl,
+        })
+      } else if (existingSummary.syncEventId) {
+        syncEvent =
+          events.find((e) => e.syncEventId === existingSummary.syncEventId) || null
+      }
+    } catch (err) {
+      console.error('Non-blocking Super Admin re-sync check error:', err)
+    }
+  }
+
+  const syncSummary = buildCustomerSyncSummary(
+    finalCustomer,
+    syncEvent ? [syncEvent] : []
+  )
+  if (!syncEvent && !alreadyApproved && syncSummary.displayStatus === 'pending') {
+    syncSummary.displayStatus = 'failed'
+    syncSummary.displayLabel = 'Synchronization Failed'
+    syncSummary.lastErrorSummary =
+      sanitizeSyncError('Unable to enqueue Super Admin sync event.') ||
+      'Unable to enqueue Super Admin sync event.'
   }
 
   return {
     success: true,
     alreadyApproved,
-    customer: {
-      ...approvedCustomer,
-      linkedEstimateIds: validEstimates.map((e) => e.estimateId),
-      enquiryCategories: Array.from(categoriesSet),
-    },
+    customer: finalCustomer,
     linkedEstimatesCount: validEstimates.length,
+    syncEvent,
+    syncSummary,
   }
 }
 

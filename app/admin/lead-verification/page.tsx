@@ -56,10 +56,55 @@ interface DossierAuditItem {
   updatedData?: Record<string, unknown> | null
 }
 
+interface CustomerSyncSummary {
+  displayStatus:
+    | 'not_approved'
+    | 'pending'
+    | 'synchronizing'
+    | 'synchronized'
+    | 'retry_scheduled'
+    | 'failed'
+  displayLabel: string
+  rawStatus: string
+  syncEventId: string | null
+  attempts: number
+  maxAttempts: number
+  lastSyncTime: string | null
+  synchronizedAt: string | null
+  lastAttemptAt: string | null
+  nextRetryAt: string | null
+  lastErrorSummary: string | null
+  externalReference: {
+    customerId: string
+    superAdminCustomerId: string
+    estimateIds: string[]
+  }
+}
+
+interface SyncHistoryItem {
+  syncEventId: string
+  eventType: string
+  status: string
+  attempts: number
+  maxAttempts: number
+  lastHttpStatus: number | null
+  lastError: string | null
+  lastAttemptAt: string | null
+  synchronizedAt: string | null
+  nextRetryAt: string | null
+  createdAt: string
+}
+
+type CustomerGroupWithSync = CustomerRecord & {
+  syncSummary?: CustomerSyncSummary
+}
+
 interface LeadDossier {
   customer: CustomerRecord
   enquiries: EstimateRecord[]
   auditHistory: DossierAuditItem[]
+  syncSummary?: CustomerSyncSummary
+  syncHistory?: SyncHistoryItem[]
 }
 
 function formatINR(amount: number): string {
@@ -89,25 +134,64 @@ function getVerificationBadge(status?: string) {
   }
 }
 
-function getApprovalBadge(status?: string) {
-  if (status === 'approved') {
+function getApprovalBadge(
+  status?: string,
+  syncSummary?: CustomerSyncSummary,
+  isSynchronizing = false
+) {
+  if (isSynchronizing || syncSummary?.displayStatus === 'synchronizing') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-        <Crown className="w-3 h-3" /> Added to Super Admin
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+        <RefreshCw className="w-3 h-3 animate-spin" /> Synchronizing
       </span>
     )
   }
-  return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-      Not Approved
-    </span>
-  )
+  if (status !== 'approved') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+        Not Approved
+      </span>
+    )
+  }
+  switch (syncSummary?.displayStatus) {
+    case 'synchronized':
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <CheckCircle2 className="w-3 h-3" /> Successfully Added to Super Admin
+        </span>
+      )
+    case 'retry_scheduled':
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+          <Clock className="w-3 h-3" /> Retry Scheduled
+        </span>
+      )
+    case 'failed':
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+          <AlertTriangle className="w-3 h-3" /> Synchronization Failed
+        </span>
+      )
+    case 'pending':
+    default:
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <Clock className="w-3 h-3" /> Approved — Synchronization Pending
+        </span>
+      )
+  }
 }
 
 export default function AdminLeadVerificationPage() {
   const { adminProfile } = useAdminAuth()
   const [summary, setSummary] = useState<VerificationSummary | null>(null)
-  const [groups, setGroups] = useState<CustomerRecord[]>([])
+  const [groups, setGroups] = useState<CustomerGroupWithSync[]>([])
+  const [syncConfigStatus, setSyncConfigStatus] = useState<{
+    configured: boolean
+    targetHostMasked: string | null
+    reason: string | null
+  } | null>(null)
+  const [synchronizingCustomerId, setSynchronizingCustomerId] = useState<string | null>(null)
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
     limit: 15,
@@ -178,6 +262,9 @@ export default function AdminLeadVerificationPage() {
       if (res.ok && json.success) {
         setSummary(json.data.summary)
         setGroups(json.data.groups || [])
+        if (json.data.syncConfig) {
+          setSyncConfigStatus(json.data.syncConfig)
+        }
         if (json.data.counts) {
           setCounts(json.data.counts)
         }
@@ -250,6 +337,7 @@ export default function AdminLeadVerificationPage() {
   async function handleConfirmApproval() {
     if (!activeCustomerId) return
     setBusyAction(true)
+    setSynchronizingCustomerId(activeCustomerId)
     try {
       const token = await getAdminIdToken()
       const res = await fetch(`/api/admin/lead-verification/${activeCustomerId}/approve`, {
@@ -259,19 +347,77 @@ export default function AdminLeadVerificationPage() {
       const json = await res.json()
       if (!res.ok || !json.success) {
         toast.error('Approval Failed', {
-          description: json.error || 'Unable to publish group to Super Admin.',
+          description: json.error || 'Unable to approve customer group.',
         })
         return
       }
       setApproveDialogOpen(false)
-      toast.success(
-        json.alreadyApproved ? 'Already Approved' : 'Added to Super Admin CRM',
-        {
-          description: `${json.linkedEstimatesCount || 0} enquiry(ies) are now live in Super Admin.`,
-        }
-      )
+      const syncSummary: CustomerSyncSummary | undefined = json.syncSummary
+      if (json.syncedToSuperAdmin || syncSummary?.displayStatus === 'synchronized') {
+        toast.success('Successfully Added to Super Admin', {
+          description: `${json.linkedEstimatesCount || 0} enquiry(ies) synchronized to Super Admin CRM.`,
+        })
+      } else if (syncSummary?.displayStatus === 'retry_scheduled') {
+        toast.warning('Approved Locally — Retry Scheduled', {
+          description:
+            syncSummary.lastErrorSummary ||
+            'Super Admin backend was temporarily unreachable. Retry has been scheduled.',
+        })
+      } else if (syncSummary?.displayStatus === 'failed') {
+        toast.error('Approved Locally — Synchronization Failed', {
+          description:
+            syncSummary.lastErrorSummary ||
+            'Could not synchronize with Super Admin backend. Use Retry Sync once resolved.',
+        })
+      } else {
+        toast.info('Approved — Synchronization Pending', {
+          description: 'Approval saved locally; synchronization to Super Admin is pending.',
+        })
+      }
       await Promise.all([loadGroups(), openDossier(activeCustomerId)])
     } finally {
+      setSynchronizingCustomerId(null)
+      setBusyAction(false)
+    }
+  }
+
+  async function handleRetryCustomerSync(customerId: string) {
+    setBusyAction(true)
+    setSynchronizingCustomerId(customerId)
+    try {
+      const token = await getAdminIdToken()
+      const res = await fetch('/api/admin/super-admin-sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ customerId }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        toast.error('Retry Failed', {
+          description: json.error || 'Could not dispatch Super Admin synchronization.',
+        })
+        return
+      }
+      const syncSummary: CustomerSyncSummary | undefined = json.data?.syncSummary
+      if (json.syncedToSuperAdmin || syncSummary?.displayStatus === 'synchronized') {
+        toast.success('Successfully Added to Super Admin', {
+          description: 'Customer and all linked enquiries are now synchronized.',
+        })
+      } else if (syncSummary?.displayStatus === 'retry_scheduled') {
+        toast.warning('Retry Scheduled', {
+          description: syncSummary.lastErrorSummary || 'Remote sync failed; retry scheduled.',
+        })
+      } else {
+        toast.error('Synchronization Failed', {
+          description: syncSummary?.lastErrorSummary || 'Synchronization did not complete.',
+        })
+      }
+      await Promise.all([loadGroups(), openDossier(customerId)])
+    } finally {
+      setSynchronizingCustomerId(null)
       setBusyAction(false)
     }
   }
@@ -312,9 +458,26 @@ export default function AdminLeadVerificationPage() {
       })
       const json = await res.json()
       if (res.ok && json.success) {
-        toast.success('Super Admin Outbox Dispatched', {
-          description: `Processed ${json.data.retriedCount || 0} pending/failed sync event(s).`,
-        })
+        const retriedCount = json.data?.retriedCount || 0
+        const synchronizedCount = json.data?.synchronizedCount || 0
+        const failedCount = json.data?.failedCount || 0
+        if (retriedCount === 0) {
+          toast.info('Super Admin Outbox', {
+            description: 'No pending or failed synchronization events to retry.',
+          })
+        } else if (failedCount === 0) {
+          toast.success('Successfully Added to Super Admin', {
+            description: `Synchronized ${synchronizedCount} queued event(s).`,
+          })
+        } else {
+          toast.warning('Super Admin Sync Completed With Errors', {
+            description: `${synchronizedCount} succeeded, ${failedCount} failed or retry scheduled.`,
+          })
+        }
+        await loadGroups()
+        if (activeCustomerId) {
+          await openDossier(activeCustomerId)
+        }
       } else {
         toast.error(json.error || 'Sync retry failed.')
       }
@@ -516,6 +679,25 @@ export default function AdminLeadVerificationPage() {
             </button>
           </div>
         </div>
+
+        {/* Super Admin Integration Configuration Alert (when misconfigured/unconfigured) */}
+        {isSeniorAdmin && syncConfigStatus && !syncConfigStatus.configured && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">
+                  Super Admin Backend Synchronization Is Not Active
+                </p>
+                <p className="text-amber-800 mt-0.5">
+                  {syncConfigStatus.reason ||
+                    'Configure SUPER_ADMIN_API_BASE_URL (HTTPS in production) and SUPER_ADMIN_SYNC_SECRET.'}{' '}
+                  Local verification and approval continue working safely; approved leads remain queued in the outbox until resolved.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 6 Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -854,7 +1036,11 @@ export default function AdminLeadVerificationPage() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        {getApprovalBadge(g.superAdminApprovalStatus)}
+                        {getApprovalBadge(
+                          g.superAdminApprovalStatus,
+                          g.syncSummary,
+                          synchronizingCustomerId === g.customerId
+                        )}
                       </td>
 
                       <td className="py-3.5 px-4 text-right">
@@ -952,7 +1138,11 @@ export default function AdminLeadVerificationPage() {
                 {dossier && (
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     {getVerificationBadge(dossier.customer.verificationStatus)}
-                    {getApprovalBadge(dossier.customer.superAdminApprovalStatus)}
+                    {getApprovalBadge(
+                      dossier.customer.superAdminApprovalStatus,
+                      dossier.syncSummary,
+                      synchronizingCustomerId === dossier.customer.customerId
+                    )}
                     <span className="text-[11px] text-slate-500">
                       {dossier.enquiries.length} enquiry(ies) grouped by mobile
                     </span>
@@ -1132,10 +1322,32 @@ export default function AdminLeadVerificationPage() {
                           )}
 
                         {dossier.customer.superAdminApprovalStatus === 'approved' && (
-                          <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-100 text-indigo-800 font-bold border border-indigo-200">
-                            <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                            <span>Added to Super Admin</span>
-                          </span>
+                          <>
+                            {getApprovalBadge(
+                              dossier.customer.superAdminApprovalStatus,
+                              dossier.syncSummary,
+                              synchronizingCustomerId === dossier.customer.customerId
+                            )}
+                            {dossier.syncSummary?.displayStatus !== 'synchronized' && (
+                              <button
+                                type="button"
+                                disabled={busyAction}
+                                onClick={() =>
+                                  handleRetryCustomerSync(dossier.customer.customerId)
+                                }
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                              >
+                                <RefreshCw
+                                  className={`w-3.5 h-3.5 ${
+                                    synchronizingCustomerId === dossier.customer.customerId
+                                      ? 'animate-spin'
+                                      : ''
+                                  }`}
+                                />
+                                <span>Retry Sync to Super Admin</span>
+                              </button>
+                            )}
+                          </>
                         )}
 
                         {!dossier.customer.isDeleted ? (
@@ -1162,6 +1374,85 @@ export default function AdminLeadVerificationPage() {
                           </button>
                         )}
                       </div>
+
+                      {dossier.customer.superAdminApprovalStatus === 'approved' && dossier.syncSummary && (
+                        <div className="rounded-lg bg-white border border-indigo-200/80 p-3 space-y-2 text-[11px]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-800">
+                              Super Admin Sync Status:{' '}
+                              <span className="text-indigo-700">
+                                {synchronizingCustomerId === dossier.customer.customerId
+                                  ? 'Synchronizing'
+                                  : dossier.syncSummary.displayLabel}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              disabled={busyAction}
+                              onClick={() => handleRetryCustomerSync(dossier.customer.customerId)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer disabled:opacity-50"
+                            >
+                              <RefreshCw
+                                className={`w-3 h-3 ${
+                                  synchronizingCustomerId === dossier.customer.customerId
+                                    ? 'animate-spin'
+                                    : ''
+                                }`}
+                              />
+                              <span>
+                                {dossier.syncSummary.displayStatus === 'synchronized'
+                                  ? 'Re-sync'
+                                  : 'Retry Sync'}
+                              </span>
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-600">
+                            <p>
+                              <span className="text-slate-400">Last Sync Time:</span>{' '}
+                              <strong className="text-slate-800">
+                                {dossier.syncSummary.lastSyncTime
+                                  ? new Date(dossier.syncSummary.lastSyncTime).toLocaleString('en-IN')
+                                  : 'Not attempted yet'}
+                              </strong>
+                            </p>
+                            <p>
+                              <span className="text-slate-400">Attempt Count:</span>{' '}
+                              <strong className="text-slate-800">
+                                {dossier.syncSummary.attempts} / {dossier.syncSummary.maxAttempts}
+                              </strong>
+                            </p>
+                            <p className="sm:col-span-2">
+                              <span className="text-slate-400">External Reference:</span>{' '}
+                              <code className="font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">
+                                {dossier.syncSummary.externalReference.superAdminCustomerId}
+                              </code>{' '}
+                              <span className="text-slate-500">
+                                ({dossier.syncSummary.externalReference.estimateIds.length} estimate ref
+                                {dossier.syncSummary.externalReference.estimateIds.length === 1 ? '' : 's'}
+                                {dossier.syncSummary.externalReference.estimateIds.length > 0
+                                  ? `: ${dossier.syncSummary.externalReference.estimateIds.slice(0, 3).join(', ')}${
+                                      dossier.syncSummary.externalReference.estimateIds.length > 3 ? '…' : ''
+                                    }`
+                                  : ''}
+                                )
+                              </span>
+                            </p>
+                          </div>
+                          {dossier.syncSummary.nextRetryAt &&
+                            dossier.syncSummary.displayStatus === 'retry_scheduled' && (
+                              <p className="text-amber-700">
+                                Next scheduled retry:{' '}
+                                {new Date(dossier.syncSummary.nextRetryAt).toLocaleString('en-IN')}
+                              </p>
+                            )}
+                          {dossier.syncSummary.lastErrorSummary && (
+                            <div className="rounded bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-rose-800">
+                              <strong>Last Error Summary:</strong>{' '}
+                              {dossier.syncSummary.lastErrorSummary}
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {dossier.customer.isDeleted && (
                         <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-rose-900 space-y-1">
@@ -1518,7 +1809,7 @@ export default function AdminLeadVerificationPage() {
                 onClick={handleConfirmApproval}
                 className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer disabled:opacity-50"
               >
-                {busyAction ? 'Publishing...' : 'Confirm & Add to Super Admin'}
+                {busyAction ? 'Synchronizing...' : 'Confirm & Add to Super Admin'}
               </button>
             </div>
           </div>

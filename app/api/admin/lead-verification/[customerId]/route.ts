@@ -7,7 +7,13 @@ import {
   softDeleteVerificationGroups,
 } from '@/lib/crm/verification-deletion'
 import { recordVerificationAudit } from '@/lib/crm/verification-gateway'
-import { queueCustomerApprovalRevokedSync } from '@/lib/integrations/super-admin-sync'
+import {
+  buildCustomerSyncSummary,
+  isSyncEventForCustomer,
+  queueCustomerApprovalRevokedSync,
+  sanitizeOutboxEventForAdmin,
+  type NormalAdminSyncEventRecord,
+} from '@/lib/integrations/super-admin-sync'
 import { buildCustomerIdFromEstimate } from '@/lib/super-admin/crm-server'
 import { getAdminDb } from '@/lib/firebase/admin'
 import type { EstimateRecord } from '@/types'
@@ -104,10 +110,13 @@ export async function GET(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
 
-    const auditSnap = await db
-      .collection('auditLogs')
-      .where('documentId', '==', customerId)
-      .get()
+    const [auditSnap, syncSnap] = await Promise.all([
+      db
+        .collection('auditLogs')
+        .where('documentId', '==', customerId)
+        .get(),
+      db.collection('normalAdminSyncEvents').get(),
+    ])
 
     const auditHistory = auditSnap.docs
       .map((d: QueryDocumentSnapshot) => ({ id: d.id, ...d.data() }))
@@ -118,16 +127,32 @@ export async function GET(
       )
       .slice(0, 40)
 
+    const normalizedCustomer: CustomerRecord = {
+      ...customer,
+      verificationStatus: customer.verificationStatus || 'pending',
+      superAdminApprovalStatus: customer.superAdminApprovalStatus || 'not_approved',
+    }
+    const allSyncEvents = syncSnap.docs.map(
+      (d: QueryDocumentSnapshot) => d.data() as NormalAdminSyncEventRecord
+    )
+    const customerSyncEvents = allSyncEvents
+      .filter((ev) => isSyncEventForCustomer(ev, normalizedCustomer))
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt || b.createdAt).getTime() -
+          new Date(a.updatedAt || a.createdAt).getTime()
+      )
+    const syncSummary = buildCustomerSyncSummary(normalizedCustomer, customerSyncEvents)
+    const syncHistory = customerSyncEvents.slice(0, 15).map(sanitizeOutboxEventForAdmin)
+
     return NextResponse.json({
       success: true,
       data: {
-        customer: {
-          ...customer,
-          verificationStatus: customer.verificationStatus || 'pending',
-          superAdminApprovalStatus: customer.superAdminApprovalStatus || 'not_approved',
-        },
+        customer: normalizedCustomer,
         enquiries,
         auditHistory,
+        syncSummary,
+        syncHistory,
       },
     })
   } catch (error) {

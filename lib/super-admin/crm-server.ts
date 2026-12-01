@@ -656,10 +656,30 @@ export async function syncLeadOnEstimateCreated(estimate: EstimateRecord): Promi
     )
 
     // Sync repeat enquiry from already-approved customer into standalone Super Admin Express backend
+    // Include all valid linked estimates so historical references self-heal if an earlier sync was missed
+    const allCustomerEstimates: EstimateRecord[] = [estimate]
+    const seenEstIds = new Set<string>([estimate.estimateId])
+    for (const linkedId of customer.linkedEstimateIds || []) {
+      if (seenEstIds.has(linkedId)) continue
+      try {
+        const linkedSnap = await db.collection('estimates').doc(linkedId).get()
+        if (linkedSnap.exists) {
+          const linkedEst = linkedSnap.data() as EstimateRecord
+          if (!linkedEst.isDeleted) {
+            allCustomerEstimates.push(linkedEst)
+            seenEstIds.add(linkedId)
+          }
+        }
+      } catch {
+        // continue with remaining estimates
+      }
+    }
+
     const { queueApprovedCustomerNewEnquirySync } = await import('@/lib/integrations/super-admin-sync')
     await queueApprovedCustomerNewEnquirySync(db, {
       customer,
       estimate,
+      allEstimates: allCustomerEstimates,
     }).catch((syncErr) =>
       console.error('Non-blocking Super Admin repeat enquiry sync error:', syncErr)
     )
