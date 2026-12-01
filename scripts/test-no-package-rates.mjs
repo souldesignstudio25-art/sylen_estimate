@@ -53,7 +53,7 @@ assert(!designBlock.includes('designPkg?.maxRate'), 'maxRate is removed from Des
 assert(!designBlock.includes('/ sq.ft'), 'Rate per sq.ft (/ sq.ft) is removed from Design Cost package cards');
 assert(!designBlock.includes('designMinFee'), 'designMinFee amount is removed from Design Cost package cards');
 assert(!designBlock.includes('designMaxFee'), 'designMaxFee amount is removed from Design Cost package cards');
-assert(designBlock.includes('assignedArea'), 'Assigned area benchmark is preserved on Design Cost cards');
+assert(!designBlock.includes('assignedArea'), 'Assigned area benchmark is removed from Design Cost package cards');
 assert(designBlock.includes('Included Deliverables:'), 'Deliverables list is preserved on Design Cost cards');
 
 // Check package names for Design Cost
@@ -72,7 +72,7 @@ assert(!constrViewSource.includes('Indicative Quotation Preview'), 'Live preview
 const designViewSource = fs.readFileSync(path.join(process.cwd(), 'components/estimator/exterior/design-cost-view.tsx'), 'utf8');
 assert(!designViewSource.includes('Design Rate:'), 'Design Rate label removed from design-cost-view.tsx');
 assert(!designViewSource.includes('Design Fee Quotation'), 'Live design fee quotation removed from design-cost-view.tsx');
-assert(designViewSource.includes('Assigned Area:'), 'Assigned Area preserved in design-cost-view.tsx');
+assert(!designViewSource.includes('Assigned Area:'), 'Assigned Area removed from design-cost-view.tsx');
 
 // -----------------------------------------------------------------
 // TEST 4: Verify Final Results View Preserves All Rates & Amounts
@@ -96,7 +96,7 @@ assert(resultsSource.includes('designCalc.minRate'), 'Design minimum rate displa
 assert(resultsSource.includes('designCalc.maxRate'), 'Design maximum rate displayed on results page');
 assert(resultsSource.includes('designCalc.minDesignFee'), 'Minimum estimated design fee displayed on results page');
 assert(resultsSource.includes('designCalc.maxDesignFee'), 'Maximum estimated design fee displayed on results page');
-assert(resultsSource.includes('designCalc.assignedArea'), 'Assigned square footage displayed on results page');
+assert(resultsSource.includes('designCalc.totalSquareFootage'), 'Customer-entered project square footage displayed on results page');
 assert(resultsSource.includes('designCalc.deliverables'), 'Package deliverables displayed on results page');
 
 // -----------------------------------------------------------------

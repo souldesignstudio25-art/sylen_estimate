@@ -163,6 +163,7 @@ export async function calculateEstimateServer(
         if (exteriorService === 'design-cost') {
           const packages = await getExteriorDesignPackagesServer()
           const designRes = calculateDesignCost({
+            totalSquareFootage: exteriorTotalArea || 0,
             packageTier: exteriorPackageTier,
             packages,
           })
@@ -175,20 +176,20 @@ export async function calculateEstimateServer(
               currency: 'INR',
               message:
                 designRes.message ||
-                'The assigned square footage for this design package has not been configured by the administrator yet.',
+                'Please enter a valid positive project square footage greater than zero.',
             }
           }
 
           const calc = designRes.calculation
           const rateDesc =
             calc.minRate === calc.maxRate
-              ? `₹${calc.minRate}/sq.ft`
-              : `₹${calc.minRate}–₹${calc.maxRate}/sq.ft`
+              ? `₹${calc.minRate.toLocaleString('en-IN')}/sq.ft`
+              : `₹${calc.minRate.toLocaleString('en-IN')}–₹${calc.maxRate.toLocaleString('en-IN')}/sq.ft`
 
           const breakdown: CalculationBreakdown = {
             category: 'exterior',
             projectScope: `Design Cost (${calc.packageName})`,
-            formulaDescription: `Assigned Package Area: ${calc.assignedArea} sq.ft × ${rateDesc}`,
+            formulaDescription: `Project Area: ${calc.totalSquareFootage.toLocaleString('en-IN')} sq.ft × ${rateDesc} = ₹${calc.minDesignFee.toLocaleString('en-IN')}–₹${calc.maxDesignFee.toLocaleString('en-IN')}`,
             exteriorService: 'design-cost',
             exteriorPackageTier,
             designCost: calc,

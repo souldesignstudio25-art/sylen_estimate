@@ -44,7 +44,7 @@ export const estimateSubmissionSchema = z
     // New Exterior Three-Service System
     exteriorService: z.enum(['customization-rooms', 'construction-cost', 'design-cost']).optional(),
     exteriorPackageTier: z.enum(['basic', 'standard', 'premium']).optional(),
-    exteriorTotalArea: z.number().min(1, 'Area must be greater than zero.').max(1000000).optional(),
+    exteriorTotalArea: z.number().finite().positive('Area must be greater than zero.').max(1000000).optional(),
     exteriorSelectedRooms: z
       .array(
         z.object({
@@ -141,7 +141,13 @@ export const estimateSubmissionSchema = z
             })
           }
         } else if (data.exteriorService === 'design-cost') {
-          // Design Cost package selection requires no customer-submitted area; packageTier is sufficient
+          if (!data.exteriorTotalArea || !Number.isFinite(data.exteriorTotalArea) || data.exteriorTotalArea <= 0) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: 'Please enter a valid project square footage greater than zero.',
+              path: ['exteriorTotalArea'],
+            })
+          }
         }
         return
       }

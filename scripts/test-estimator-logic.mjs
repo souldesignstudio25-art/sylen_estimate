@@ -18,9 +18,9 @@ function validatePhoneNumber(rawInput, country = 'IN') {
 }
 
 // 1. India (+91)
-const inValid = validatePhoneNumber('9876543210', 'IN')
-console.log('IN Valid (9876543210):', inValid.isValid, 'E.164:', inValid.e164)
-if (!inValid.isValid || inValid.e164 !== '+919876543210') throw new Error('IN valid failed')
+const inValid = validatePhoneNumber('9447919573', 'IN')
+console.log('IN Valid (9447919573):', inValid.isValid, 'E.164:', inValid.e164)
+if (!inValid.isValid || inValid.e164 !== '+919447919573') throw new Error('IN valid failed')
 
 const inInvalid = validatePhoneNumber('12345', 'IN')
 console.log('IN Invalid (12345):', inInvalid.isValid)

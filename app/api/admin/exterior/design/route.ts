@@ -44,20 +44,21 @@ export async function PUT(request: Request) {
       return NextResponse.json({ success: false, error: 'Minimum design rate cannot exceed maximum design rate' }, { status: 400 })
     }
 
-    const assignedArea = body.assignedArea !== undefined && body.assignedArea !== null && Number(body.assignedArea) > 0
-      ? Number(body.assignedArea)
-      : undefined
+    const packageName = body.packageName?.trim()
+    if (!packageName) {
+      return NextResponse.json({ success: false, error: 'Package name is required' }, { status: 400 })
+    }
 
+    const displayOrder = Number(body.displayOrder)
     const pkgConfig: ExteriorDesignPackageConfig = {
       packageTier: body.packageTier,
-      packageName: body.packageName || `${body.packageTier.toUpperCase()} Design`,
-      assignedArea,
+      packageName,
       minRate,
       maxRate,
       deliverables: Array.isArray(body.deliverables) ? body.deliverables.filter(Boolean) : [],
       description: body.description?.trim() || '',
       isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
-      displayOrder: Number(body.displayOrder) || 1,
+      displayOrder: Number.isFinite(displayOrder) && displayOrder >= 1 ? displayOrder : 1,
     }
 
     await saveExteriorDesignPackageServer(pkgConfig, auth.admin?.email)

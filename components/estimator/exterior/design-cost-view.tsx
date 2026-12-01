@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Check, AlertCircle, FileText, Sparkles, CheckCircle2 } from 'lucide-react'
+import { Check, CheckCircle2 } from 'lucide-react'
 import type { ExteriorDesignPackageConfig, ExteriorPackageTier } from '@/types/exterior'
 
 interface DesignCostViewProps {
@@ -10,33 +10,11 @@ interface DesignCostViewProps {
   packages: ExteriorDesignPackageConfig[]
 }
 
-function formatPriceINR(amount: number): string {
-  if (!amount || isNaN(amount)) return '₹0'
-  return '₹' + amount.toLocaleString('en-IN')
-}
-
 export function DesignCostView({
   packageTier,
   onPackageChange,
   packages,
 }: DesignCostViewProps) {
-  const currentPkg = packages.find((p) => p.packageTier === packageTier) || {
-    packageTier,
-    packageName: packageTier === 'basic' ? 'Basic Design' : packageTier === 'standard' ? 'Detailed Design' : 'Premium Design',
-    assignedArea: undefined,
-    minRate: packageTier === 'basic' ? 50 : packageTier === 'standard' ? 50 : 100,
-    maxRate: packageTier === 'basic' ? 50 : packageTier === 'standard' ? 100 : 150,
-    deliverables: ['3D Architectural Visualisation', 'Working Drawings'],
-    description: 'Architectural design services',
-    isActive: true,
-    displayOrder: 1,
-  }
-
-  const assignedArea = currentPkg.assignedArea
-  const hasAssignedArea = Boolean(assignedArea && assignedArea > 0)
-  const minFee = hasAssignedArea ? (assignedArea || 0) * currentPkg.minRate : 0
-  const maxFee = hasAssignedArea ? (assignedArea || 0) * currentPkg.maxRate : 0
-
   return (
     <div className="space-y-6">
       {/* Information Header */}
@@ -48,7 +26,7 @@ export function DesignCostView({
           Select Design Package & Scope
         </h3>
         <p className="text-xs text-stone-400 mt-1">
-          Pure architectural design consultancy. Square footage specifications are configured per package by SYLEN DESIGNS administrators.
+          Pure architectural design consultancy calculated on your customer-entered project square footage.
         </p>
       </div>
 
@@ -56,7 +34,6 @@ export function DesignCostView({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {packages.map((pkg) => {
           const isSelected = packageTier === pkg.packageTier
-          const hasArea = Boolean(pkg.assignedArea && pkg.assignedArea > 0)
 
           return (
             <button
@@ -85,19 +62,9 @@ export function DesignCostView({
                   </div>
                 </div>
 
-                <h4 className="text-lg font-medium text-stone-100 mt-1 group-hover:text-white">
+                <h4 className="text-lg font-medium text-white mt-1 group-hover:text-white">
                   {pkg.packageName}
                 </h4>
-
-                {/* Assigned Area badge */}
-                <div className="mt-3 p-3 bg-stone-950/80 rounded-xl border border-stone-800 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-stone-400">Assigned Area:</span>
-                    <span className="font-semibold text-stone-200">
-                      {hasArea ? `${pkg.assignedArea} sq.ft` : 'Admin Setting Pending'}
-                    </span>
-                  </div>
-                </div>
 
                 <p className="text-xs text-stone-400 mt-3 leading-relaxed">
                   {pkg.description}
@@ -118,7 +85,7 @@ export function DesignCostView({
               </div>
 
               <div className="pt-4 mt-4 border-t border-stone-800 text-[11px] text-stone-500">
-                Pure Design Consultancy • No Construction
+                Pure Design Consultancy • Calculated on Customer Area
               </div>
             </button>
           )

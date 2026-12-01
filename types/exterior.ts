@@ -92,7 +92,6 @@ export interface ExteriorDesignPackageConfig {
   id?: string
   packageTier: ExteriorPackageTier
   packageName: string
-  assignedArea?: number // Administrator-configured square footage
   minRate: number // ₹/sq.ft
   maxRate: number // ₹/sq.ft
   deliverables: string[]
@@ -135,7 +134,9 @@ export interface ConstructionCostCalculation {
 export interface DesignCostCalculation {
   packageTier: ExteriorPackageTier
   packageName: string
-  assignedArea: number
+  totalSquareFootage: number // Customer-entered project area (sq.ft)
+  /** @deprecated Legacy administrator-assigned area retained only for reading historical estimates */
+  assignedArea?: number
   minRate: number
   maxRate: number
   minDesignFee: number

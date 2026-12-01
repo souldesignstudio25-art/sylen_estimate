@@ -44,6 +44,9 @@ function formatPriceINR(amount: number): string {
     const cr = amount / 10_000_000
     return `${Number.isInteger(cr) ? cr : cr.toFixed(2)} Crore`
   }
+  if (amount < 100_000) {
+    return Math.round(amount).toLocaleString('en-IN')
+  }
   const lakhs = amount / 100_000
   return `${Number.isInteger(lakhs) ? lakhs : lakhs.toFixed(1)} Lakhs`
 }
@@ -69,12 +72,13 @@ export function ExteriorResultsView({
   const roomsCalc = breakdown?.customizationRooms
   const constructionCalc = breakdown?.constructionCost
   const designCalc = breakdown?.designCost
+  const designArea = designCalc ? designCalc.totalSquareFootage || designCalc.assignedArea || 0 : 0
 
   const serviceLabel = isCustomization
     ? 'Residential Space Planning'
     : isConstruction
     ? 'Turnkey Construction'
-    : 'Architectural Design Consultancy'
+    : 'Design Cost'
 
   const pdfUrl = `/api/estimates/${estimateId}/pdf`
 
@@ -117,8 +121,9 @@ export function ExteriorResultsView({
       )
     } else if (isDesign && designCalc) {
       lines.push(
-        `Assigned Area: ${designCalc.assignedArea} sq.ft`,
-        `Design Fee Range: ₹${formatPriceINR(designCalc.minDesignFee)} to ₹${formatPriceINR(designCalc.maxDesignFee)}`
+        `Project Area: ${designArea.toLocaleString('en-IN')} sq.ft`,
+        `Design Rate: ₹${designCalc.minRate.toLocaleString('en-IN')} to ₹${designCalc.maxRate.toLocaleString('en-IN')} / sq.ft`,
+        `Estimated Design Fee: ₹${Math.round(designCalc.minDesignFee).toLocaleString('en-IN')} to ₹${Math.round(designCalc.maxDesignFee).toLocaleString('en-IN')}`
       )
     }
 
@@ -204,16 +209,16 @@ export function ExteriorResultsView({
             <div>
               <p className="price-range">
                 {designCalc.minDesignFee === designCalc.maxDesignFee ? (
-                  `₹${formatPriceINR(designCalc.minDesignFee)}`
+                  `₹${Math.round(designCalc.minDesignFee).toLocaleString('en-IN')}`
                 ) : (
                   <>
-                    ₹{formatPriceINR(designCalc.minDesignFee)} <span>to</span>{' '}
-                    {formatPriceINR(designCalc.maxDesignFee)}
+                    ₹{Math.round(designCalc.minDesignFee).toLocaleString('en-IN')} <span>to</span>{' '}
+                    ₹{Math.round(designCalc.maxDesignFee).toLocaleString('en-IN')}
                   </>
                 )}
               </p>
               <p className="text-xs text-[#736046] font-bold uppercase tracking-wider -mt-2 mb-2">
-                Pure Architectural Design Consultancy Fee
+                Estimated Architectural Design Fee ({designCalc.packageName})
               </p>
             </div>
           )}
@@ -267,12 +272,13 @@ export function ExteriorResultsView({
             {isDesign && designCalc && (
               <>
                 <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-medium">
-                  Assigned Area: {designCalc.assignedArea} sq.ft
+                  Project Area: {designArea.toLocaleString('en-IN')} sq.ft
                 </span>
                 <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-medium">
-                  Rate: {designCalc.minRate === designCalc.maxRate
-                    ? `₹${designCalc.minRate} / sq.ft`
-                    : `₹${designCalc.minRate} – ₹${designCalc.maxRate} / sq.ft`}
+                  Min Rate: ₹{designCalc.minRate.toLocaleString('en-IN')} / sq.ft
+                </span>
+                <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-medium">
+                  Max Rate: ₹{designCalc.maxRate.toLocaleString('en-IN')} / sq.ft
                 </span>
                 <span className="px-3 py-1.5 bg-[#f7f5f0] border border-[#dcd7cb] rounded font-semibold text-[#736046]">
                   Design Consultancy Only

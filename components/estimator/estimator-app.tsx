@@ -33,6 +33,7 @@ import { ExteriorServiceSelector } from './exterior/exterior-service-selector'
 import { CustomizationRoomsView } from './exterior/customization-rooms-view'
 import { ConstructionAreaInputView } from './exterior/construction-area-input-view'
 import { ExteriorPackageSelector } from './exterior/exterior-package-selector'
+import { DesignAreaInputView, parseDesignSquareFootage } from './exterior/design-area-input-view'
 import { ExteriorResultsView } from './exterior/exterior-results-view'
 import {
   DEFAULT_AREA_CALCULATION_SETTINGS,
@@ -278,6 +279,7 @@ export function EstimatorApp() {
   const [exteriorServicesConfig, setExteriorServicesConfig] = useState<ExteriorServiceConfig[]>(DEFAULT_EXTERIOR_SERVICES)
   const [exteriorPackageTier, setExteriorPackageTier] = useState<ExteriorPackageTier>('standard')
   const [exteriorTotalArea, setExteriorTotalArea] = useState<number>(1500)
+  const [exteriorDesignAreaInput, setExteriorDesignAreaInput] = useState<string>('')
   const [exteriorRoomSpecs, setExteriorRoomSpecs] = useState<ExteriorRoomSpec[]>(DEFAULT_EXTERIOR_ROOM_SPECS)
   const [exteriorConstructionRates, setExteriorConstructionRates] = useState<ExteriorConstructionRateConfig[]>(DEFAULT_CONSTRUCTION_RATES)
   const [exteriorDesignPackages, setExteriorDesignPackages] = useState<ExteriorDesignPackageConfig[]>(DEFAULT_DESIGN_PACKAGES)
@@ -458,11 +460,7 @@ export function EstimatorApp() {
   }, [])
 
   // Step Titles and Progress calculation
-  const totalSteps = useMemo(() => {
-    if (answers.projectCategory === 'interior') return 6
-    if (exteriorService === 'design-cost') return 5
-    return 6
-  }, [answers.projectCategory, exteriorService])
+  const totalSteps = 6
 
   const progress = useMemo(() => (step / totalSteps) * 100, [step, totalSteps])
 
@@ -476,8 +474,8 @@ export function EstimatorApp() {
     if (exteriorService === 'construction-cost') {
       return ['Category', 'Service', 'Square Footage', 'Select Package', 'Your Name', 'Your Phone']
     }
-    // design-cost (5 steps)
-    return ['Category', 'Service', 'Select Package', 'Your Name', 'Your Phone']
+    // design-cost (6 steps)
+    return ['Category', 'Service', 'Select Package', 'Project Area', 'Your Name', 'Your Phone']
   }, [answers.projectCategory, exteriorService])
 
   const stepHeadings = useMemo(() => {
@@ -511,11 +509,12 @@ export function EstimatorApp() {
         'And your number?',
       ]
     }
-    // design-cost (5 steps)
+    // design-cost (6 steps)
     return [
       'What are you looking to design?',
       'Select your exterior service',
       'Choose your design package',
+      'Enter Your Project Area',
       'Who should we address it to?',
       'And your number?',
     ]
@@ -554,12 +553,13 @@ export function EstimatorApp() {
         'We will share your construction quotation immediately.',
       ]
     }
-    // design-cost
+    // design-cost (6 steps)
     return [
       'Choose the architectural path that aligns with your vision.',
       'Three independent residential services tailored to your project goals.',
-      'Architectural design services based on administrator-assigned package areas.',
-      'Please enter the name we should use for your personal proposal.',
+      'Select a pure architectural consultancy package aligned with your project documentation needs.',
+      'Enter the total square footage of your project to calculate your estimated architectural design fee.',
+      'Please enter the name we should use for your architectural design proposal.',
       'We will share your design fee calculation immediately.',
     ]
   }, [answers.projectCategory, exteriorService])
@@ -766,10 +766,10 @@ export function EstimatorApp() {
         }
       } else {
         if (exteriorService === 'design-cost') {
-          // For Design Cost (5 steps), Step 4 is Customer Name!
-          const trimmed = answers.fullName.trim()
-          if (trimmed.length < 2) {
-            const msg = 'Please enter your full name (at least 2 characters).'
+          // For Design Cost (6 steps), Step 4 is Customer Project Area!
+          const parsedArea = parseDesignSquareFootage(exteriorDesignAreaInput)
+          if (!parsedArea) {
+            const msg = 'Please enter a valid positive project square footage greater than zero.'
             setError(msg)
             toast.warning(msg)
             return
@@ -786,27 +786,14 @@ export function EstimatorApp() {
       }
     }
 
-    // Step 5:
+    // Step 5: Customer Name (all flows)
     if (step === 5) {
-      if (answers.projectCategory === 'interior') {
-        const trimmed = answers.fullName.trim()
-        if (trimmed.length < 2) {
-          const msg = 'Please enter your full name (at least 2 characters).'
-          setError(msg)
-          toast.warning(msg)
-          return
-        }
-      } else {
-        // For Customization Rooms and Construction Cost, Step 5 is Customer Name!
-        if (exteriorService !== 'design-cost') {
-          const trimmed = answers.fullName.trim()
-          if (trimmed.length < 2) {
-            const msg = 'Please enter your full name (at least 2 characters).'
-            setError(msg)
-            toast.warning(msg)
-            return
-          }
-        }
+      const trimmed = answers.fullName.trim()
+      if (trimmed.length < 2) {
+        const msg = 'Please enter your full name (at least 2 characters).'
+        setError(msg)
+        toast.warning(msg)
+        return
       }
     }
 
@@ -890,8 +877,12 @@ export function EstimatorApp() {
         exteriorService: answers.projectCategory === 'exterior' ? exteriorService : undefined,
         exteriorPackageTier: answers.projectCategory === 'exterior' ? exteriorPackageTier : undefined,
         exteriorTotalArea:
-          answers.projectCategory === 'exterior' && exteriorService === 'construction-cost'
-            ? exteriorTotalArea
+          answers.projectCategory === 'exterior'
+            ? exteriorService === 'construction-cost'
+              ? exteriorTotalArea
+              : exteriorService === 'design-cost'
+              ? parseDesignSquareFootage(exteriorDesignAreaInput) ?? undefined
+              : undefined
             : undefined,
         exteriorSelectedRooms:
           answers.projectCategory === 'exterior' && exteriorService === 'customization-rooms'
@@ -2000,138 +1991,56 @@ export function EstimatorApp() {
                   )}
 
                   {exteriorService === 'design-cost' && (
-                    <form
-                      className="details-form space-y-4"
-                      onSubmit={(e) => {
-                        e.preventDefault()
-                        handleContinue()
+                    <DesignAreaInputView
+                      selectedPackageName={
+                        exteriorDesignPackages.find((p) => p.packageTier === exteriorPackageTier)?.packageName ||
+                        (exteriorPackageTier === 'basic'
+                          ? 'Basic Design'
+                          : exteriorPackageTier === 'standard'
+                          ? 'Detailed Design (Standard)'
+                          : 'Premium Design')
+                      }
+                      selectedPackageTier={exteriorPackageTier}
+                      areaInput={exteriorDesignAreaInput}
+                      onAreaInputChange={(val) => {
+                        setExteriorDesignAreaInput(val)
+                        setError('')
                       }}
-                      noValidate
-                    >
-                      <div>
-                        <label htmlFor="customer-full-name-design">Full Name</label>
-                        <input
-                          id="customer-full-name-design"
-                          type="text"
-                          autoComplete="name"
-                          placeholder="e.g. Maya Menon"
-                          value={answers.fullName}
-                          onChange={(e) => updateAnswer('fullName', e.target.value)}
-                          autoFocus
-                          suppressHydrationWarning
-                        />
-                      </div>
-                      <p className="field-note">
-                        Your name will be used to personalize your architectural design proposal.
-                      </p>
-                    </form>
+                      onContinue={handleContinue}
+                    />
                   )}
                 </>
               )}
 
               {/* ========================================================== */}
-              {/* STEP 5: CUSTOMER NAME (Interior, Customization Rooms, Construction Cost) */}
-              {/* OR CUSTOMER PHONE (Design Cost) */}
+              {/* STEP 5: CUSTOMER NAME (All Flows) */}
               {/* ========================================================== */}
               {step === 5 && (
-                <>
-                  {/* Option A: Name Form for Interior, Customization Rooms, Construction Cost */}
-                  {(answers.projectCategory === 'interior' ||
-                    (answers.projectCategory === 'exterior' && exteriorService !== 'design-cost')) && (
-                    <form
-                      className="details-form space-y-4"
-                      onSubmit={(e) => {
-                        e.preventDefault()
-                        handleContinue()
-                      }}
-                      noValidate
-                    >
-                      <div>
-                        <label htmlFor="customer-full-name">Full Name</label>
-                        <input
-                          id="customer-full-name"
-                          type="text"
-                          autoComplete="name"
-                          placeholder="e.g. Maya Menon"
-                          value={answers.fullName}
-                          onChange={(e) => updateAnswer('fullName', e.target.value)}
-                          autoFocus
-                          suppressHydrationWarning
-                        />
-                      </div>
-                      <p className="field-note">
-                        Your name will be used to personalize your architectural proposal.
-                      </p>
-                    </form>
-                  )}
-
-                  {/* Option B: Phone & Submit Form for Design Cost (since totalSteps is 5) */}
-                  {answers.projectCategory === 'exterior' && exteriorService === 'design-cost' && (
-                    <form className="details-form space-y-4" onSubmit={handleSubmit} noValidate>
-                      <div>
-                        <label htmlFor="customer-phone-number-design">Mobile Number</label>
-                        <div className="flex gap-2">
-                          <CountrySelector
-                            selectedCountry={answers.country}
-                            onSelect={(c) => updateAnswer('country', c)}
-                            disabled={loading}
-                          />
-                          <div className="relative flex-1">
-                            <input
-                              id="customer-phone-number-design"
-                              type="tel"
-                              inputMode="tel"
-                              autoComplete="tel-national"
-                              placeholder={answers.country.code === 'IN' ? '98765 43210' : 'Phone number'}
-                              value={answers.mobileNumber}
-                              onChange={(e) => updateAnswer('mobileNumber', e.target.value)}
-                              disabled={loading}
-                              autoFocus
-                              suppressHydrationWarning
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <p className="field-note">
-                        Country code can be selected independently. Standard international validation is applied.
-                      </p>
-
-                      <div>
-                        <label htmlFor="customer-email-address-design">
-                          Email Address <span className="text-[11px] font-normal text-[#736046]">(Optional)</span>
-                        </label>
-                        <input
-                          id="customer-email-address-design"
-                          type="email"
-                          autoComplete="email"
-                          placeholder="e.g. maya@example.com"
-                          value={answers.email || ''}
-                          onChange={(e) => updateAnswer('email', e.target.value)}
-                          disabled={loading}
-                          suppressHydrationWarning
-                        />
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="primary-button submit-button w-full"
-                      >
-                        {loading ? (
-                          <>
-                            <LoaderCircle className="w-4 h-4 animate-spin" />
-                            <span>Calculating your design estimate...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Show my estimate</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </>
-                        )}
-                      </button>
-                    </form>
-                  )}
-                </>
+                <form
+                  className="details-form space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    handleContinue()
+                  }}
+                  noValidate
+                >
+                  <div>
+                    <label htmlFor="customer-full-name">Full Name</label>
+                    <input
+                      id="customer-full-name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="e.g. Maya Menon"
+                      value={answers.fullName}
+                      onChange={(e) => updateAnswer('fullName', e.target.value)}
+                      autoFocus
+                      suppressHydrationWarning
+                    />
+                  </div>
+                  <p className="field-note">
+                    Your name will be used to personalize your architectural proposal.
+                  </p>
+                </form>
               )}
 
               {/* ========================================================== */}
@@ -2263,33 +2172,17 @@ export function EstimatorApp() {
                         (step === 4 &&
                           answers.projectCategory === 'exterior' &&
                           exteriorService === 'design-cost' &&
-                          answers.fullName.trim().length < 2) ||
+                          parseDesignSquareFootage(exteriorDesignAreaInput) === null) ||
                         (step === 4 &&
                           answers.projectCategory === 'exterior' &&
                           exteriorService !== 'design-cost' &&
                           !exteriorPackageTier) ||
-                        (step === 5 &&
-                          answers.projectCategory === 'interior' &&
-                          answers.fullName.trim().length < 2) ||
-                        (step === 5 &&
-                          answers.projectCategory === 'exterior' &&
-                          exteriorService !== 'design-cost' &&
-                          answers.fullName.trim().length < 2)
+                        (step === 5 && answers.fullName.trim().length < 2)
                       }
                       className="primary-button next-button min-h-[48px] flex-1 sm:flex-initial"
                     >
                       <span>
-                        {answers.projectCategory === 'exterior'
-                          ? exteriorService === 'design-cost'
-                            ? step === 4
-                              ? 'Proceed to Phone Number'
-                              : 'Continue'
-                            : step === 5
-                            ? 'Proceed to Phone Number'
-                            : 'Continue'
-                          : step === 5
-                          ? 'Proceed to Phone Number'
-                          : 'Continue'}
+                        {step === 5 ? 'Proceed to Phone Number' : 'Continue'}
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </button>

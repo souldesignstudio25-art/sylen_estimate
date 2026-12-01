@@ -47,7 +47,7 @@ const DEFAULT_SERVICES_META: Record<
     title: 'Design Cost',
     subtitle: 'Design services only',
     description:
-      'Estimate architectural design fees using administrator-assigned package areas and design rates.',
+      'Estimate architectural design fees based on your project square footage and selected package.',
     icon: PenTool,
     badge: 'Pure Consultancy',
   },

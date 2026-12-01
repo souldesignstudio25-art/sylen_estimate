@@ -441,7 +441,7 @@ export function generateEstimatePdfHtml(estimate: EstimateRecord): string {
             ? formatPriceINR(designCalc.minDesignFee)
             : `${formatPriceINR(designCalc.minDesignFee)} – ${formatPriceINR(designCalc.maxDesignFee)}`
         }</div>
-        <div class="sub">Based on assigned area of ${designCalc.assignedArea} sq.ft at ₹${designCalc.minRate}–₹${designCalc.maxRate}/sq.ft</div>
+        <div class="sub">Based on project area of ${(designCalc.totalSquareFootage || designCalc.assignedArea || 0).toLocaleString('en-IN')} sq.ft at ₹${designCalc.minRate}–₹${designCalc.maxRate}/sq.ft</div>
       </div>
       <div style="text-align: right;">
         <span style="font-size: 11pt; color: #d1b894; font-weight: 500;">Pure Design Services</span>

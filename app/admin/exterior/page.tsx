@@ -88,7 +88,7 @@ export default function AdminExteriorDashboardPage() {
   const activeServicesCount = services.filter((s) => s.isActive).length
   const servicesWithImagesCount = services.filter((s) => Boolean(s.imageUrl)).length
   const activeRoomsCount = rooms.filter((r) => r.isActive).length
-  const missingDesignAreas = designPackages.filter((p) => !p.assignedArea || p.assignedArea <= 0).length
+  const activeDesignPackagesCount = designPackages.filter((p) => p.isActive !== false).length
 
   return (
     <AdminLayout
@@ -109,7 +109,7 @@ export default function AdminExteriorDashboardPage() {
             <p className="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed font-normal">
               Manage the 3 independent exterior services: <strong>Customization Cost</strong> (14 residential rooms &amp; coverage rules),{' '}
               <strong>Construction Cost</strong> (turnkey rates with full architectural design included), and{' '}
-              <strong>Design Cost</strong> (consultancy benchmarks &amp; deliverables).
+              <strong>Design Cost</strong> (consultancy rates &amp; deliverables).
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -273,19 +273,13 @@ export default function AdminExteriorDashboardPage() {
                 </div>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-slate-900">3 Packages</span>
-                {missingDesignAreas > 0 ? (
-                  <span className="text-xs font-bold text-rose-600 inline-flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3" /> {missingDesignAreas} Missing Area
-                  </span>
-                ) : (
-                  <span className="text-xs text-emerald-600 font-semibold inline-flex items-center gap-1">
-                    <Check className="w-3 h-3" /> All Areas Set
-                  </span>
-                )}
+                <span className="text-2xl font-bold text-slate-900">{designPackages.length || 3} Packages</span>
+                <span className="text-xs text-emerald-600 font-semibold inline-flex items-center gap-1">
+                  <Check className="w-3 h-3" /> {activeDesignPackagesCount || 3} Active
+                </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-2">
-                Basic (₹50), Standard (₹50–₹100), Premium (₹100–₹150) with assigned benchmarks.
+                Basic (₹30–₹50), Standard (₹50–₹100), Premium (₹100–₹150) calculated per customer-entered sq.ft.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -428,12 +422,12 @@ export default function AdminExteriorDashboardPage() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900">Design Cost</h3>
-                  <p className="text-xs text-slate-500">Assigned Benchmark Areas, Design Rates &amp; Scope</p>
+                  <p className="text-xs text-slate-500">Consultancy Rates, Deliverables &amp; Package Scope</p>
                 </div>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed mt-2">
-                Configure architectural design consultancy packages. Set assigned square footages for Basic, Standard, and Premium,
-                design rates (₹50, ₹50–₹100, ₹100–₹150), and comprehensive deliverables.
+                Configure architectural design consultancy packages, per-sq.ft design rate ranges for Basic, Standard, and Premium tiers,
+                descriptions, and deliverables applied to customer-entered project areas.
               </p>
             </div>
             <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">

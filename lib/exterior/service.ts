@@ -64,7 +64,15 @@ export async function getExteriorServicesServer(): Promise<ExteriorServiceConfig
     })
 
     const merged = DEFAULT_EXTERIOR_SERVICES.map((def) => {
-      return dbItemsMap.get(def.id) || def
+      const stored = dbItemsMap.get(def.id)
+      if (!stored) return def
+      if (
+        def.id === 'design-cost' &&
+        stored.description?.toLowerCase().includes('administrator-assigned')
+      ) {
+        return { ...stored, description: def.description }
+      }
+      return stored
     })
 
     return merged.sort((a, b) => a.displayOrder - b.displayOrder)
@@ -253,7 +261,9 @@ export async function getExteriorDesignPackagesServer(): Promise<ExteriorDesignP
     const snap = await db.collection(DESIGN_PACKAGES_COLLECTION).get()
     const dbItemsMap = new Map<string, ExteriorDesignPackageConfig>()
     snap.forEach((doc) => {
-      dbItemsMap.set(doc.id, { id: doc.id, ...(doc.data() as Omit<ExteriorDesignPackageConfig, 'id'>) })
+      const raw = doc.data() as Omit<ExteriorDesignPackageConfig, 'id'> & { assignedArea?: unknown }
+      const { assignedArea: _legacyAssignedArea, ...cleanData } = raw
+      dbItemsMap.set(doc.id, { id: doc.id, ...cleanData })
     })
 
     // Merge with defaults so Basic, Standard, and Premium are ALWAYS present even if only 1 or 2 were saved in DB

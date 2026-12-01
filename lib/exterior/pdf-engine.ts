@@ -789,11 +789,14 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
 
     const cardHeight = Math.max(120, 95 + descHeight)
 
-    // Left Column Card (Assigned Area & Rate)
+    const projectArea = calc?.totalSquareFootage || calc?.assignedArea || estimate.exteriorTotalArea || 0
+    const selectedPackageLabel = calc?.packageName || `${packageTier} Design`
+
+    // Left Column Card (Customer Project Area & Rate)
     drawBox(col1X, currentY - cardHeight, col1Width, cardHeight)
-    drawText('ASSIGNED RESIDENTIAL AREA', col1X + 14, currentY - 16, 7.5, fonts.sansBold, COLOR_GOLD)
+    drawText('PROJECT RESIDENTIAL AREA', col1X + 14, currentY - 16, 7.5, fonts.sansBold, COLOR_GOLD)
     drawText(
-      calc?.assignedArea ? `${calc.assignedArea.toLocaleString('en-IN')} sq.ft` : 'Administrator Assigned Area',
+      projectArea > 0 ? `${projectArea.toLocaleString('en-IN')} sq.ft` : 'Project Area',
       col1X + 14,
       currentY - 34,
       14,
@@ -818,8 +821,8 @@ export async function generateEstimatePdfBuffer(estimate: EstimateRecord): Promi
     // Divider line inside quotation box
     drawLine(col2X + 14, currentY - 52, col2X + col2Width - 14, currentY - 52, 0.5, COLOR_GOLD_LIGHT)
 
-    drawText(`Package Tier: ${packageTier} Design`, col2X + 14, currentY - 70, 7.5, fonts.sansBold, COLOR_DARK)
-    drawText('Consultancy fee computed on assigned square footage.', col2X + 14, currentY - 84, 7, fonts.sansRegular, COLOR_MUTED)
+    drawText(`Package: ${selectedPackageLabel}`, col2X + 14, currentY - 70, 7.5, fonts.sansBold, COLOR_DARK)
+    drawText('Consultancy fee computed on entered project square footage.', col2X + 14, currentY - 84, 7, fonts.sansRegular, COLOR_MUTED)
     drawText('Comprehensive architectural and MEP documentation.', col2X + 14, currentY - 95, 6.8, fonts.sansRegular, COLOR_MUTED)
 
     currentY -= cardHeight + 18

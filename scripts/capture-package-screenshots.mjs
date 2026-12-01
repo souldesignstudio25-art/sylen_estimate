@@ -277,7 +277,7 @@ async function main() {
               const input = document.querySelector('input[type="tel"]');
               if (input) {
                 const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                setter.call(input, '9876543210');
+                setter.call(input, '9447919573');
                 input.dispatchEvent(new Event('input', { bubbles: true }));
                 input.dispatchEvent(new Event('change', { bubbles: true }));
               }

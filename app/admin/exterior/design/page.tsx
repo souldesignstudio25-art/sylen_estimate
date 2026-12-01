@@ -10,7 +10,7 @@ export default function AdminExteriorDesignPage() {
   return (
     <AdminLayout
       title="Design Cost Configuration"
-      subtitle="Manage pure architectural consultancy packages (Basic ₹50/sq.ft, Standard ₹50–₹100/sq.ft, Premium ₹100–₹150/sq.ft), assigned benchmark areas, and deliverables"
+      subtitle="Manage pure architectural consultancy packages (Basic, Standard, and Premium), per-sq.ft design rates, descriptions, and deliverables"
     >
       <div className="space-y-6 max-w-7xl">
         {/* Back Link & Header Meta */}

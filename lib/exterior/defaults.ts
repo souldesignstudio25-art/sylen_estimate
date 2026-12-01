@@ -30,7 +30,7 @@ export const DEFAULT_EXTERIOR_SERVICES: ExteriorServiceConfig[] = [
     id: 'design-cost',
     name: 'Design Cost',
     subtitle: 'Design services only',
-    description: 'Estimate architectural design fees using administrator-assigned package areas and design rates.',
+    description: 'Estimate architectural design fees based on your project square footage and selected package.',
     badge: 'Pure Consultancy',
     displayOrder: 3,
     isActive: true,
@@ -258,17 +258,15 @@ export const DEFAULT_CONSTRUCTION_RATES: ExteriorConstructionRateConfig[] = [
   },
 ]
 
-// Handwritten note design pricing:
-// Basic Design: Initial rate ₹50/sq.ft. Includes 3D renders and drawings.
-// Detailed Design (Standard): Initial rate ₹50–₹100/sq.ft. Includes cinematic 3D renders and detailed plans.
-// Premium Design: Initial rate ₹100–₹150/sq.ft. Includes video renders, photorealistic renders, and full detailed drawings.
-// Note: assignedArea is NOT hardcoded to approved values; admin must configure it.
+// Architectural design consultancy default rates (all configurable in Admin Panel):
+// Basic Design: ₹30–₹50/sq.ft
+// Detailed Design (Standard): ₹50–₹100/sq.ft
+// Premium Design: ₹100–₹150/sq.ft
 export const DEFAULT_DESIGN_PACKAGES: ExteriorDesignPackageConfig[] = [
   {
     packageTier: 'basic',
     packageName: 'Basic Design',
-    assignedArea: undefined, // Must be configured by administrator
-    minRate: 50,
+    minRate: 30,
     maxRate: 50,
     deliverables: ['3D Architectural Renders', '2D Working Drawings', 'Basic Structural Layout'],
     description: 'Essential architectural planning, preliminary elevation renders and permit-ready drawings.',
@@ -278,7 +276,6 @@ export const DEFAULT_DESIGN_PACKAGES: ExteriorDesignPackageConfig[] = [
   {
     packageTier: 'standard',
     packageName: 'Detailed Design (Standard)',
-    assignedArea: undefined, // Must be configured by administrator
     minRate: 50,
     maxRate: 100,
     deliverables: ['Cinematic 3D Exterior Views', 'Comprehensive Floor Plans', 'Detailed Electrical & Plumbing Plans', 'Material Specifications'],
@@ -289,7 +286,6 @@ export const DEFAULT_DESIGN_PACKAGES: ExteriorDesignPackageConfig[] = [
   {
     packageTier: 'premium',
     packageName: 'Premium Design',
-    assignedArea: undefined, // Must be configured by administrator
     minRate: 100,
     maxRate: 150,
     deliverables: ['Photorealistic 4K Renders', 'Cinematic Walkthrough Video', 'Full Detailed Structural Drawings', 'Landscape & Facade Illumination Plan', 'Site Supervision Checklists'],

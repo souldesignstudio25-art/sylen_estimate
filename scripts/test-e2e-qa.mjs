@@ -97,7 +97,7 @@ async function runTests() {
     fullName: 'Aditya Sharma',
     country: 'India',
     countryCode: 'IN',
-    mobileNumber: '9876543210',
+    mobileNumber: '9447919573',
     projectCategory: 'exterior',
     exteriorService: 'customization-rooms',
     exteriorPackageTier: 'standard',
@@ -157,7 +157,7 @@ async function runTests() {
     fullName: 'Deepa Nair',
     country: 'India',
     countryCode: 'IN',
-    mobileNumber: '9876543210', // Same phone number!
+    mobileNumber: '9447919573', // Same phone number!
     projectCategory: 'exterior',
     exteriorService: 'construction-cost',
     exteriorPackageTier: 'standard',
@@ -212,7 +212,7 @@ async function runTests() {
     fullName: 'Rahul Menon',
     country: 'India',
     countryCode: 'IN',
-    mobileNumber: '9876543210', // Third enquiry with same phone!
+    mobileNumber: '9447919573', // Third enquiry with same phone!
     projectCategory: 'exterior',
     exteriorService: 'design-cost',
     exteriorPackageTier: 'premium',

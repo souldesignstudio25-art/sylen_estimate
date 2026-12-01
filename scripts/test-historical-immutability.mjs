@@ -49,7 +49,7 @@ const historicalCalculation = calculateConstructionCost({
 const historicalSnapshot = {
   estimateId: 'est_historical_test_001',
   fullName: 'Vikram Joshi',
-  mobileNumber: '9876543210',
+  mobileNumber: '9447919573',
   exteriorService: 'construction-cost',
   exteriorPackageTier: 'standard',
   exteriorTotalArea: initialArea,

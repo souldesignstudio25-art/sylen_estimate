@@ -147,6 +147,17 @@ export function ExteriorPackageSelector({
   const allowanceArea = Math.round(chargeableArea * (allowancePercent / 100))
   const estimatedBuiltUpArea = Math.round(chargeableArea + allowanceArea)
 
+  const tierOrder: ExteriorPackageTier[] =
+    serviceType === 'design-cost' && designPackages.length > 0
+      ? (() => {
+          const activeSorted = [...designPackages]
+            .filter((p) => p.isActive !== false)
+            .sort((a, b) => (a.displayOrder ?? 1) - (b.displayOrder ?? 1))
+            .map((p) => p.packageTier)
+          return activeSorted.length > 0 ? activeSorted : (['basic', 'standard', 'premium'] as ExteriorPackageTier[])
+        })()
+      : (['basic', 'standard', 'premium'] as ExteriorPackageTier[])
+
   return (
     <div className="space-y-6 pt-1">
       {/* 3 Package Cards Grid matching Interior finish-card styling */}
@@ -155,23 +166,19 @@ export function ExteriorPackageSelector({
         role="group"
         aria-label="Select package tier"
       >
-        {(['basic', 'standard', 'premium'] as ExteriorPackageTier[]).map((tier) => {
+        {tierOrder.map((tier) => {
           const isSelected = packageTier === tier
           const meta = PACKAGE_METADATA[tier]
 
-          // Rate config for Construction Cost
+          // Rate config for Construction Cost (not displayed on cards)
           const rateConfig = constructionRates.find((r) => r.packageTier === tier)
           const minRate = rateConfig?.minRate ?? (tier === 'basic' ? 2100 : tier === 'standard' ? 2400 : 3000)
           const maxRate = rateConfig?.maxRate ?? (tier === 'basic' ? 2200 : tier === 'standard' ? 2600 : 3250)
           const minQuotation = Math.round((totalSquareFootage || 0) * minRate)
           const maxQuotation = Math.round((totalSquareFootage || 0) * maxRate)
 
-          // Design Package Config
+          // Design Package Config (no rates or assigned area shown on selection cards)
           const designPkg = designPackages.find((p) => p.packageTier === tier)
-          const assignedArea = designPkg?.assignedArea
-          const isDesignConfigured = Boolean(assignedArea && assignedArea > 0)
-          const designMinFee = isDesignConfigured ? Math.round(assignedArea! * (designPkg?.minRate || 50)) : 0
-          const designMaxFee = isDesignConfigured ? Math.round(assignedArea! * (designPkg?.maxRate || 50)) : 0
 
           return (
             <div
@@ -215,7 +222,9 @@ export function ExteriorPackageSelector({
                 </h3>
 
                 <p className="text-xs text-[#42463b] leading-relaxed mt-2.5">
-                  {meta.description}
+                  {serviceType === 'design-cost' && designPkg?.description
+                    ? designPkg.description
+                    : meta.description}
                 </p>
 
                 {/* Service-Specific Metrics Box inside Card */}
@@ -313,27 +322,15 @@ export function ExteriorPackageSelector({
                     </div>
                   )}
 
-                  {/* Case C: Design Cost (No pricing rates shown; assigned area benchmark & deliverables only) */}
+                  {/* Case C: Design Cost (No pricing rates or assigned area shown; deliverables & consultancy scope only) */}
                   {serviceType === 'design-cost' && (
                     <div className="space-y-3">
-                      {isDesignConfigured ? (
-                        <div className="p-3 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#736046] block mb-0.5">
-                            Assigned Planning Benchmark:
-                          </span>
-                          <span className="font-serif text-lg font-bold text-[#1f231d] block">
-                            {assignedArea} sq.ft
-                          </span>
-                          <span className="text-[10px] text-[#42463b] block mt-0.5 font-medium">
-                            Pure Architectural Design Consultancy
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-900 flex items-start gap-1.5">
-                          <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
-                          <span>Assigned area benchmark configured by SYLEN DESIGNS studio.</span>
-                        </div>
-                      )}
+                      <div className="p-3 bg-[#f7f5f0] border border-[#dcd7cb] rounded-lg flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-[#736046] shrink-0" />
+                        <span className="text-xs text-[#1f231d] font-semibold">
+                          Pure Architectural Design Consultancy
+                        </span>
+                      </div>
 
                       {/* Deliverables list */}
                       {designPkg?.deliverables && designPkg.deliverables.length > 0 && (

@@ -238,6 +238,21 @@ export function ExteriorPricingManager({
     e.preventDefault()
     if (!editingDesignPackage) return
 
+    if (!editingDesignPackage.packageName.trim()) {
+      toast.warning('Package Name Required', { description: 'Please enter a valid design package name.' })
+      return
+    }
+
+    if (
+      !Number.isFinite(editingDesignPackage.minRate) ||
+      !Number.isFinite(editingDesignPackage.maxRate) ||
+      editingDesignPackage.minRate <= 0 ||
+      editingDesignPackage.maxRate <= 0
+    ) {
+      toast.warning('Invalid Rates', { description: 'Minimum and maximum design rates must be greater than zero.' })
+      return
+    }
+
     if (editingDesignPackage.minRate > editingDesignPackage.maxRate) {
       toast.warning('Invalid Rates', { description: 'Minimum design rate cannot exceed maximum rate.' })
       return
@@ -355,7 +370,7 @@ export function ExteriorPricingManager({
               <div className="text-left">
                 <span>3. Design Cost</span>
                 <span className={`block text-[10px] font-normal normal-case ${activeServiceTab === 'design' ? 'text-stone-900 font-medium' : 'text-stone-400'}`}>
-                  Assigned Areas & Design Fees
+                  Design Rates &amp; Package Scope
                 </span>
               </div>
             </button>
@@ -819,14 +834,14 @@ export function ExteriorPricingManager({
               Architectural Design Packages
             </h3>
             <p className="text-xs text-stone-400 mt-0.5">
-              Pure design consultancy fees and administrator-assigned package square footages.
+              Configure pure design consultancy rates (₹/sq.ft), deliverables, and package details. Fees are calculated dynamically from customer-entered project square footage.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {designPackages.map((pkg) => {
-              const hasArea = Boolean(pkg.assignedArea && pkg.assignedArea > 0)
-              return (
+            {[...designPackages]
+              .sort((a, b) => a.displayOrder - b.displayOrder)
+              .map((pkg) => (
                 <div
                   key={pkg.packageTier}
                   className="p-5 rounded-2xl bg-stone-900 border border-stone-800 flex flex-col justify-between space-y-4 shadow-lg"
@@ -834,31 +849,35 @@ export function ExteriorPricingManager({
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-                        Tier: {pkg.packageTier}
+                        Tier: {pkg.packageTier} · #{pkg.displayOrder}
                       </span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-stone-800 text-stone-300">
+                      <span
+                        className={`text-[11px] px-2 py-0.5 rounded-full ${
+                          pkg.isActive
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-stone-800 text-stone-400'
+                        }`}
+                      >
                         {pkg.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
 
-                    <h4 className="text-lg font-medium text-white mt-1">
+                    <h4 className="text-lg font-medium text-white mt-1.5">
                       {pkg.packageName}
                     </h4>
 
-                    {/* Assigned Area & Rate */}
+                    {/* Min & Max Design Rates */}
                     <div className="mt-3 p-3.5 rounded-xl bg-stone-950 border border-stone-800 space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-stone-400">Assigned Area:</span>
-                        <span className={`font-semibold ${hasArea ? 'text-stone-100' : 'text-amber-400'}`}>
-                          {hasArea ? `${pkg.assignedArea} sq.ft` : 'Not Configured'}
+                        <span className="text-stone-400">Minimum Rate:</span>
+                        <span className="font-semibold text-amber-300 font-mono">
+                          ₹{pkg.minRate.toLocaleString('en-IN')}/sq.ft
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-stone-400">Design Rate:</span>
-                        <span className="font-semibold text-amber-300">
-                          {pkg.minRate === pkg.maxRate
-                            ? `₹${pkg.minRate}/sq.ft`
-                            : `₹${pkg.minRate}–₹${pkg.maxRate}/sq.ft`}
+                        <span className="text-stone-400">Maximum Rate:</span>
+                        <span className="font-semibold text-amber-300 font-mono">
+                          ₹{pkg.maxRate.toLocaleString('en-IN')}/sq.ft
                         </span>
                       </div>
                     </div>
@@ -888,17 +907,16 @@ export function ExteriorPricingManager({
                   <button
                     type="button"
                     onClick={() => {
-                      setEditingDesignPackage(pkg)
+                      setEditingDesignPackage({ ...pkg })
                       setIsDesignModalOpen(true)
                     }}
                     className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-stone-700 bg-stone-800/80 hover:bg-stone-800 text-xs font-semibold uppercase tracking-wider text-stone-200 transition-colors"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
-                    Configure Package
+                    Edit Package
                   </button>
                 </div>
-              )
-            })}
+              ))}
           </div>
         </div>
       )}
@@ -1275,27 +1293,36 @@ export function ExteriorPricingManager({
             </h3>
 
             <div className="space-y-3">
-              <div>
-                <label className="text-xs text-stone-300 block mb-1">
-                  Assigned Square Footage (Required for calculation)
-                </label>
-                <input
-                  type="number"
-                  min="100"
-                  max="100000"
-                  placeholder="e.g. 1500"
-                  value={editingDesignPackage.assignedArea || ''}
-                  onChange={(e) =>
-                    setEditingDesignPackage({
-                      ...editingDesignPackage,
-                      assignedArea: e.target.value ? Number(e.target.value) : undefined,
-                    })
-                  }
-                  className="w-full bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
-                />
-                <span className="text-[10px] text-stone-500 mt-0.5 block">
-                  Customers do not enter area in Design Cost; this assigned square footage is used automatically.
-                </span>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2">
+                  <label className="text-xs text-stone-300 block mb-1">Package Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingDesignPackage.packageName}
+                    onChange={(e) =>
+                      setEditingDesignPackage({ ...editingDesignPackage, packageName: e.target.value })
+                    }
+                    className="w-full bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-stone-300 block mb-1">Display Order</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    required
+                    value={editingDesignPackage.displayOrder}
+                    onChange={(e) =>
+                      setEditingDesignPackage({
+                        ...editingDesignPackage,
+                        displayOrder: Math.max(1, Number(e.target.value) || 1),
+                      })
+                    }
+                    className="w-full bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1303,8 +1330,9 @@ export function ExteriorPricingManager({
                   <label className="text-xs text-stone-300 block mb-1">Min Rate (₹/sq.ft)</label>
                   <input
                     type="number"
-                    min="10"
-                    max="1000"
+                    min="1"
+                    max="5000"
+                    step="any"
                     required
                     value={editingDesignPackage.minRate}
                     onChange={(e) =>
@@ -1320,8 +1348,9 @@ export function ExteriorPricingManager({
                   <label className="text-xs text-stone-300 block mb-1">Max Rate (₹/sq.ft)</label>
                   <input
                     type="number"
-                    min="10"
-                    max="1000"
+                    min="1"
+                    max="5000"
+                    step="any"
                     required
                     value={editingDesignPackage.maxRate}
                     onChange={(e) =>

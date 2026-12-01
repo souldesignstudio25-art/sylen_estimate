@@ -291,6 +291,9 @@ export interface EstimateRecord {
     projectType?: ProjectType
     exteriorType?: ExteriorProjectType
     exteriorScope?: ExteriorScope
+    exteriorService?: ExteriorServiceType
+    exteriorPackageTier?: ExteriorPackageTier
+    exteriorTotalArea?: number
     finishLevel: FinishLevel
     estimatedMinPrice: number
     estimatedMaxPrice: number

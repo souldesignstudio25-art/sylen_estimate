@@ -224,9 +224,10 @@ export function calculateConstructionCost(params: {
 }
 
 /**
- * Service 3: Calculate Design Cost Fee using Admin-Assigned Sq.Ft
+ * Service 3: Calculate Design Cost Fee using Customer-Entered Project Sq.Ft
  */
 export function calculateDesignCost(params: {
+  totalSquareFootage: number
   packageTier: ExteriorPackageTier
   packages?: ExteriorDesignPackageConfig[]
 }): {
@@ -234,7 +235,7 @@ export function calculateDesignCost(params: {
   pricingConfigured: boolean
   message?: string
 } {
-  const { packageTier } = params
+  const { totalSquareFootage, packageTier } = params
   const packages = params.packages && params.packages.length > 0 ? params.packages : DEFAULT_DESIGN_PACKAGES
   const pkg = packages.find((p) => p.packageTier === packageTier)
 
@@ -245,24 +246,38 @@ export function calculateDesignCost(params: {
     }
   }
 
-  // Assigned square footage MUST be configured by administrator
-  if (!pkg.assignedArea || pkg.assignedArea <= 0) {
+  if (pkg.isActive === false) {
     return {
       pricingConfigured: false,
-      message: `The assigned square footage for the ${pkg.packageName} package has not been configured by the administrator yet.`,
+      message: `The ${pkg.packageName} package is currently inactive.`,
     }
   }
 
-  const assignedArea = pkg.assignedArea
-  const minDesignFee = Math.round(assignedArea * pkg.minRate)
-  const maxDesignFee = Math.round(assignedArea * pkg.maxRate)
+  const rawArea = Number(totalSquareFootage)
+  if (!Number.isFinite(rawArea) || rawArea <= 0) {
+    return {
+      pricingConfigured: false,
+      message: 'Please enter a valid positive project square footage greater than zero.',
+    }
+  }
+
+  if (!pkg.minRate || !pkg.maxRate || pkg.minRate <= 0 || pkg.maxRate < pkg.minRate) {
+    return {
+      pricingConfigured: false,
+      message: `Design rates for the ${pkg.packageName} package are not validly configured.`,
+    }
+  }
+
+  const validArea = Math.round(rawArea * 100) / 100
+  const minDesignFee = Math.round(validArea * pkg.minRate)
+  const maxDesignFee = Math.round(validArea * pkg.maxRate)
 
   return {
     pricingConfigured: true,
     calculation: {
       packageTier,
       packageName: pkg.packageName,
-      assignedArea,
+      totalSquareFootage: validArea,
       minRate: pkg.minRate,
       maxRate: pkg.maxRate,
       minDesignFee,
