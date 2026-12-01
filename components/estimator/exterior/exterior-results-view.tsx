@@ -15,6 +15,7 @@ import {
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react'
+import { normalizeStudioWhatsAppNumber } from '@/lib/utils/phone'
 import type {
   CalculationBreakdown,
   ExteriorPackageTier,
@@ -30,6 +31,8 @@ interface ExteriorResultsViewProps {
   serviceType: ExteriorServiceType
   packageTier: ExteriorPackageTier
   breakdown?: CalculationBreakdown
+  whatsappNumber?: string
+  defaultCountryCode?: string
   onStartNew: () => void
   onDownloadPdf?: () => void
   onBack?: () => void
@@ -53,6 +56,8 @@ export function ExteriorResultsView({
   serviceType,
   packageTier,
   breakdown,
+  whatsappNumber,
+  defaultCountryCode,
   onStartNew,
   onDownloadPdf,
   onBack,
@@ -82,7 +87,7 @@ export function ExteriorResultsView({
 
   // Generate WhatsApp Message Link matching Interior style
   function getWhatsAppUrl(): string {
-    const phone = '919876543210'
+    const phone = normalizeStudioWhatsAppNumber(whatsappNumber, defaultCountryCode)
     const lines = [
       'Hello SYLEN DESIGNS,',
       '',

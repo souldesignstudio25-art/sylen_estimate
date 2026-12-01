@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
 import { authenticateAdminRequest, recordAuditLog } from '@/lib/auth/server'
 import { getAdminDb } from '@/lib/firebase/admin'
+import { DEFAULT_STUDIO_WHATSAPP_NUMBER, normalizeStudioWhatsAppNumber } from '@/lib/utils/phone'
 import type { AppSettings } from '@/types'
 
 export const dynamic = 'force-dynamic'
 
 const defaultSettings: AppSettings = {
   studioName: 'SYLEN DESIGNS',
-  whatsappNumber: '919876543210',
+  whatsappNumber: DEFAULT_STUDIO_WHATSAPP_NUMBER,
   officialEmail: 'sylen@sdesign.co.in',
   defaultCurrency: 'INR',
   defaultCountry: 'India',
@@ -34,7 +35,16 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: true, data: defaultSettings })
     }
 
-    return NextResponse.json({ success: true, data: docSnap.data() })
+    const stored = docSnap.data() as Partial<AppSettings>
+    const countryCode = stored.defaultCountryCode || defaultSettings.defaultCountryCode
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...defaultSettings,
+        ...stored,
+        whatsappNumber: normalizeStudioWhatsAppNumber(stored.whatsappNumber, countryCode),
+      },
+    })
   } catch (error) {
     console.error('Error fetching settings:', error)
     return NextResponse.json({ success: false, error: 'Failed to retrieve application settings.' }, { status: 500 })
@@ -58,13 +68,17 @@ export async function PUT(request: Request) {
     const docSnap = await docRef.get()
     const previous = docSnap.exists ? docSnap.data() : defaultSettings
 
+    const countryCode = body.defaultCountryCode || previous?.defaultCountryCode || '+91'
     const updatedSettings: AppSettings = {
       studioName: body.studioName || previous?.studioName || 'SYLEN DESIGNS',
-      whatsappNumber: body.whatsappNumber || previous?.whatsappNumber || '919876543210',
+      whatsappNumber: normalizeStudioWhatsAppNumber(
+        body.whatsappNumber || previous?.whatsappNumber,
+        countryCode
+      ),
       officialEmail: body.officialEmail || previous?.officialEmail || 'sylen@sdesign.co.in',
       defaultCurrency: body.defaultCurrency || previous?.defaultCurrency || 'INR',
       defaultCountry: body.defaultCountry || previous?.defaultCountry || 'India',
-      defaultCountryCode: body.defaultCountryCode || previous?.defaultCountryCode || '+91',
+      defaultCountryCode: countryCode,
       estimatorEnabled: body.estimatorEnabled !== undefined ? Boolean(body.estimatorEnabled) : true,
       fontFamily: body.fontFamily || previous?.fontFamily || 'Arial',
       updatedAt: new Date().toISOString(),

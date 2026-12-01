@@ -41,7 +41,12 @@ import {
   DEFAULT_EXTERIOR_ROOM_SPECS,
   DEFAULT_EXTERIOR_SERVICES,
 } from '@/lib/exterior/defaults'
-import { COUNTRIES, type CountryInfo, validatePhoneNumber } from '@/lib/utils/phone'
+import {
+  COUNTRIES,
+  type CountryInfo,
+  normalizeStudioWhatsAppNumber,
+  validatePhoneNumber,
+} from '@/lib/utils/phone'
 import { DEFAULT_FINISH_GALLERIES, DEFAULT_EXTERIOR_FINISH_GALLERIES } from '@/lib/finishes/defaults'
 import { DEFAULT_CUSTOM_SPACES } from '@/lib/spaces/defaults'
 import { toast } from '@/lib/notifications/toast'
@@ -929,7 +934,10 @@ export function EstimatorApp() {
 
   // Pre-filled WhatsApp Link Generator
   function getWhatsAppUrl(): string {
-    const studioPhone = (appSettings?.whatsappNumber || '919876543210').replace(/\D/g, '')
+    const studioPhone = normalizeStudioWhatsAppNumber(
+      appSettings?.whatsappNumber,
+      appSettings?.defaultCountryCode
+    )
     if (!estimate) return `https://wa.me/${studioPhone}`
 
     const budgetText = estimate.pricingConfigured
@@ -1232,6 +1240,8 @@ export function EstimatorApp() {
                 serviceType={estimate.breakdown.exteriorService}
                 packageTier={estimate.breakdown.exteriorPackageTier || 'standard'}
                 breakdown={estimate.breakdown}
+                whatsappNumber={appSettings?.whatsappNumber}
+                defaultCountryCode={appSettings?.defaultCountryCode}
                 onStartNew={handleStartNewEnquiry}
                 onBack={handleBack}
                 onDownloadPdf={() => window.open(`/api/estimates/${estimate.estimateId}/pdf`, '_blank')}

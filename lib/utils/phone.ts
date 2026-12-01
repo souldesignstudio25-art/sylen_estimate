@@ -34,6 +34,29 @@ export const COUNTRIES: CountryInfo[] = [
   { code: 'ZA', name: 'South Africa', dialCode: '+27', flag: '🇿🇦' },
 ]
 
+export const DEFAULT_STUDIO_WHATSAPP_NUMBER = '919447919573'
+
+const LEGACY_PLACEHOLDER_WHATSAPP_NUMBERS = new Set(['9447919573', '919447919573'])
+
+/**
+ * Normalizes the studio WhatsApp number to digits with country code for wa.me links.
+ * Replaces legacy placeholder defaults and prepends the country code to 10-digit local numbers.
+ */
+export function normalizeStudioWhatsAppNumber(
+  rawNumber?: string | null,
+  defaultCountryCode = '91'
+): string {
+  const digits = (rawNumber || '').replace(/\D/g, '')
+  if (!digits || LEGACY_PLACEHOLDER_WHATSAPP_NUMBERS.has(digits)) {
+    return DEFAULT_STUDIO_WHATSAPP_NUMBER
+  }
+  if (digits.length === 10) {
+    const codeDigits = defaultCountryCode.replace(/\D/g, '') || '91'
+    return `${codeDigits}${digits}`
+  }
+  return digits
+}
+
 export interface PhoneValidationResult {
   isValid: boolean
   e164: string
@@ -91,7 +114,7 @@ export function validatePhoneNumber(
 
     return {
       isValid: true,
-      e164: phoneNumber.number, // e.g. +919876543210
+      e164: phoneNumber.number, // e.g. +9447919573
       formattedNational: phoneNumber.formatNational(),
       formattedInternational: phoneNumber.formatInternational(),
       countryCode: (phoneNumber.country as CountryCode) || country,

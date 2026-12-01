@@ -5,12 +5,13 @@ import { Settings, Save, AlertCircle, CheckCircle2, MessageSquare, Mail, Globe, 
 import { AdminLayout } from '@/components/admin/admin-layout'
 import { getAdminIdToken } from '@/lib/auth/client'
 import { toast } from '@/lib/notifications/toast'
+import { DEFAULT_STUDIO_WHATSAPP_NUMBER } from '@/lib/utils/phone'
 import type { AppSettings } from '@/types'
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<AppSettings>({
     studioName: 'SYLEN DESIGNS',
-    whatsappNumber: '919876543210',
+    whatsappNumber: DEFAULT_STUDIO_WHATSAPP_NUMBER,
     officialEmail: 'sylen@sdesign.co.in',
     defaultCurrency: 'INR',
     defaultCountry: 'India',
@@ -144,7 +145,7 @@ export default function AdminSettingsPage() {
                 required
                 value={settings.whatsappNumber}
                 onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
-                placeholder="e.g. 919876543210"
+                placeholder="e.g. 919447919573"
                 className="w-full h-10 px-3 bg-slate-50/70 border border-slate-200 rounded-lg text-sm font-mono text-slate-900 focus:bg-white focus:border-indigo-600 outline-none"
               />
               <p className="text-[11px] text-slate-400 mt-1">
