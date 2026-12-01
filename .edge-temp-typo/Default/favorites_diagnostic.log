@@ -47,3 +47,34 @@
 2026-12-01 11:15:53.815: [INFO] BookmarkNodeAdded, ABU: 0
 2026-12-01 11:15:53.815: [INFO] BookmarkNodeAdded, ABU: 0
 2026-12-01 11:15:54.278: [INFO] Sync initialization duration: 4481ms
+2026-12-01 11:23:44.573: [INFO] CurrentProfilePath: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default
+2026-12-01 11:23:44.573: [INFO] Profiles total count: 1
+2026-12-01 11:23:44.573: [INFO] Profile: name=Personal path=C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default lastActive=2026-12-01T11:15:46.632Z
+2026-12-01 11:23:44.573: [INFO] LastUsedProfileDir: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default
+2026-12-01 11:23:44.573: [INFO] MostRecentlyActiveProfile: name=Personal path=C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default lastActive=2026-12-01T11:15:46.632Z
+2026-12-01 11:23:44.573: [INFO] VisibilityChanged: 0
+2026-12-01 11:23:44.612: [INFO] OnDoneLoading sync enabled: 0
+2026-12-01 11:23:44.612: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-01 11:23:44.612: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-01 11:23:44.612: [INFO] BookmarksSnapshot Startup total=22 bar=5 other=17 mobile=0 showBar=0 showBarNTP=1
+2026-12-01 11:23:44.638: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:44.673: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:46.137: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:46.140: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:46.144: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:46.148: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:46.152: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:46.155: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:23:46.159: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:23:46.165: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:23:46.900: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:23:47.026: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:23:47.449: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:23:47.855: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:23:47.862: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:23:47.868: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:23:49.011: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:23:49.014: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:23:49.219: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:23:51.051: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:23:51.055: [INFO] Sync initialization duration: ZERO

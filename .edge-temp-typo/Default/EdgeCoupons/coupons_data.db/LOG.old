@@ -1,2 +1,6 @@
-2026/12/01-16:24:31.934 4a0c Creating DB C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db since it was missing.
-2026/12/01-16:24:32.055 4a0c Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/12/01-16:45:51.794 6b38 Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/12/01-16:45:51.818 6b38 Recovering log #3
+2026/12/01-16:45:51.818 6b38 Reusing old log C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db/000003.log 
+2026/12/01-16:45:52.761 3858 Level-0 table #5: started
+2026/12/01-16:45:52.767 3858 Level-0 table #5: 683273 bytes OK
+2026/12/01-16:45:52.770 3858 Delete type=0 #3

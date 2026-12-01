@@ -1,2 +1,3 @@
-2026/12/01-16:24:31.011 a8cc Creating DB C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\Sync Data\LevelDB since it was missing.
-2026/12/01-16:24:31.043 a8cc Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\Sync Data\LevelDB/MANIFEST-000001
+2026/12/01-16:45:46.245 a6b8 Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\Sync Data\LevelDB/MANIFEST-000001
+2026/12/01-16:45:46.248 a6b8 Recovering log #3
+2026/12/01-16:45:46.249 a6b8 Reusing old log C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\Sync Data\LevelDB/000003.log 

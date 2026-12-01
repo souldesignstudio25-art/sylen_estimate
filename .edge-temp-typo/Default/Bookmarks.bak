@@ -1,8 +1,19 @@
 {
-   "checksum": "e4bd9e06e61ef8740eff6a1250c683d7",
+   "checksum": "da5b1ed5fd09994b740836362b9a2a0e",
    "roots": {
       "bookmark_bar": {
          "children": [ {
+            "date_added": "13314959192449694",
+            "date_last_used": "0",
+            "guid": "614e7787-d0d1-4454-befc-f4b6dc2b44f3",
+            "id": "28",
+            "name": "Register Form Page",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "file:///C:/Users/admin/Desktop/index.html",
+            "visit_count": 0
+         }, {
             "date_added": "13440596071318723",
             "date_last_used": "0",
             "guid": "dec3856f-33b9-4fe8-8be8-d3d2529da324",
@@ -57,10 +68,197 @@
          "type": "folder"
       },
       "other": {
-         "children": [  ],
+         "children": [ {
+            "date_added": "13353411350244143",
+            "date_last_used": "0",
+            "guid": "fa2deee7-6b3b-4acd-981b-22a83c97a2af",
+            "id": "11",
+            "name": "ChatGPT",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://chat.openai.com/",
+            "visit_count": 0
+         }, {
+            "date_added": "13353411389976453",
+            "date_last_used": "0",
+            "guid": "cddffd86-4a78-4234-8050-2b5af3bd8c12",
+            "id": "12",
+            "name": "Downloads",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "chrome://downloads/",
+            "visit_count": 0
+         }, {
+            "date_added": "13353480504858503",
+            "date_last_used": "0",
+            "guid": "e6cb0683-4556-4f11-a2b4-8a6e179729c1",
+            "id": "13",
+            "name": "ChatGPT",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://chat.openai.com/c/2edad838-af8d-4e97-a96d-66b1ad328e9d",
+            "visit_count": 0
+         }, {
+            "date_added": "13356770574029454",
+            "date_last_used": "0",
+            "guid": "738822e0-c058-4687-87fc-46aa6efc95c8",
+            "id": "14",
+            "name": "ChatGPT",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://chat.openai.com/c/dcd7716c-3a26-4b05-9685-85e4e90657d2",
+            "visit_count": 0
+         }, {
+            "date_added": "13357112556388306",
+            "date_last_used": "0",
+            "guid": "1cfa2f8c-fdc7-4a11-a5c2-5847aff55a99",
+            "id": "15",
+            "name": "WatchNest",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://watchnest.store/checkOut",
+            "visit_count": 0
+         }, {
+            "date_added": "13359700533134537",
+            "date_last_used": "0",
+            "guid": "6c34e6ff-6efe-4bb9-9bdd-90b34ce805c5",
+            "id": "16",
+            "name": "Gemini",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://gemini.google.com/app/bb6bb2025cc57adb",
+            "visit_count": 0
+         }, {
+            "date_added": "13360658160498750",
+            "date_last_used": "0",
+            "guid": "0cf2b6e1-4876-4361-a99e-4916abfbe736",
+            "id": "17",
+            "name": "Sign In",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://steamcommunity.com/login/home/?goto=%2Fmy%2Fwishlist%2F",
+            "visit_count": 0
+         }, {
+            "date_added": "13374010223954579",
+            "date_last_used": "0",
+            "guid": "bdcd1d9b-ea74-4880-8829-ecf1a4e984bd",
+            "id": "18",
+            "name": "MODULE LIST.docx - Google Docs",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://docs.google.com/document/d/1XHhmga8IQO-MJ71pAo3W5nU1P9qJHhAt/edit",
+            "visit_count": 0
+         }, {
+            "date_added": "13376213152905996",
+            "date_last_used": "0",
+            "guid": "4613885f-bdbe-4635-9160-e2f273601d30",
+            "id": "19",
+            "name": "c",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://chatgpt.com/c/67383f35-e920-8004-8405-6de426ecbe6a",
+            "visit_count": 0
+         }, {
+            "date_added": "13376855216566450",
+            "date_last_used": "0",
+            "guid": "cf5169f5-50ee-4f21-872d-37d3be16a263",
+            "id": "20",
+            "name": "ChatGPT",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://chatgpt.com/c/67420452-a5e0-8004-a1bc-21fb747c6004",
+            "visit_count": 0
+         }, {
+            "date_added": "13380192166382015",
+            "date_last_used": "0",
+            "guid": "a287ce6e-0ee4-4d00-9567-6a03cdc3773e",
+            "id": "21",
+            "name": "JWT Authorization Error Fix",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://chatgpt.com/c/6774e965-b87c-8004-8cdb-05ec2465ff1b",
+            "visit_count": 0
+         }, {
+            "date_added": "13382108524153833",
+            "date_last_used": "0",
+            "guid": "dcf6b332-99e4-4252-882b-1222f225619b",
+            "id": "22",
+            "name": "Inversify binding error - v0 by Vercel",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://v0.dev/chat/inversify-binding-error-MItCIX3ECSq",
+            "visit_count": 0
+         }, {
+            "date_added": "13385412382491740",
+            "date_last_used": "0",
+            "guid": "8842c579-91a2-4f18-a92b-8c7a401d44a2",
+            "id": "23",
+            "name": "Next.js Quickstart | Convex Developer Hub",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://docs.convex.dev/quickstart/nextjs",
+            "visit_count": 0
+         }, {
+            "date_added": "13385665573696559",
+            "date_last_used": "0",
+            "guid": "47cc88d3-427a-4188-a74d-81484cdccd57",
+            "id": "24",
+            "name": "Vite + React",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "http://localhost:5173/",
+            "visit_count": 0
+         }, {
+            "date_added": "13396268000907044",
+            "date_last_used": "0",
+            "guid": "75653ae2-250e-4c75-a63b-0635a0ee1a72",
+            "id": "25",
+            "name": "Vapi - Dashboard",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://dashboard.vapi.ai/assistants/ab5517a9-24aa-4efd-9168-40d29c6cd787",
+            "visit_count": 0
+         }, {
+            "date_added": "13405595135323537",
+            "date_last_used": "0",
+            "guid": "4c1caf9a-3cf8-4f80-b27a-71dd271541fa",
+            "id": "26",
+            "name": "(3) WhatsApp",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://web.whatsapp.com/",
+            "visit_count": 0
+         }, {
+            "date_added": "13406118639871599",
+            "date_last_used": "0",
+            "guid": "270897df-de29-474c-901c-751b28701943",
+            "id": "27",
+            "name": "4sidesplay: Your Ultimate Entertainment Hub",
+            "show_icon": false,
+            "source": "sync",
+            "type": "url",
+            "url": "https://portal.4sidesplay.com/app/pages/2/edit",
+            "visit_count": 0
+         } ],
          "date_added": "13440596071007436",
          "date_last_used": "0",
-         "date_modified": "0",
+         "date_modified": "13406118639871599",
          "guid": "82b081ec-3dd3-529c-8475-ab6c344590dd",
          "id": "2",
          "name": "Other favorites",
@@ -90,5 +288,6 @@
          "type": "folder"
       }
    },
+   "sync_metadata": "CkEKHgiIgQISCCzxTDGiAQAAKg4QABgBIAAoBTAAOABAABIAKhh0NC82a1BRT2x3SUNFRmxzeS9hRVV3PT1IA6AGDBKsAQgcEqcBChxJR1Q2V3hDeW51czRySVJOQTFwbXlVSlIxSDQ9EiQ2MTRlNzc4Ny1kMGQxLTQ0NTQtYmVmYy1mNGI2ZGMyYjQ0ZjMYACAAKAAwu7PqqNwwOPyz6qjcMED8s+qo3DBKHEhHOUFGclJXKzdqbHM2S3JOV093WmkxKzNyQT1aHiIcVEJwdHBGS1dMRmRMRWdRdWpsRFZTTEVlbVBNPWUAAAAAwj4CYAUSrgEIGRKpAQocTm5hbkZSVCtpWDJtb25sdnQ5ZENyelRZaEx3PRIkNzU2NTNhZTItMjUwZS00Yzc1LWE2M2ItMDYzNWEwZWUxYTcyGAAgACgAMKiAmdK8Mzj0gpnSvDNA9IKZ0rwzShxZMS9KWTRqYTM4c0N1VEtOTE5SekI4MVRDcEk9WiAiHv/ZdGRldzRwWmRPbGt3ZEU1K3FIT3JGZWtxSE1jPWUAAAAAwj4CYAUSrgEIGBKpAQocYWhQNGczQUg5UjBLd0M0bUdmY1E3Smk4Sll3PRIkNDdjYzg4ZDMtNDI3YS00MTg4LWE3NGQtODE0ODRjZGNjZDU3GAAgACgAMLSAmdK8MziCh5nSvDNAgoeZ0rwzShx0L2x3UU56alZlMzhQWlB3ZmlZejJJdGxuVHc9WiAiHv+ySDdWendJaUVoUXJiYVVkN2tSUzdTem83MDQ0PWWysbeXwj4CYAUSrQEIFxKoAQocUXJ1UlVtejgyU1QzV3p0U2NUWVZlTXhsU1owPRIkODg0MmM1NzktOTFhMi00ZjE4LWE5MmItOGM3YTQwMWQ0NGEyGAAgACgAMLWAmdK8Mzilh5nSvDNApYeZ0rwzShw5TVBvWThGbW84WlhOK3RXbENvWVhJckV0NU09Wh8iHf9lNEFHZmdZSGR3RUllSVk4SG5KTXVVVXlUZFU9ZUAke8nCPgJgBRKMAQgEEocBChx3UkJyWkwrNlBBOWF2S2dqTlA3SlhETGNmdnM9EiQwMTY5YWQzYy0xMmZiLTVmNmQtYWE1Zi05Mzk1ZGMwYTk2MjcYACAAKAAw+YeJ4KozOJmKieCqM0CZiongqjNKHG5teDY1c1FEdnhJOFRnRWV2K0ErbnR0b1NuND1lAAAAAMI+AmAAEq0BCBQSqAEKHEYxelRqOGFjdG5vQ3hPWGsrMUY4c0VHZGltMD0SJGNmNTE2OWY1LTUwZWUtNGYyMS04NzJkLTM3ZDNiZTE2YTI2MxgAIAAoADCrgJnSvDM48IOZ0rwzQPCDmdK8M0ocdE5JbWtCSXVUa1JsTnZUSUh0bUdld1YwcFpVPVofIh3/Qndmd21mZ3BJL3dsZGVTSzk4K2tGY053TG1zPWVteARnwj4CYAUSrgEIGhKpAQocRXdoU3JvTVNJWXBBSFhENGoyM3hzZTRnZFE0PRIkNGMxY2FmOWEtM2NmOC00ZjgwLWIyN2EtNzFkZDI3MTU0MWZhGAAgACgAMLOAmdK8MzjhhpnSvDNA4YaZ0rwzShxEV0h6ZWwwRklkRTlTNGl3REFkNkgyYlpiU2c9WiAiHv/sODRaa1ZPeklvYjg2VHlQY2hYUnd5QUR0N2FRPWXLOzfRwj4CYAUSrQEIEhKoAQocLzBaNGU2L0tmUnhWZldYa2wvQ21sQ24xZi9RPRIkYmRjZDFkOWItZWE3NC00ODgwLTg4MjktZWNmMWE0ZTk4NGJkGAAgACgAMK2AmdK8Mzi3hJnSvDNAt4SZ0rwzShxaOXVrNVVURHhiTzRuNlFDSXBOaFlPVVd3WUk9Wh8iHf11Mmt0a3BHS1FuR2prdldMUGJ0NDZMNEpVOTA9ZThI8xvCPgJgBRKtAQgVEqgBChxCVW1aWDc5NVpzVkFYOFFod0gyTEx2akc3Nzg9EiRhMjg3Y2U2ZS0wZWU0LTRkMDAtOTU2Ny02YTAzY2RjMzc3M2UYACAAKAAwsoCZ0rwzOLuGmdK8M0C7hpnSvDNKHDFCdjkxNis5MDlqQ3N1TTJMYnJLWW5BSnJRST1aHyId/1MzN25xRG9EOFlVNTJQVXk1QWROWUZTSFBPRT1lbXgEZ8I+AmAFEq0BCA0SqAEKHHVoenRiYVoyU09RQ1VPVmNLdFpWb1VZWDBiQT0SJGU2Y2IwNjgzLTQ1NTYtNGYxMS1hMmI0LThhNmUxNzk3MjljMRgAIAAoADCsgJnSvDM4kYSZ0rwzQJGEmdK8M0ocKzZOamJtcElPRGk1NjcxUGhXTWxmZEtsU0I0PVofIh27RzZDcURXY3NLeE45UUx6b1VFazArTC94eHFnPWW/sRDBwj4CYAUSjAEIAxKHAQocbmpnRHU4OGVDcnZYcDg2cEQ3ZkhHY3FGcDg4PRIkOGQ5N2Q3NGItOTUwYi01NTAyLWFhYzgtYTUzN2UwZmQwZDJhGAAgACgAMKu0k9jJMDjIuJPYyTBAyLiT2MkwShx5ek5CMDFjbjU0QTdjUlUwdVQrL1BnbVR0VW89ZQAAAADCPgJgABKsAQgMEqcBChxEWjBEUm5VZGRUMm0yNjUxR2VLWVdDMDlkVkE9EiRjZGRmZmQ4Ni00YTc4LTQyMzQtODA1MC0yYjVhZjNiZDhjMTIYACAAKAAwsICZ0rwzOPeFmdK8M0D3hZnSvDNKHEgwK0JDSzQvMDg4TEZMK0NieFpUOWVVL2lucz1aHiIcdmZQdVQ4UmYwcUpodEh3UjYxMmNvWS9KemJ3PWUAAAAAwj4CYAUSrQEIERKoAQocZzZ2TTdSbzIxUDQwNjNOT04yNGQzWFd6VzdrPRIkMGNmMmI2ZTEtNDg3Ni00MzYxLWE5OWUtNDkxNmFiZmJlNzM2GAAgACgAMLeAmdK8Mzjsh5nSvDNA7IeZ0rwzShx3dDRhSC9TRSt0R2JDOTFRU3JmZkduWmVHY2s9Wh8iHfszZmxVenhYU3VGcnhRK2lxbnpsYlZqMmk4dW89ZWJjBBbCPgJgBRKMAQgBEocBChx5eEovNmZ2a2VjcjdrcDVFUXpCNHRXTHBkYkU9EiRmMDMxMTQzMi1kODFlLTU2YjktYWY4ZS1kYWRiNzgzY2Q3ZDQYACAAKAAwpbST2MkwOLy3k9jJMEC8t5PYyTBKHGFSQ1dMZ2hGOWI1SW5xS0lEdnVKL2p2UWtGYz1lAAAAAMI+AmAAEq0BCBYSqAEKHGNsS3pNZE55aVZpb0FmRC9RcWF6T0lyRTBMRT0SJGRjZjZiMzMyLTk5ZTQtNDI1Mi04ODJiLTEyMjJmMjI1NjE5YhgAIAAoADCpgJnSvDM4pYOZ0rwzQKWDmdK8M0ocaWpzNUhxWnBVV0JTaXVWZVFObkJVdzZZNCtvPVofIh3/V3FQSURJRzdBakp6d1dJRE93a0hSdUtGdHhZPWXe2wGcwj4CYAUSrQEIEBKoAQoceENySVRONndKUitVVTM4MFZycWVNRFRnK0NZPRIkNmMzNGU2ZmYtNmVmZS00YmI5LTliZGQtOTBiMzRjZTgwNWM1GAAgACgAMLiAmdK8MziPiJnSvDNAj4iZ0rwzShwyYUl1Ny9HR2lNSXVQbWV2Z2ZpQzZWaTRoUFE9Wh8iHfdFTFdHUVdvZ2JUc29SVHFuNE52R2hmVkpiWTQ9ZYVwsQTCPgJgBRKtAQgOEqgBChx0dnlNQ2h2ejdNUytQU2FHemIxbHRNNWFjbWc9EiQ3Mzg4MjJlMC1jMDU4LTQ2ODctODdmYy00NmFhNmVmYzk1YzgYACAAKAAwroCZ0rwzOKWFmdK8M0ClhZnSvDNKHHdneEZzeE9tNjQvU3JHSm5SZ1g5UVdyWWFNND1aHyId3XJUQTN4RUJJaEcwQ21Hei9JajF5aFprZEVlQT1l+JID1cI+AmAFEq4BCBsSqQEKHE1LQlNSZnZGUk9Qc2ZKVzQ4cVBHNzBaOTJ5TT0SJDI3MDg5N2RmLWRlMjktNDc0Yy05MDFjLTc1MWIyODcwMTk0MxgAIAAoADCvgJnSvDM4yoWZ0rwzQMqFmdK8M0ocU3lTQlBaL01iZlZ2RzErS1dwNlYwKzdhS2FNPVogIh7/9kFGaWhMUVI3aGhsTHpkQThWbVdWTGltSXR1VT1lIc/aA8I+AmAFEqwBCAsSpwEKHGFSMFczMTlxTTlzR21qMHBPamtsN0hVUkJmQT0SJGZhMmRlZWU3LTZiM2ItNGFjZC05ODFiLTIyYTgzYzk3YTJhZhgAIAAoADC2gJnSvDM4xYeZ0rwzQMWHmdK8M0ocUzBJaVdqWWtKM2ltMmdoOENlY25pVE50RnprPVoeIhw3eUs5bHg4N0YwcnpxL0VERklEbVlRTlM2Tkk9ZfiSA9XCPgJgBRKMAQgCEocBChxZY1NUb252RVNQd3FDczRMMmNyVmh2NjhMOTg9EiRmMGVhM2EwYy1jOWJmLTVjMTktOTIwMi04MmYzMzhmMmIyZWQYACAAKAAwprST2MkwONu3k9jJMEDbt5PYyTBKHG9QVmtod0JSYlY2NUtDV1IyK0lPTkhXb091OD1lAAAAAMI+AmAAEq0BCBMSqAEKHHVJUjcrdmpCNlVKb0k3YkJDYVk3R2tESjhlND0SJDQ2MTM4ODVmLWJkYmUtNDYzNS05MTYwLWUyZjI3MzYwMWQzMBgAIAAoADCqgJnSvDM4zoOZ0rwzQM6DmdK8M0ocN29GSDlZY2hPcjEyUnJ3RUE5MVl3eWdCTkdrPVofIh3+MlFKR3RLV0txbUQ5UkZOanBBSHhLbHFsYVA0PWVteARnwj4CYAUSrQEIDxKoAQocN3pFbTEwSHE2d1B1R3pZdGRjendsQlpuNHpnPRIkMWNmYTJmOGMtZmRjNy00YTExLWE1YzItNTg0N2FmZjU1YTk5GAAgACgAMLGAmdK8MziZhpnSvDNAmYaZ0rwzShxCK2pJV2ZRajF2V3dLTWs2NEdFZTRtUUY1bFk9Wh8iHe5CRUcwb3ZjdUI3K3RiTzFNTndUWDhYQXVoK1E9ZaNXlkPCPgJgBTAAOAA=",
    "version": 1
 }

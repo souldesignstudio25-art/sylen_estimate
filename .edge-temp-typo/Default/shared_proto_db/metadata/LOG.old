@@ -1,2 +1,3 @@
-2026/12/01-16:24:31.326 a8cc Creating DB C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\shared_proto_db\metadata since it was missing.
-2026/12/01-16:24:31.347 a8cc Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\shared_proto_db\metadata/MANIFEST-000001
+2026/12/01-16:45:46.669 a6b8 Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\shared_proto_db\metadata/MANIFEST-000001
+2026/12/01-16:45:46.671 a6b8 Recovering log #3
+2026/12/01-16:45:46.672 a6b8 Reusing old log C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\shared_proto_db\metadata/000003.log 

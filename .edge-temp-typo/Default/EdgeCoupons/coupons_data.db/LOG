@@ -1,6 +1,6 @@
-2026/12/01-16:45:51.794 6b38 Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
-2026/12/01-16:45:51.818 6b38 Recovering log #3
-2026/12/01-16:45:51.818 6b38 Reusing old log C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db/000003.log 
-2026/12/01-16:45:52.761 3858 Level-0 table #5: started
-2026/12/01-16:45:52.767 3858 Level-0 table #5: 683273 bytes OK
-2026/12/01-16:45:52.770 3858 Delete type=0 #3
+2026/12/01-16:53:47.437 4ddc Reusing MANIFEST C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/12/01-16:53:47.455 4ddc Recovering log #4
+2026/12/01-16:53:47.456 4ddc Reusing old log C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default\EdgeCoupons/coupons_data.db/000004.log 
+2026/12/01-16:53:50.088 1968 Level-0 table #8: started
+2026/12/01-16:53:50.096 1968 Level-0 table #8: 683455 bytes OK
+2026/12/01-16:53:50.099 1968 Delete type=0 #4
