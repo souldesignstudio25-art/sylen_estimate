@@ -1,8 +1,52 @@
 {
-   "checksum": "1cc5033925ab5a9e3be1f7e376acc2e9",
+   "checksum": "96adfa590277d0cfc2cbd28a0aa8b3fa",
    "roots": {
       "bookmark_bar": {
          "children": [ {
+            "date_added": "13440603647466053",
+            "date_last_used": "0",
+            "guid": "034ff69e-ae92-4751-bed4-14d1eae0aa2b",
+            "id": "37",
+            "name": "McAfee Security",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=McAfee&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
+            "date_added": "13440603647465801",
+            "date_last_used": "0",
+            "guid": "a85edf51-3b99-4994-ab91-0bfc3a399b81",
+            "id": "36",
+            "name": "Agoda",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=Agoda&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
+            "date_added": "13440603647465459",
+            "date_last_used": "0",
+            "guid": "a816ae07-d763-4ee9-9824-c4c97439b048",
+            "id": "35",
+            "name": "Adobe offers",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=Adobe&c=251&locale=ACJ&pf=1112&tp=edge&RedeemCode=5Ci0xc%2fZNq36xAufeH2t%2fvJe1nFCgrxrz4xEMyl0WblhvC9ksov84YnSVq2wth9SZeVTKqLMc4Z8GuGJHlFWrQEm8dJ8Y%2fc%2fytJ9DhiTXHepI35JqkgLGoNxNFLS8U3mtl7jfAVJikG2Pp%2b%2b7X9rBiVS66sq9jbD84QQN2M%2f6VI%3d",
+            "visit_count": 0
+         }, {
+            "date_added": "13440603647464753",
+            "date_last_used": "0",
+            "guid": "1f895f33-97c6-4107-ae07-4559edf89769",
+            "id": "34",
+            "name": "Dropbox Offer",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=dropbox&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
             "date_added": "13440599451848428",
             "date_last_used": "0",
             "guid": "c5632de0-45ff-4836-b6e8-92004931f02f",
@@ -104,7 +148,7 @@
          } ],
          "date_added": "13440599331757255",
          "date_last_used": "0",
-         "date_modified": "13440599451848428",
+         "date_modified": "13440603647466053",
          "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
          "id": "1",
          "name": "Favorites bar",

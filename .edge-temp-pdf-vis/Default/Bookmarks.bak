@@ -1,8 +1,52 @@
 {
-   "checksum": "9767db8e5f75477415d431e0a9833f04",
+   "checksum": "1cc5033925ab5a9e3be1f7e376acc2e9",
    "roots": {
       "bookmark_bar": {
          "children": [ {
+            "date_added": "13440599451848428",
+            "date_last_used": "0",
+            "guid": "c5632de0-45ff-4836-b6e8-92004931f02f",
+            "id": "32",
+            "name": "McAfee Security",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=McAfee&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
+            "date_added": "13440599451848194",
+            "date_last_used": "0",
+            "guid": "0aaa228a-f536-4707-b3dd-34910a4c28ad",
+            "id": "31",
+            "name": "Agoda",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=Agoda&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
+            "date_added": "13440599451847906",
+            "date_last_used": "0",
+            "guid": "6c8bd811-4953-408b-818a-184bb5348be3",
+            "id": "30",
+            "name": "Adobe offers",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=Adobe&c=251&locale=ACJ&pf=1112&tp=edge&RedeemCode=5Ci0xc%2fZNq36xAufeH2t%2fvJe1nFCgrxrz4xEMyl0WblhvC9ksov84YnSVq2wth9SZeVTKqLMc4Z8GuGJHlFWrQEm8dJ8Y%2fc%2fytJ9DhiTXHepI35JqkgLGoNxNFLS8U3mtl7jfAVJikG2Pp%2b%2b7X9rBiVS66sq9jbD84QQN2M%2f6VI%3d",
+            "visit_count": 0
+         }, {
+            "date_added": "13440599451847293",
+            "date_last_used": "0",
+            "guid": "65ae2eaf-9957-4d98-9ded-de0105be1068",
+            "id": "29",
+            "name": "Dropbox Offer",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=dropbox&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
             "date_added": "13314959192449694",
             "date_last_used": "0",
             "guid": "614e7787-d0d1-4454-befc-f4b6dc2b44f3",
@@ -60,7 +104,7 @@
          } ],
          "date_added": "13440599331757255",
          "date_last_used": "0",
-         "date_modified": "13440599332057590",
+         "date_modified": "13440599451848428",
          "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
          "id": "1",
          "name": "Favorites bar",
@@ -288,6 +332,5 @@
          "type": "folder"
       }
    },
-   "sync_metadata": "CkEKHgiIgQISCKc8azGiAQAAKg4QABgBIAAoBTAAOABAABIAKhhWUjBBSGUvcU82MUxLWSsydzQrcU9BPT1IA6AGDBKuAQgZEqkBChxObmFuRlJUK2lYMm1vbmx2dDlkQ3J6VFloTHc9EiQ3NTY1M2FlMi0yNTBlLTRjNzUtYTYzYi0wNjM1YTBlZTFhNzIYACAAKAAwqICZ0rwzOPSCmdK8M0D0gpnSvDNKHFkxL0pZNGphMzhzQ3VUS05MTlJ6QjgxVENwST1aICIe/9l0ZGV3NHBaZE9sa3dkRTUrcUhPckZla3FITWM9ZQAAAADCPgJgBRKuAQgYEqkBChxhaFA0ZzNBSDlSMEt3QzRtR2ZjUTdKaThKWXc9EiQ0N2NjODhkMy00MjdhLTQxODgtYTc0ZC04MTQ4NGNkY2NkNTcYACAAKAAwtICZ0rwzOIKHmdK8M0CCh5nSvDNKHHQvbHdRTnpqVmUzOFBaUHdmaVl6Mkl0bG5Udz1aICIe/7JIN1Z6d0lpRWhRcmJhVWQ3a1JTN1N6bzcwNDQ9ZbKxt5fCPgJgBRKtAQgXEqgBChxRcnVSVW16ODJTVDNXenRTY1RZVmVNeGxTWjA9EiQ4ODQyYzU3OS05MWEyLTRmMTgtYTkyYi04YzdhNDAxZDQ0YTIYACAAKAAwtYCZ0rwzOKWHmdK8M0Clh5nSvDNKHDlNUG9ZOEZtbzhaWE4rdFdsQ29ZWElyRXQ1TT1aHyId/2U0QUdmZ1lIZHdFSWVJWThIbkpNdVVVeVRkVT1lQCR7ycI+AmAFEowBCAQShwEKHHdSQnJaTCs2UEE5YXZLZ2pOUDdKWERMY2Z2cz0SJDAxNjlhZDNjLTEyZmItNWY2ZC1hYTVmLTkzOTVkYzBhOTYyNxgAIAAoADD5h4ngqjM4mYqJ4KozQJmKieCqM0ocbm14NjVzUUR2eEk4VGdFZXYrQStudHRvU240PWUAAAAAwj4CYAASrQEIFBKoAQocRjF6VGo4YWN0bm9DeE9YaysxRjhzRUdkaW0wPRIkY2Y1MTY5ZjUtNTBlZS00ZjIxLTg3MmQtMzdkM2JlMTZhMjYzGAAgACgAMKuAmdK8Mzjwg5nSvDNA8IOZ0rwzShx0Tklta0JJdVRrUmxOdlRJSHRtR2V3VjBwWlU9Wh8iHf9Cd2Z3bWZncEkvd2xkZVNLOTgra0ZjTndMbXM9ZW14BGfCPgJgBRKtAQgTEqgBChx1SVI3K3ZqQjZVSm9JN2JCQ2FZN0drREo4ZTQ9EiQ0NjEzODg1Zi1iZGJlLTQ2MzUtOTE2MC1lMmYyNzM2MDFkMzAYACAAKAAwqoCZ0rwzOM6DmdK8M0DOg5nSvDNKHDdvRkg5WWNoT3IxMlJyd0VBOTFZd3lnQk5Haz1aHyId/jJRSkd0S1dLcW1EOVJGTmpwQUh4S2xxbGFQND1lbXgEZ8I+AmAFEq4BCBoSqQEKHEV3aFNyb01TSVlwQUhYRDRqMjN4c2U0Z2RRND0SJDRjMWNhZjlhLTNjZjgtNGY4MC1iMjdhLTcxZGQyNzE1NDFmYRgAIAAoADCzgJnSvDM44YaZ0rwzQOGGmdK8M0ocRFdIemVsMEZJZEU5UzRpd0RBZDZIMmJaYlNnPVogIh7/7Dg0WmtWT3pJb2I4NlR5UGNoWFJ3eUFEdDdhUT1lyzs30cI+AmAFEq0BCBISqAEKHC8wWjRlNi9LZlJ4VmZXWGtsL0NtbENuMWYvUT0SJGJkY2QxZDliLWVhNzQtNDg4MC04ODI5LWVjZjFhNGU5ODRiZBgAIAAoADCtgJnSvDM4t4SZ0rwzQLeEmdK8M0ocWjl1azVVVER4Yk80bjZRQ0lwTmhZT1VXd1lJPVofIh39dTJrdGtwR0tRbkdqa3ZXTFBidDQ2TDRKVTkwPWU4SPMbwj4CYAUSrQEIFRKoAQocQlVtWlg3OTVac1ZBWDhRaHdIMkxMdmpHNzc4PRIkYTI4N2NlNmUtMGVlNC00ZDAwLTk1NjctNmEwM2NkYzM3NzNlGAAgACgAMLKAmdK8Mzi7hpnSvDNAu4aZ0rwzShwxQnY5MTYrOTA5akNzdU0yTGJyS1luQUpyUUk9Wh8iHf9TMzducURvRDhZVTUyUFV5NUFkTllGU0hQT0U9ZW14BGfCPgJgBRKtAQgNEqgBChx1aHp0YmFaMlNPUUNVT1ZjS3RaVm9VWVgwYkE9EiRlNmNiMDY4My00NTU2LTRmMTEtYTJiNC04YTZlMTc5NzI5YzEYACAAKAAwrICZ0rwzOJGEmdK8M0CRhJnSvDNKHCs2TmpibXBJT0RpNTY3MVBoV01sZmRLbFNCND1aHyIdu0c2Q3FEV2NzS3hOOVFMem9VRWswK0wveHhxZz1lv7EQwcI+AmAFEowBCAMShwEKHG5qZ0R1ODhlQ3J2WHA4NnBEN2ZIR2NxRnA4OD0SJDhkOTdkNzRiLTk1MGItNTUwMi1hYWM4LWE1MzdlMGZkMGQyYRgAIAAoADCrtJPYyTA4yLiT2MkwQMi4k9jJMEoceXpOQjAxY241NEE3Y1JVMHVUKy9QZ21UdFVvPWUAAAAAwj4CYAASrAEIDBKnAQocRFowRFJuVWRkVDJtMjY1MUdlS1lXQzA5ZFZBPRIkY2RkZmZkODYtNGE3OC00MjM0LTgwNTAtMmI1YWYzYmQ4YzEyGAAgACgAMLCAmdK8Mzj3hZnSvDNA94WZ0rwzShxIMCtCQ0s0LzA4OExGTCtDYnhaVDllVS9pbnM9Wh4iHHZmUHVUOFJmMHFKaHRId1I2MTJjb1kvSnpidz1lAAAAAMI+AmAFEq0BCBESqAEKHGc2dk03Um8yMVA0MDYzTk9OMjRkM1hXelc3az0SJDBjZjJiNmUxLTQ4NzYtNDM2MS1hOTllLTQ5MTZhYmZiZTczNhgAIAAoADC3gJnSvDM47IeZ0rwzQOyHmdK8M0ocd3Q0YUgvU0UrdEdiQzkxUVNyZmZHblplR2NrPVofIh37M2ZsVXp4WFN1RnJ4UStpcW56bGJWajJpOHVvPWViYwQWwj4CYAUSrQEIFhKoAQocY2xLek1kTnlpVmlvQWZEL1FxYXpPSXJFMExFPRIkZGNmNmIzMzItOTllNC00MjUyLTg4MmItMTIyMmYyMjU2MTliGAAgACgAMKmAmdK8Mzilg5nSvDNApYOZ0rwzShxpanM1SHFacFVXQlNpdVZlUU5uQlV3Nlk0K289Wh8iHf9XcVBJRElHN0FqSnp3V0lET3drSFJ1S0Z0eFk9Zd7bAZzCPgJgBRKMAQgBEocBChx5eEovNmZ2a2VjcjdrcDVFUXpCNHRXTHBkYkU9EiRmMDMxMTQzMi1kODFlLTU2YjktYWY4ZS1kYWRiNzgzY2Q3ZDQYACAAKAAwpbST2MkwOLy3k9jJMEC8t5PYyTBKHGFSQ1dMZ2hGOWI1SW5xS0lEdnVKL2p2UWtGYz1lAAAAAMI+AmAAEq0BCBASqAEKHHhDcklUTjZ3SlIrVVUzODBWcnFlTURUZytDWT0SJDZjMzRlNmZmLTZlZmUtNGJiOS05YmRkLTkwYjM0Y2U4MDVjNRgAIAAoADC4gJnSvDM4j4iZ0rwzQI+ImdK8M0ocMmFJdTcvR0dpTUl1UG1ldmdmaUM2Vmk0aFBRPVofIh33RUxXR1FXb2diVHNvUlRxbjROdkdoZlZKYlk0PWWFcLEEwj4CYAUSrQEIDhKoAQocdHZ5TUNodno3TVMrUFNhR3piMWx0TTVhY21nPRIkNzM4ODIyZTAtYzA1OC00Njg3LTg3ZmMtNDZhYTZlZmM5NWM4GAAgACgAMK6AmdK8MzilhZnSvDNApYWZ0rwzShx3Z3hGc3hPbTY0L1NyR0puUmdYOVFXcllhTTQ9Wh8iHd1yVEEzeEVCSWhHMENtR3ovSWoxeWhaa2RFZUE9ZfiSA9XCPgJgBRKuAQgbEqkBChxNS0JTUmZ2RlJPUHNmSlc0OHFQRzcwWjkyeU09EiQyNzA4OTdkZi1kZTI5LTQ3NGMtOTAxYy03NTFiMjg3MDE5NDMYACAAKAAwr4CZ0rwzOMqFmdK8M0DKhZnSvDNKHFN5U0JQWi9NYmZWdkcxK0tXcDZWMCs3YUthTT1aICIe//ZBRmloTFFSN2hobEx6ZEE4Vm1XVkxpbUl0dVU9ZSHP2gPCPgJgBRKsAQgLEqcBChxhUjBXMzE5cU05c0dtajBwT2prbDdIVVJCZkE9EiRmYTJkZWVlNy02YjNiLTRhY2QtOTgxYi0yMmE4M2M5N2EyYWYYACAAKAAwtoCZ0rwzOMWHmdK8M0DFh5nSvDNKHFMwSWlXallrSjNpbTJnaDhDZWNuaVROdEZ6az1aHiIcN3lLOWx4ODdGMHJ6cS9FREZJRG1ZUU5TNk5JPWX4kgPVwj4CYAUSjAEIAhKHAQocWWNTVG9udkVTUHdxQ3M0TDJjclZodjY4TDk4PRIkZjBlYTNhMGMtYzliZi01YzE5LTkyMDItODJmMzM4ZjJiMmVkGAAgACgAMKa0k9jJMDjbt5PYyTBA27eT2MkwShxvUFZraHdCUmJWNjVLQ1dSMitJT05IV29PdTg9ZQAAAADCPgJgABKsAQgKEqcBChxJR1Q2V3hDeW51czRySVJOQTFwbXlVSlIxSDQ9EiQ2MTRlNzc4Ny1kMGQxLTQ0NTQtYmVmYy1mNGI2ZGMyYjQ0ZjMYACAAKAAwu7PqqNwwOPyz6qjcMED8s+qo3DBKHEhHOUFGclJXKzdqbHM2S3JOV093WmkxKzNyQT1aHiIcVEJwdHBGS1dMRmRMRWdRdWpsRFZTTEVlbVBNPWUAAAAAwj4CYAUSrQEIDxKoAQocN3pFbTEwSHE2d1B1R3pZdGRjendsQlpuNHpnPRIkMWNmYTJmOGMtZmRjNy00YTExLWE1YzItNTg0N2FmZjU1YTk5GAAgACgAMLGAmdK8MziZhpnSvDNAmYaZ0rwzShxCK2pJV2ZRajF2V3dLTWs2NEdFZTRtUUY1bFk9Wh8iHe5CRUcwb3ZjdUI3K3RiTzFNTndUWDhYQXVoK1E9ZaNXlkPCPgJgBTAAOAA=",
    "version": 1
 }

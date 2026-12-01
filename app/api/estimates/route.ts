@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase/admin'
 import { estimateSubmissionSchema } from '@/lib/validations/estimate'
 import { calculateEstimateServer } from '@/lib/pricing/server'
 import { cacheRecentEstimate } from '@/lib/exterior/service'
+import { syncLeadOnEstimateCreated } from '@/lib/super-admin/crm-server'
 import { validatePhoneNumber } from '@/lib/utils/phone'
 import type { CountryCode } from 'libphonenumber-js'
 import type { CustomSpaceId, EstimateRecord } from '@/types'
@@ -168,6 +169,7 @@ export async function POST(request: Request) {
       try {
         await db.collection('estimates').doc(estimateId).set(estimateRecord)
         savedToDatabase = true
+        await syncLeadOnEstimateCreated(estimateRecord)
       } catch (dbError) {
         console.error('Failed to save estimate to Firestore:', dbError)
       }

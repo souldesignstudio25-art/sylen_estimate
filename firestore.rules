@@ -1,69 +1,165 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions for auth & roles
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    function getAdminDoc() {
-      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
-    }
-
-    function isAdmin() {
-      return isAuthenticated() &&
+    // Helper function to verify normal Admin access (used only by legacy /admin panel collections)
+    function isAuthenticatedAdmin() {
+      return request.auth != null &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
-        getAdminDoc().isActive == true;
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isActive == true;
     }
 
-    function isSuperAdmin() {
-      return isAdmin() && getAdminDoc().role == 'Super Admin';
+    // Strict Super Admin access helper: completely isolated from normal admins
+    function isSuperAdminPlatformUser() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/superAdminUsers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/superAdminUsers/$(request.auth.uid)).data.isActive == true;
     }
 
-    function isManagerOrAbove() {
-      return isAdmin() && (getAdminDoc().role in ['Super Admin', 'Admin', 'Manager']);
+    function isOwnerSuperAdmin() {
+      return isSuperAdminPlatformUser() &&
+        get(/databases/$(database)/documents/superAdminUsers/$(request.auth.uid)).data.role == 'Super Admin';
     }
 
-    // 1. Estimates (Customer Enquiries)
-    // Public visitors cannot read or list estimates. Privileged reads and writes are performed
-    // via Next.js Server Route Handlers using the Firebase Admin SDK, or by verified Admins.
+    // Estimates & Enquiries
+    // All public reads/writes go through controlled Next.js API routes using Firebase Admin SDK
     match /estimates/{estimateId} {
-      allow read: if isManagerOrAbove();
-      allow create: if false; // Only server-side via Firebase Admin SDK
-      allow update, delete: if isAdmin();
+      allow read: if isAuthenticatedAdmin() || isSuperAdminPlatformUser();
+      allow write: if false; // Always enforced via backend server validation
     }
 
-    // 2. Pricing Configurations
-    // Public visitors can read active pricing configurations only.
-    // Only Admin or Super Admin can create, modify, or delete pricing.
+    // Existing Public & Normal Admin Configuration Collections (read-only client/admin, server writes)
     match /pricingConfigurations/{configId} {
-      allow read: if resource.data.isActive == true || isAdmin();
-      allow write: if isAdmin();
+      allow read: if true;
+      allow write: if false;
     }
 
-    // 3. Admin Users
-    // Only Super Admin can list, create, or update admin accounts.
-    // An individual authenticated admin can read their own profile.
-    match /admins/{adminUid} {
-      allow read: if isAuthenticated() && (request.auth.uid == adminUid || isSuperAdmin());
-      allow write: if isSuperAdmin();
+    match /customSpaceRates/{configId} {
+      allow read: if true;
+      allow write: if false;
     }
 
-    // 4. Application Settings
-    // Public visitors can read general app settings (studio name, official contact info).
-    // Only Super Admin or Admin can update settings.
+    match /exteriorPricingConfigurations/{configId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /exteriorServices/{serviceId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /exteriorRoomSpecs/{specId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /exteriorCustomizationRates/{rateId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /exteriorConstructionRates/{rateId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /exteriorDesignPackages/{pkgId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /exteriorAreaSettings/{settingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /finishGalleries/{galleryId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /estimatorOptions/{optionId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Legacy Admin Users (restricted to server-side Admin SDK; self-read only for admins)
+    match /admins/{adminId} {
+      allow read: if request.auth != null && (request.auth.uid == adminId || isOwnerSuperAdmin());
+      allow write: if false;
+    }
+
+    // Global App Settings (public read for non-secret settings; server writes only)
     match /appSettings/{settingId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if false;
     }
 
-    // 5. Audit Logs
-    // Strictly immutable. No client can write or delete audit logs.
-    // Only Super Admin can read audit logs.
+    // Immutable Audit Logs
     match /auditLogs/{logId} {
-      allow read: if isSuperAdmin();
-      allow write: if false; // Created exclusively by server-side Admin SDK
+      allow read: if isOwnerSuperAdmin() ||
+        (isAuthenticatedAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'Super Admin');
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // NEW SUPER ADMIN BUSINESS MANAGEMENT PLATFORM COLLECTIONS (SERVER-WRITTEN)
+    // =========================================================================
+
+    match /superAdminUsers/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isOwnerSuperAdmin());
+      allow write: if false; // Always enforced via /api/super-admin/team & bootstrap
+    }
+
+    match /customers/{customerId} {
+      allow read: if isSuperAdminPlatformUser();
+      allow write: if false;
+    }
+
+    match /leadManagement/{estimateId} {
+      allow read: if isSuperAdminPlatformUser();
+      allow write: if false;
+    }
+
+    match /leadActivities/{activityId} {
+      allow read: if isSuperAdminPlatformUser();
+      allow write: if false;
+    }
+
+    match /followUpTasks/{taskId} {
+      allow read: if isSuperAdminPlatformUser();
+      allow write: if false;
+    }
+
+    match /pipelineStages/{stageId} {
+      allow read: if isSuperAdminPlatformUser();
+      allow write: if false;
+    }
+
+    match /automationConfigs/{configId} {
+      allow read: if false; // Never readable directly by client SDK (server-only API returns safe summary)
+      allow write: if false;
+    }
+
+    match /automationEvents/{eventId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /automationExecutions/{executionId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /superAdminSettings/{docId} {
+      allow read: if isOwnerSuperAdmin();
+      allow write: if false;
+    }
+
+    // Deny all other collections by default
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

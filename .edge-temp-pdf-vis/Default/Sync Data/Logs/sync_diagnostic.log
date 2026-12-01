@@ -244,3 +244,52 @@
 2026-12-01 11:51:00.062: [INFO][Sync]     Configuration completed, state: 3
 2026-12-01 11:51:00.062: [INFO][Sync] Configured DataTypeManager: Ok
 2026-12-01 11:51:00.067: [INFO][SyncEngineBackend::DoStartSyncing] Start syncing
+2026-12-01 13:00:47.250: [INFO][Sync] SyncState after authenticated was: FeatureNotSetup
+2026-12-01 13:00:47.377: [INFO][Sync] Try to start sync engine
+2026-12-01 13:00:47.387: [INFO][SyncManagerImpl::NudgeForInitialDownload] Initial download nudge for Encryption Keys
+2026-12-01 13:00:47.387: [INFO][SyncEngineBackend::LoadAndConnectNigoriController] Load and connect Nigori controller
+2026-12-01 13:00:47.387: [INFO][SyncEngineBackend::DoInitialize] Control Types added: Encryption Keys
+2026-12-01 13:00:47.387: [INFO][SyncManagerImpl::ConfigureSyncer] Types to download: Encryption Keys with reason: 3
+2026-12-01 13:00:47.387: [INFO][SyncSchedulerImpl::DoConfigurationSyncCycleJob] Configure job was blocked
+2026-12-01 13:00:47.529: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:47.529: [INFO][Sync] Credentials changed for: EdgeSyncKeyDataScope
+2026-12-01 13:00:47.529: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:47.529: [INFO][Sync] Credentials changed for: EdgeSyncScopeNew
+2026-12-01 13:00:47.529: [WARN][Sync]    Token is empty
+2026-12-01 13:00:47.539: [INFO][Sync] Connection status changed to: 2
+2026-12-01 13:00:47.546: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:47.546: [INFO][Sync] Credentials changed for: EdgeSyncKeyDataScope
+2026-12-01 13:00:47.546: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:47.546: [INFO][Sync] Credentials changed for: EdgeSyncScopeNew
+2026-12-01 13:00:47.546: [WARN][Sync]    Token is empty
+2026-12-01 13:00:47.554: [INFO][Sync] Connection status changed to: 2
+2026-12-01 13:00:49.446: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:49.446: [INFO][Sync] Credentials changed for: EdgeSyncKeyDataScope
+2026-12-01 13:00:49.523: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:49.523: [INFO][Sync] Credentials changed for: EdgeSyncScopeNew
+2026-12-01 13:00:49.524: [WARN][Sync]    Token is empty
+2026-12-01 13:00:49.525: [INFO][Sync] Connection status changed to: 2
+2026-12-01 13:00:53.095: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:53.095: [INFO][Sync] Credentials changed for: EdgeSyncKeyDataScope
+2026-12-01 13:00:53.110: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:00:53.110: [INFO][Sync] Credentials changed for: EdgeSyncScopeNew
+2026-12-01 13:00:53.110: [WARN][Sync]    Token is empty
+2026-12-01 13:00:53.112: [INFO][Sync] Connection status changed to: 2
+2026-12-01 13:01:00.015: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:01:00.015: [INFO][Sync] Credentials changed for: EdgeSyncKeyDataScope
+2026-12-01 13:01:00.670: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:01:00.670: [INFO][Sync] Credentials changed for: EdgeSyncScopeNew
+2026-12-01 13:01:00.670: [WARN][Sync]    Token is empty
+2026-12-01 13:01:00.673: [INFO][Sync] Connection status changed to: 2
+2026-12-01 13:01:13.236: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:01:13.236: [INFO][Sync] Credentials changed for: EdgeSyncKeyDataScope
+2026-12-01 13:01:14.370: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:01:14.370: [INFO][Sync] Credentials changed for: EdgeSyncScopeNew
+2026-12-01 13:01:14.370: [WARN][Sync]    Token is empty
+2026-12-01 13:01:14.371: [INFO][Sync] Connection status changed to: 2
+2026-12-01 13:01:40.423: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:01:40.423: [INFO][Sync] Credentials changed for: EdgeSyncScopeNew
+2026-12-01 13:01:40.423: [WARN][Sync]    Token is empty
+2026-12-01 13:01:40.425: [INFO][Sync] Connection status changed to: 2
+2026-12-01 13:01:44.432: [INFO][SyncAuthManager::EdgeLogTokenErrorState] Token error with: EDGE_AUTH_ERROR: 3, 49, 0 for account type: MSA
+2026-12-01 13:01:44.432: [INFO][Sync] Credentials changed for: EdgeSyncKeyDataScope
