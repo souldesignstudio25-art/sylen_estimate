@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getAdminDb } from '@/lib/firebase/admin'
 import { generateEstimatePdfBuffer } from '@/lib/exterior/pdf-engine'
 import { getCachedEstimate } from '@/lib/exterior/service'
+import { getPublicAppSettingsServer } from '@/lib/settings/server'
 import type { EstimateRecord } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -34,8 +35,13 @@ export async function GET(
       return new NextResponse('Estimate enquiry not found', { status: 404 })
     }
 
-    // Generate PDF using exact BEIGE.pdf letterhead template
-    const pdfBytes = await generateEstimatePdfBuffer(estimate)
+    // Retrieve currently saved typography configuration from authoritative server settings
+    const appSettings = await getPublicAppSettingsServer()
+
+    // Generate PDF using exact BEIGE.pdf letterhead template & saved Admin typography
+    const pdfBytes = await generateEstimatePdfBuffer(estimate, {
+      fontFamily: appSettings.fontFamily,
+    })
 
     const filename = `SYLEN_DESIGNS_${estimate.estimateId || 'Estimate'}.pdf`
 

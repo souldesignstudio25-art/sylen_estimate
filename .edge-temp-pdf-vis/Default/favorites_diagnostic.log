@@ -1,0 +1,74 @@
+2026-12-01 11:48:52.022: [INFO] CurrentProfilePath: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-pdf-vis\Default
+2026-12-01 11:48:52.022: [INFO] Profiles total count: 1
+2026-12-01 11:48:52.022: [INFO] Profile: name=Profile 1 path=C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-pdf-vis\Default lastActive=null
+2026-12-01 11:48:52.022: [INFO] LastUsedProfileDir: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-pdf-vis\Default
+2026-12-01 11:48:52.022: [INFO] VisibilityChanged: 0
+2026-12-01 11:48:52.057: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:52.057: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:52.057: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:52.057: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:52.057: [INFO] OnDoneLoading sync enabled: 0
+2026-12-01 11:48:52.057: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-01 11:48:52.057: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-01 11:48:52.057: [INFO] BookmarksSnapshot Startup total=4 bar=4 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-01 11:48:52.064: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-01 11:48:55.291: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-01 11:48:55.304: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:48:55.311: [INFO] Primary account changed.
+2026-12-01 11:48:55.311: [INFO] OnPrimaryAccountChanged PrimaryAccountChangeEvent::Type::kSet
+2026-12-01 11:48:55.327: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:48:55.341: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:48:59.190: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.190: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.191: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.192: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.192: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.192: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.192: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.192: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.192: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.193: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:48:59.637: [INFO] Sync initialization duration: 4057ms
+2026-12-01 11:50:51.809: [INFO] CurrentProfilePath: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-pdf-vis\Default
+2026-12-01 11:50:51.809: [INFO] Profiles total count: 1
+2026-12-01 11:50:51.809: [INFO] Profile: name=Profile 1 path=C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-pdf-vis\Default lastActive=null
+2026-12-01 11:50:51.809: [INFO] LastUsedProfileDir: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-pdf-vis\Default
+2026-12-01 11:50:51.809: [INFO] VisibilityChanged: 0
+2026-12-01 11:50:51.847: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:50:51.848: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:50:51.848: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:50:51.848: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:50:51.848: [INFO] OnDoneLoading sync enabled: 0
+2026-12-01 11:50:51.848: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-01 11:50:51.848: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-01 11:50:51.848: [INFO] BookmarksSnapshot Startup total=26 bar=9 other=17 mobile=0 showBar=0 showBarNTP=1
+2026-12-01 11:50:51.872: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:51.951: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:52.361: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:52.366: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:52.370: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:52.379: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:52.383: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:52.388: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:50:52.392: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:50:52.398: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:50:53.293: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:50:53.305: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:50:53.689: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:50:53.993: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 5
+2026-12-01 11:50:53.999: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:50:54.004: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:50:55.356: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:50:55.362: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:50:55.564: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:50:58.533: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 6
+2026-12-01 11:50:58.538: [INFO] Sync initialization duration: ZERO
+2026-12-01 11:50:59.710: [INFO] BookmarkNodeMoved

@@ -1,13 +1,36 @@
 import fs from 'fs'
 import path from 'path'
 import assert from 'assert'
-import {
+import { registerHooks } from 'node:module'
+import { pathToFileURL } from 'node:url'
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    let target = specifier
+    if (target.startsWith('@/')) {
+      target = pathToFileURL(path.join(process.cwd(), target.slice(2))).href
+    } else if ((target.startsWith('./') || target.startsWith('../')) && context.parentURL) {
+      const parentDir = path.dirname(new URL(context.parentURL).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+      const candidate = path.resolve(parentDir, target)
+      if (!fs.existsSync(candidate) && fs.existsSync(candidate + '.ts')) {
+        target = pathToFileURL(candidate + '.ts').href
+      }
+    }
+    if (!target.endsWith('.ts') && !target.endsWith('.js') && !target.endsWith('.mjs') && target.startsWith('file://')) {
+      const p = new URL(target).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+      if (fs.existsSync(p + '.ts')) target = target + '.ts'
+    }
+    return nextResolve(target, context)
+  },
+})
+
+const {
   DEFAULT_CUSTOM_SPACES,
   getCustomSpaceById,
   getInteriorSpaceArea,
   buildInteriorRoomInstances,
-} from '../lib/spaces/defaults.ts'
-import { generateEstimatePdfBuffer } from '../lib/exterior/pdf-engine.ts'
+} = await import('../lib/spaces/defaults.ts')
+const { generateEstimatePdfBuffer } = await import('../lib/exterior/pdf-engine.ts')
 
 console.log('========================================================================')
 console.log('SYLEN ENQUIRIES - Interior Room Quantity & PDF Verification Suite')
