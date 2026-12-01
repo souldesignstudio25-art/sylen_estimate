@@ -1,8 +1,13 @@
+import type React from 'react'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Toaster } from '@/components/ui/toaster'
 import { TypographyInjector } from '@/components/typography/typography-injector'
+import { getPublicAppSettingsServer } from '@/lib/settings/server'
+import { getFontByName } from '@/lib/typography/fonts'
 import './globals.css'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://sylendesign.com'),
@@ -99,23 +104,37 @@ const jsonLd = {
   ],
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const settings = await getPublicAppSettingsServer()
+  const activeFont = getFontByName(settings.fontFamily)
+
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      data-active-font={activeFont.name}
+      style={{ '--app-font-family': activeFont.fontFamilyCSS } as React.CSSProperties}
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {activeFont.googleFontUrl && (
+          <link
+            rel="stylesheet"
+            href={activeFont.googleFontUrl}
+            data-font-id={activeFont.id}
+          />
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body className="antialiased">
-        <TypographyInjector />
+        <TypographyInjector initialFontFamily={activeFont.name} />
         {children}
         <Toaster />
         {process.env.NODE_ENV === 'production' && <Analytics />}

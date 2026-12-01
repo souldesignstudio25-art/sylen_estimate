@@ -4,6 +4,8 @@ export interface FontOption {
   order: number
   isDefault?: boolean
   fontFamilyCSS: string
+  /** CSS family name to test via document.fonts when loaded via webfont */
+  webFontFamilyName?: string
   googleFontUrl?: string
   sampleText: string
   category: 'sans-serif'
@@ -27,6 +29,7 @@ export const SUPPORTED_FONTS: FontOption[] = [
     name: 'Open Sans',
     order: 2,
     fontFamilyCSS: '"Open Sans", Arial, sans-serif',
+    webFontFamilyName: 'Open Sans',
     googleFontUrl: 'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap',
     sampleText: 'SYLEN DESIGNS — Architecture & Interiors',
     category: 'sans-serif',
@@ -36,6 +39,7 @@ export const SUPPORTED_FONTS: FontOption[] = [
     name: 'Montserrat',
     order: 3,
     fontFamilyCSS: '"Montserrat", Arial, sans-serif',
+    webFontFamilyName: 'Montserrat',
     googleFontUrl: 'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300..900;1,300..900&display=swap',
     sampleText: 'SYLEN DESIGNS — Architecture & Interiors',
     category: 'sans-serif',
@@ -45,7 +49,8 @@ export const SUPPORTED_FONTS: FontOption[] = [
     name: 'Poppins',
     order: 4,
     fontFamilyCSS: '"Poppins", Arial, sans-serif',
-    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300..800;1,300..800&display=swap',
+    webFontFamilyName: 'Poppins',
+    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600;1,700&display=swap',
     sampleText: 'SYLEN DESIGNS — Architecture & Interiors',
     category: 'sans-serif',
   },
@@ -70,7 +75,8 @@ export const SUPPORTED_FONTS: FontOption[] = [
     name: 'Lato',
     order: 7,
     fontFamilyCSS: '"Lato", Arial, sans-serif',
-    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300..900;1,300..900&display=swap',
+    webFontFamilyName: 'Lato',
+    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&display=swap',
     sampleText: 'SYLEN DESIGNS — Architecture & Interiors',
     category: 'sans-serif',
   },
@@ -87,7 +93,8 @@ export const SUPPORTED_FONTS: FontOption[] = [
     name: 'Barlow',
     order: 9,
     fontFamilyCSS: '"Barlow", Arial, sans-serif',
-    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300..800;1,300..800&display=swap',
+    webFontFamilyName: 'Barlow',
+    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap',
     sampleText: 'SYLEN DESIGNS — Architecture & Interiors',
     category: 'sans-serif',
   },
@@ -96,13 +103,20 @@ export const SUPPORTED_FONTS: FontOption[] = [
     name: 'Be Vietnam',
     order: 10,
     fontFamilyCSS: '"Be Vietnam Pro", "Be Vietnam", Arial, sans-serif',
-    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300..800;1,300..800&display=swap',
+    webFontFamilyName: 'Be Vietnam Pro',
+    googleFontUrl: 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap',
     sampleText: 'SYLEN DESIGNS — Architecture & Interiors',
     category: 'sans-serif',
   },
 ]
 
 export const DEFAULT_FONT_NAME = 'Arial'
+
+export function isSupportedFontName(name?: string): boolean {
+  if (!name) return false
+  const clean = name.trim().toLowerCase()
+  return SUPPORTED_FONTS.some((f) => f.name.toLowerCase() === clean || f.id === clean)
+}
 
 export function getFontByName(name?: string): FontOption {
   if (!name) return SUPPORTED_FONTS[0]!

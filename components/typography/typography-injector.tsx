@@ -1,64 +1,70 @@
 'use client'
 
 import { useEffect } from 'react'
-import { getFontByName } from '@/lib/typography/fonts'
+import { DEFAULT_FONT_NAME, getFontByName } from '@/lib/typography/fonts'
+import { applyGlobalFontVariable, loadFontStylesheet } from '@/lib/typography/client'
 
 interface TypographyInjectorProps {
   initialFontFamily?: string
 }
 
-export function TypographyInjector({ initialFontFamily = 'Arial' }: TypographyInjectorProps) {
+export function TypographyInjector({ initialFontFamily = DEFAULT_FONT_NAME }: TypographyInjectorProps) {
   useEffect(() => {
-    async function applyFont() {
+    let active = true
+
+    async function applyAndSyncFont(fetchLatest: boolean) {
       let fontName = initialFontFamily
-      try {
-        const res = await fetch('/api/settings', { cache: 'no-store' })
-        const json = await res.json()
-        if (json.success && json.data?.fontFamily) {
-          fontName = json.data.fontFamily
+
+      if (fetchLatest) {
+        try {
+          const res = await fetch('/api/settings', { cache: 'no-store' })
+          const json = await res.json()
+          if (json.success && json.data?.fontFamily) {
+            fontName = json.data.fontFamily
+          }
+        } catch {
+          // Keep SSR initialFontFamily if network call fails
         }
-      } catch {
-        // Fallback to initial
       }
 
+      if (!active) return
       const fontDef = getFontByName(fontName)
-      document.documentElement.style.setProperty('--app-font-family', fontDef.fontFamilyCSS)
-
-      if (fontDef.googleFontUrl) {
-        const existingLink = document.querySelector(`link[data-font-id="${fontDef.id}"]`)
-        if (!existingLink) {
-          const link = document.createElement('link')
-          link.rel = 'stylesheet'
-          link.href = fontDef.googleFontUrl
-          link.setAttribute('data-font-id', fontDef.id)
-          document.head.appendChild(link)
-        }
+      applyGlobalFontVariable(fontDef)
+      const loadRes = await loadFontStylesheet(fontDef)
+      if (!loadRes.ok && fontDef.googleFontUrl) {
+        console.warn(loadRes.error)
       }
     }
 
-    applyFont()
+    // Apply SSR font immediately, then sync latest persisted font from /api/settings
+    void applyAndSyncFont(false)
+    void applyAndSyncFont(true)
 
-    // Listen for custom event when admin changes font in real-time
-    const handleFontChange = (e: Event) => {
+    const handleFontSaved = (e: Event) => {
       const customEvent = e as CustomEvent<string>
       if (customEvent.detail) {
         const fontDef = getFontByName(customEvent.detail)
-        document.documentElement.style.setProperty('--app-font-family', fontDef.fontFamilyCSS)
-        if (fontDef.googleFontUrl) {
-          const existing = document.querySelector(`link[data-font-id="${fontDef.id}"]`)
-          if (!existing) {
-            const link = document.createElement('link')
-            link.rel = 'stylesheet'
-            link.href = fontDef.googleFontUrl
-            link.setAttribute('data-font-id', fontDef.id)
-            document.head.appendChild(link)
-          }
-        }
+        applyGlobalFontVariable(fontDef)
+        void loadFontStylesheet(fontDef)
       }
     }
 
-    window.addEventListener('sylen-font-change', handleFontChange)
-    return () => window.removeEventListener('sylen-font-change', handleFontChange)
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void applyAndSyncFont(true)
+      }
+    }
+
+    window.addEventListener('sylen-font-saved', handleFontSaved)
+    window.addEventListener('focus', handleVisibilityOrFocus)
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus)
+
+    return () => {
+      active = false
+      window.removeEventListener('sylen-font-saved', handleFontSaved)
+      window.removeEventListener('focus', handleVisibilityOrFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
+    }
   }, [initialFontFamily])
 
   return null

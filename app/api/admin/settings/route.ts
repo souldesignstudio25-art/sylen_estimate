@@ -1,21 +1,16 @@
 import { NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { authenticateAdminRequest, recordAuditLog } from '@/lib/auth/server'
 import { getAdminDb } from '@/lib/firebase/admin'
-import { DEFAULT_STUDIO_WHATSAPP_NUMBER, normalizeStudioWhatsAppNumber } from '@/lib/utils/phone'
+import { getDefaultAppSettings } from '@/lib/settings/server'
+import { DEFAULT_FONT_NAME, getFontByName, isSupportedFontName } from '@/lib/typography/fonts'
+import { normalizeStudioWhatsAppNumber } from '@/lib/utils/phone'
 import type { AppSettings } from '@/types'
 
 export const dynamic = 'force-dynamic'
 
-const defaultSettings: AppSettings = {
-  studioName: 'SYLEN DESIGNS',
-  whatsappNumber: DEFAULT_STUDIO_WHATSAPP_NUMBER,
-  officialEmail: 'sylen@sdesign.co.in',
-  defaultCurrency: 'INR',
-  defaultCountry: 'India',
-  defaultCountryCode: '+91',
-  estimatorEnabled: true,
-  fontFamily: 'Arial',
-  updatedAt: new Date().toISOString(),
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
 }
 
 export async function GET(request: Request) {
@@ -24,27 +19,32 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 })
   }
 
+  const defaultSettings = getDefaultAppSettings()
   const db = getAdminDb()
   if (!db) {
-    return NextResponse.json({ success: true, data: defaultSettings })
+    return NextResponse.json({ success: true, data: defaultSettings }, { headers: NO_CACHE_HEADERS })
   }
 
   try {
     const docSnap = await db.collection('appSettings').doc('general').get()
     if (!docSnap.exists) {
-      return NextResponse.json({ success: true, data: defaultSettings })
+      return NextResponse.json({ success: true, data: defaultSettings }, { headers: NO_CACHE_HEADERS })
     }
 
     const stored = docSnap.data() as Partial<AppSettings>
     const countryCode = stored.defaultCountryCode || defaultSettings.defaultCountryCode
-    return NextResponse.json({
-      success: true,
-      data: {
-        ...defaultSettings,
-        ...stored,
-        whatsappNumber: normalizeStudioWhatsAppNumber(stored.whatsappNumber, countryCode),
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          ...defaultSettings,
+          ...stored,
+          whatsappNumber: normalizeStudioWhatsAppNumber(stored.whatsappNumber, countryCode),
+          fontFamily: getFontByName(stored.fontFamily || DEFAULT_FONT_NAME).name,
+        },
       },
-    })
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (error) {
     console.error('Error fetching settings:', error)
     return NextResponse.json({ success: false, error: 'Failed to retrieve application settings.' }, { status: 500 })
@@ -64,28 +64,48 @@ export async function PUT(request: Request) {
 
   try {
     const body = await request.json()
+    const defaultSettings = getDefaultAppSettings()
     const docRef = db.collection('appSettings').doc('general')
     const docSnap = await docRef.get()
-    const previous = docSnap.exists ? docSnap.data() : defaultSettings
+    const previous = docSnap.exists ? (docSnap.data() as Partial<AppSettings>) : defaultSettings
 
-    const countryCode = body.defaultCountryCode || previous?.defaultCountryCode || '+91'
+    let resolvedFont = getFontByName(previous?.fontFamily || DEFAULT_FONT_NAME).name
+    if (body.fontFamily !== undefined) {
+      if (typeof body.fontFamily !== 'string' || !isSupportedFontName(body.fontFamily)) {
+        return NextResponse.json(
+          { success: false, error: 'Selected font family is not supported.' },
+          { status: 400 }
+        )
+      }
+      resolvedFont = getFontByName(body.fontFamily).name
+    }
+
+    const countryCode = body.defaultCountryCode || previous?.defaultCountryCode || defaultSettings.defaultCountryCode
     const updatedSettings: AppSettings = {
-      studioName: body.studioName || previous?.studioName || 'SYLEN DESIGNS',
+      studioName: body.studioName || previous?.studioName || defaultSettings.studioName,
       whatsappNumber: normalizeStudioWhatsAppNumber(
         body.whatsappNumber || previous?.whatsappNumber,
         countryCode
       ),
-      officialEmail: body.officialEmail || previous?.officialEmail || 'sylen@sdesign.co.in',
-      defaultCurrency: body.defaultCurrency || previous?.defaultCurrency || 'INR',
-      defaultCountry: body.defaultCountry || previous?.defaultCountry || 'India',
+      officialEmail: body.officialEmail || previous?.officialEmail || defaultSettings.officialEmail,
+      defaultCurrency: body.defaultCurrency || previous?.defaultCurrency || defaultSettings.defaultCurrency,
+      defaultCountry: body.defaultCountry || previous?.defaultCountry || defaultSettings.defaultCountry,
       defaultCountryCode: countryCode,
-      estimatorEnabled: body.estimatorEnabled !== undefined ? Boolean(body.estimatorEnabled) : true,
-      fontFamily: body.fontFamily || previous?.fontFamily || 'Arial',
+      estimatorEnabled:
+        body.estimatorEnabled !== undefined
+          ? Boolean(body.estimatorEnabled)
+          : (previous?.estimatorEnabled ?? true),
+      fontFamily: resolvedFont,
       updatedAt: new Date().toISOString(),
       updatedBy: auth.admin!.email,
     }
 
     await docRef.set(updatedSettings, { merge: true })
+
+    // Invalidate cached SSR pages and layout so public site reflects updated font immediately
+    revalidatePath('/', 'layout')
+    revalidatePath('/admin/appearance')
+    revalidatePath('/admin/settings')
 
     await recordAuditLog({
       adminUid: auth.admin!.uid,
@@ -97,7 +117,10 @@ export async function PUT(request: Request) {
       updatedData: updatedSettings as unknown as Record<string, unknown>,
     })
 
-    return NextResponse.json({ success: true, data: updatedSettings, message: 'Settings saved successfully.' })
+    return NextResponse.json(
+      { success: true, data: updatedSettings, message: 'Settings saved successfully.' },
+      { headers: NO_CACHE_HEADERS }
+    )
   } catch (error) {
     console.error('Error saving settings:', error)
     return NextResponse.json({ success: false, error: 'Failed to save application settings.' }, { status: 500 })

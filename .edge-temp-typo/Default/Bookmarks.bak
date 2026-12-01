@@ -1,0 +1,94 @@
+{
+   "checksum": "e4bd9e06e61ef8740eff6a1250c683d7",
+   "roots": {
+      "bookmark_bar": {
+         "children": [ {
+            "date_added": "13440596071318723",
+            "date_last_used": "0",
+            "guid": "dec3856f-33b9-4fe8-8be8-d3d2529da324",
+            "id": "9",
+            "name": "McAfee Security",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=McAfee&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
+            "date_added": "13440596071318538",
+            "date_last_used": "0",
+            "guid": "d1972a29-ac4b-48f7-be86-c12fc745f05f",
+            "id": "8",
+            "name": "Agoda",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=Agoda&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         }, {
+            "date_added": "13440596071318285",
+            "date_last_used": "0",
+            "guid": "d083312a-4a94-4b57-9e47-cbd53cc3d777",
+            "id": "7",
+            "name": "Adobe offers",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=Adobe&c=251&locale=ACJ&pf=1112&tp=edge&RedeemCode=5Ci0xc%2fZNq36xAufeH2t%2fvJe1nFCgrxrz4xEMyl0WblhvC9ksov84YnSVq2wth9SZeVTKqLMc4Z8GuGJHlFWrQEm8dJ8Y%2fc%2fytJ9DhiTXHepI35JqkgLGoNxNFLS8U3mtl7jfAVJikG2Pp%2b%2b7X9rBiVS66sq9jbD84QQN2M%2f6VI%3d",
+            "visit_count": 0
+         }, {
+            "date_added": "13440596071317772",
+            "date_last_used": "0",
+            "guid": "bd124a95-59ff-4fbb-ba94-7e368138d24f",
+            "id": "6",
+            "name": "Dropbox Offer",
+            "show_icon": false,
+            "source": "oem_preload",
+            "type": "url",
+            "url": "https://js.redirect.hp.com/jumpstation?bd=dropbox&c=251&locale=ACJ&pf=1112&tp=edge",
+            "visit_count": 0
+         } ],
+         "date_added": "13440596071007436",
+         "date_last_used": "0",
+         "date_modified": "13440596071318723",
+         "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
+         "id": "1",
+         "name": "Favorites bar",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "other": {
+         "children": [  ],
+         "date_added": "13440596071007436",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "82b081ec-3dd3-529c-8475-ab6c344590dd",
+         "id": "2",
+         "name": "Other favorites",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "synced": {
+         "children": [  ],
+         "date_added": "13440596071007436",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "4cf2e351-0e85-532b-bb37-df045d8f8d0f",
+         "id": "3",
+         "name": "Mobile favorites",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "workspaces_v2": {
+         "children": [  ],
+         "date_added": "13440596071007436",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "75aa6670-344f-549d-b742-660f029506ab",
+         "id": "4",
+         "name": "Workspaces",
+         "source": "unknown",
+         "type": "folder"
+      }
+   },
+   "version": 1
+}

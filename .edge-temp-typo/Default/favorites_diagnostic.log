@@ -1,0 +1,49 @@
+2026-12-01 10:54:31.274: [INFO] CurrentProfilePath: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default
+2026-12-01 10:54:31.274: [INFO] Profiles total count: 1
+2026-12-01 10:54:31.274: [INFO] Profile: name=Profile 1 path=C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default lastActive=null
+2026-12-01 10:54:31.274: [INFO] LastUsedProfileDir: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default
+2026-12-01 10:54:31.274: [INFO] VisibilityChanged: 0
+2026-12-01 10:54:31.318: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 10:54:31.318: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 10:54:31.318: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 10:54:31.318: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 10:54:31.318: [INFO] OnDoneLoading sync enabled: 0
+2026-12-01 10:54:31.318: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-01 10:54:31.318: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-01 10:54:31.318: [INFO] BookmarksSnapshot Startup total=4 bar=4 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-01 10:54:31.324: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-01 11:15:46.613: [INFO] CurrentProfilePath: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default
+2026-12-01 11:15:46.613: [INFO] Profiles total count: 1
+2026-12-01 11:15:46.613: [INFO] Profile: name=Profile 1 path=C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default lastActive=2026-12-01T10:54:31.297Z
+2026-12-01 11:15:46.613: [INFO] LastUsedProfileDir: C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default
+2026-12-01 11:15:46.613: [INFO] MostRecentlyActiveProfile: name=Profile 1 path=C:\Users\adith\OneDrive\Desktop\Projects\sylen_enquiries\.edge-temp-typo\Default lastActive=2026-12-01T10:54:31.297Z
+2026-12-01 11:15:46.613: [INFO] VisibilityChanged: 0
+2026-12-01 11:15:46.657: [INFO] OnDoneLoading sync enabled: 0
+2026-12-01 11:15:46.657: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-12-01 11:15:46.657: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-12-01 11:15:46.657: [INFO] BookmarksSnapshot Startup total=4 bar=4 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-12-01 11:15:46.660: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-01 11:15:49.485: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 0
+2026-12-01 11:15:49.519: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:15:49.539: [INFO] Primary account changed.
+2026-12-01 11:15:49.539: [INFO] OnPrimaryAccountChanged PrimaryAccountChangeEvent::Type::kSet
+2026-12-01 11:15:49.558: [INFO] RecordSyncInitDuration has_sync_been_enabled: 0 state: 3
+2026-12-01 11:15:53.810: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.810: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.810: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.811: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.811: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.811: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.811: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.812: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.812: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.812: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.812: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.813: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.813: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.813: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.814: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.814: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.815: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:53.815: [INFO] BookmarkNodeAdded, ABU: 0
+2026-12-01 11:15:54.278: [INFO] Sync initialization duration: 4481ms
