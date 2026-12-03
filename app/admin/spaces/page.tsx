@@ -42,7 +42,7 @@ function SpacesRedirectInner() {
           href="/admin/exterior/services"
           className="px-4 py-2 rounded-xl bg-sky-500 text-white font-bold text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
         >
-          <span>Go to Exterior Services</span>
+          <span>Go to Architecture Services</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

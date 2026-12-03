@@ -104,7 +104,7 @@ export default function AdminExteriorServicesPage() {
       const remainingActive = exteriorServices.filter((s) => s.id !== service.id && s.isActive)
       if (remainingActive.length === 0) {
         toast.warning('Action Blocked', {
-          description: 'Cannot disable all three services. At least one Exterior service must remain active.',
+          description: 'Cannot disable all three services. At least one Architecture service must remain active.',
         })
         return
       }
@@ -147,8 +147,8 @@ export default function AdminExteriorServicesPage() {
 
   return (
     <AdminLayout
-      title="Exterior Services Catalog"
-      subtitle="Manage the three core exterior services: names, subtitles, architectural scopes, ordering, and availability"
+      title="Architecture Services Catalog"
+      subtitle="Manage the three core architecture services: names, subtitles, architectural scopes, ordering, and availability"
     >
       <div className="space-y-6 max-w-7xl">
         {/* Back Link */}
@@ -158,7 +158,7 @@ export default function AdminExteriorServicesPage() {
             className="text-xs font-semibold text-sky-700 hover:text-sky-800 inline-flex items-center gap-1.5"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Back to Exterior Dashboard</span>
+            <span>Back to Architecture Dashboard</span>
           </Link>
           <Link
             href="/admin/exterior/service-images"
@@ -174,13 +174,13 @@ export default function AdminExteriorServicesPage() {
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-700">
               <Layers className="w-3.5 h-3.5" />
-              <span>Three Main Exterior Services</span>
+              <span>Three Main Architecture Services</span>
             </div>
             <h2 className="text-lg font-bold text-slate-900 mt-1">
               Active Architectural Services ({exteriorServices.length})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              These three services appear on Step 2 of the customer Exterior Estimator as cards styled after Interior finish levels.
+              These three services appear on Step 2 of the customer Architecture Estimator as cards styled after Interior finish levels.
             </p>
           </div>
 
@@ -309,7 +309,7 @@ export default function AdminExteriorServicesPage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
             <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-base font-bold text-slate-900">Edit Exterior Service</h3>
+                <h3 className="text-base font-bold text-slate-900">Edit Architecture Service</h3>
                 <button
                   type="button"
                   onClick={() => setIsServiceModalOpen(false)}
@@ -386,7 +386,7 @@ export default function AdminExteriorServicesPage() {
                     className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
                   />
                   <label htmlFor="service-active-toggle" className="text-xs font-medium text-slate-700 cursor-pointer">
-                    Enable this service in the customer Exterior estimator
+                    Enable this service in the customer Architecture estimator
                   </label>
                 </div>
 

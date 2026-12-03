@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://studio.sylendesign.com').trim().replace(/\/+$/, '')
   return {
     rules: [
       {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin', '/api'],
       },
     ],
-    sitemap: 'https://sylendesign.com/sitemap.xml',
+    sitemap: `${siteUrl}/sitemap.xml`,
   }
 }

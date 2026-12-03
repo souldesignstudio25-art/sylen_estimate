@@ -166,7 +166,7 @@ const EXTERIOR_TYPE_OPTIONS: { value: ExteriorProjectType; title: string; note: 
   },
   {
     value: 'villa-exterior',
-    title: 'Complete Villa / House Exterior',
+    title: 'Complete Villa / House Architecture',
     note: 'Comprehensive exterior architecture, civil modifications, terraces & balconies.',
   },
   {
@@ -194,7 +194,7 @@ const EXTERIOR_SCOPE_OPTIONS: { value: ExteriorScope; title: string; note: strin
   },
   {
     value: 'full-construction',
-    title: 'Ground-up / Full Exterior Construction',
+    title: 'Ground-up / Full Architecture Construction',
     note: 'Complete architectural execution from structural base to final handover.',
   },
 ]
@@ -235,7 +235,7 @@ const PROJECT_DISPLAY_NAMES: Record<ProjectType, string> = {
 
 const EXTERIOR_TYPE_DISPLAY: Record<ExteriorProjectType, string> = {
   'facade-elevation': 'Facade & Elevation Redesign',
-  'villa-exterior': 'Complete Villa / House Exterior',
+  'villa-exterior': 'Complete Villa / House Architecture',
   'landscape-outdoor': 'Landscape & Outdoor Living',
   'structural-extension': 'Structural Extension',
 }
@@ -243,7 +243,7 @@ const EXTERIOR_TYPE_DISPLAY: Record<ExteriorProjectType, string> = {
 const EXTERIOR_SCOPE_DISPLAY: Record<ExteriorScope, string> = {
   'elevation-aesthetic': 'Elevation & Surface Aesthetics',
   'comprehensive-renovation': 'Comprehensive Renovation',
-  'full-construction': 'Full Exterior Construction',
+  'full-construction': 'Full Architecture Construction',
 }
 
 function formatPriceINR(amount: number): string {
@@ -686,7 +686,7 @@ export function EstimatorApp() {
 
     // Step 1: Category validation
     if (step === 1 && !answers.projectCategory) {
-      const msg = 'Please choose Interior or Exterior architecture.'
+      const msg = 'Please choose Interior or Architecture.'
       setError(msg)
       toast.warning(msg)
       return
@@ -904,7 +904,7 @@ export function EstimatorApp() {
       toast.dismiss(toastId)
       if (result.data.pricingConfigured) {
         toast.success('Estimate generated successfully', {
-          description: `Ballpark computed for your ${answers.projectCategory} project.`,
+          description: `Ballpark computed for your ${answers.projectCategory === 'exterior' ? 'architecture' : 'interior'} project.`,
         })
       } else {
         toast.info('Bespoke Curation in Progress', {
@@ -938,13 +938,13 @@ export function EstimatorApp() {
     const lines: string[] = [
       'Hello SYLEN DESIGNS,',
       '',
-      `I have submitted an enquiry through SYLEN ENQUIRIES for ${estimate.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'}.`,
+      `I have submitted an enquiry through SYLEN ENQUIRIES for ${estimate.projectCategory === 'exterior' ? 'Architecture' : 'Interior Design'}.`,
       '',
       'My project details:',
       `Enquiry ID: ${estimate.estimateId}`,
       `Name: ${estimate.customerName}`,
       `Mobile: ${estimate.country} (${estimate.countryCode}) ${estimate.mobileNumber}`,
-      `Category: ${estimate.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'}`,
+      `Category: ${estimate.projectCategory === 'exterior' ? 'Architecture' : 'Interior Design'}`,
     ]
 
     if (estimate.projectCategory === 'interior') {
@@ -972,14 +972,14 @@ export function EstimatorApp() {
           exteriorTypeOptions.find((t) => t.value === estimate.exteriorType)?.title ||
           EXTERIOR_TYPE_DISPLAY[estimate.exteriorType] ||
           estimate.exteriorType
-        lines.push(`Exterior Type: ${typeTitle}`)
+        lines.push(`Architecture Type: ${typeTitle}`)
       }
       if (estimate.exteriorScope) {
         const scopeTitle =
           exteriorScopeOptions.find((s) => s.value === estimate.exteriorScope)?.title ||
           EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope] ||
           estimate.exteriorScope
-        lines.push(`Exterior Scope: ${scopeTitle}`)
+        lines.push(`Architecture Scope: ${scopeTitle}`)
       }
     }
 
@@ -999,7 +999,7 @@ export function EstimatorApp() {
   // Pre-filled Email Details & Generator
   function getEmailDetails() {
     const recipient = appSettings?.officialEmail || 'sylen@sdesign.co.in'
-    const categoryTitle = estimate?.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'
+    const categoryTitle = estimate?.projectCategory === 'exterior' ? 'Architecture' : 'Interior Design'
     const subject = `${categoryTitle} Estimate Enquiry — SYLEN ENQUIRIES`
 
     if (!estimate) {
@@ -1060,14 +1060,14 @@ export function EstimatorApp() {
           exteriorTypeOptions.find((t) => t.value === estimate.exteriorType)?.title ||
           EXTERIOR_TYPE_DISPLAY[estimate.exteriorType] ||
           estimate.exteriorType
-        lines.push(`- Exterior Type: ${typeTitle}`)
+        lines.push(`- Architecture Type: ${typeTitle}`)
       }
       if (estimate.exteriorScope) {
         const scopeTitle =
           exteriorScopeOptions.find((s) => s.value === estimate.exteriorScope)?.title ||
           EXTERIOR_SCOPE_DISPLAY[estimate.exteriorScope] ||
           estimate.exteriorScope
-        lines.push(`- Exterior Scope: ${scopeTitle}`)
+        lines.push(`- Architecture Scope: ${scopeTitle}`)
       }
     }
 
@@ -1246,7 +1246,7 @@ export function EstimatorApp() {
                 </span>
                 <h2>A considered beginning for your home.</h2>
                 <p>
-                  Here is your personalized {estimate.projectCategory === 'exterior' ? 'exterior' : 'interior'}{' '}
+                  Here is your personalized {estimate.projectCategory === 'exterior' ? 'architecture' : 'interior'}{' '}
                   ballpark calculation.
                 </p>
               </div>
@@ -1255,7 +1255,7 @@ export function EstimatorApp() {
                 <div className="flex items-center justify-between">
                   <span className="eyebrow text-[#6e5c43]">YOUR BALLPARK ESTIMATE</span>
                   <span className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider rounded bg-[#ebe8df] text-[#1f231d]">
-                    {estimate.projectCategory === 'exterior' ? 'Exterior Architecture' : 'Interior Design'}
+                    {estimate.projectCategory === 'exterior' ? 'Architecture' : 'Interior Design'}
                   </span>
                 </div>
 
@@ -1641,7 +1641,7 @@ export function EstimatorApp() {
                     <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-[#ebe8df]">
                       <Image
                         src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80"
-                        alt="Exterior architecture by SYLEN DESIGNS"
+                        alt="Architecture by SYLEN DESIGNS"
                         fill
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                       />
@@ -1661,17 +1661,17 @@ export function EstimatorApp() {
                         <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#e0ded6]">
                           02 · MONOLITHIC ELEVATION
                         </span>
-                        <h3 className="text-xl font-serif font-bold text-white mt-0.5">Exterior</h3>
+                        <h3 className="text-xl font-serif font-bold text-white mt-0.5">Architecture</h3>
                       </div>
                     </div>
 
                     <div className="p-5">
                       <p className="text-xs text-[#42463b] leading-relaxed">
-                        Exterior architecture and design. Covers front elevations, complete villa architecture,
+                        Architecture and exterior design. Covers front elevations, complete villa architecture,
                         landscaping, outdoor pavilions, compound walls and structural additions.
                       </p>
                       <div className="mt-4 flex items-center text-xs font-bold uppercase tracking-wider text-[#1f231d] group-hover:text-[#736046]">
-                        <span>Configure Exterior</span>
+                        <span>Configure Architecture</span>
                         <ArrowRight className="w-3.5 h-3.5 ml-1 transition-transform group-hover:translate-x-1" />
                       </div>
                     </div>

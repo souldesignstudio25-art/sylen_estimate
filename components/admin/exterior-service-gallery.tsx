@@ -167,7 +167,7 @@ export function ExteriorServiceGallery({ cloudinaryConfigured }: ExteriorService
   // Handle image removal
   async function handleDeleteImage(service: ExteriorServiceConfig) {
     const confirmed = window.confirm(
-      `Are you sure you want to remove the image for "${service.name}"?\n\nThe public Exterior Estimator will immediately revert to showing the default architectural icon badge.`
+      `Are you sure you want to remove the image for "${service.name}"?\n\nThe public Architecture Estimator will immediately revert to showing the default architectural icon badge.`
     )
     if (!confirmed) return
 
@@ -279,14 +279,14 @@ export function ExteriorServiceGallery({ cloudinaryConfigured }: ExteriorService
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold text-slate-900">
-              Exterior Main Service Cover Images
+              Architecture Main Service Cover Images
             </h3>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
-              3 Exterior Services
+              3 Architecture Services
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Upload, replace, and curate individual cover photos for each of the three main Exterior
+            Upload, replace, and curate individual cover photos for each of the three main Architecture
             services. Uploaded images are stored in Cloudinary folder{' '}
             <code className="text-slate-700 font-mono text-[11px] bg-slate-100 px-1 py-0.5 rounded">
               sylen-enquiries/exterior-services/

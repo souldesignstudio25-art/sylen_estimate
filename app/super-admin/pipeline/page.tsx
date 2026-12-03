@@ -232,7 +232,7 @@ export default function SuperAdminPipelinePage() {
 
                           <div className="flex items-center justify-between gap-2 text-[11px]">
                             <span className="capitalize text-slate-400">
-                              {lead.projectCategory}
+                              {lead.projectCategory === 'exterior' ? 'Architecture' : lead.projectCategory}
                               {lead.exteriorService ? ` · ${lead.exteriorService}` : ''}
                             </span>
                             {lead.crm.priority === 'Hot' && (

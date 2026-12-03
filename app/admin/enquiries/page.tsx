@@ -861,12 +861,12 @@ export default function AdminEnquiriesPage() {
                         <td className="py-3 px-4 text-slate-600 font-medium">
                           {enquiry.projectCategory === 'exterior'
                             ? enquiry.exteriorService === 'customization-rooms'
-                              ? 'Exterior (Rooms & Area)'
+                              ? 'Architecture (Rooms & Area)'
                               : enquiry.exteriorService === 'construction-cost'
-                              ? 'Exterior (Construction)'
+                              ? 'Architecture (Construction)'
                               : enquiry.exteriorService === 'design-cost'
-                              ? 'Exterior (Design Only)'
-                              : `Exterior (${enquiry.exteriorType || 'Villa'})`
+                              ? 'Architecture (Design Only)'
+                              : `Architecture (${enquiry.exteriorType || 'Villa'})`
                             : enquiry.spaceSelectionMode === 'custom' && enquiry.selectedSpaces
                             ? `Custom (${enquiry.selectedSpaces.length})`
                             : enquiry.propertyType || 'Standard'}
@@ -875,7 +875,7 @@ export default function AdminEnquiriesPage() {
                           {enquiry.projectCategory === 'exterior'
                             ? enquiry.exteriorPackageTier
                               ? `${enquiry.exteriorPackageTier.toUpperCase()} Package`
-                              : enquiry.exteriorScope || enquiry.exteriorType || 'Exterior'
+                              : enquiry.exteriorScope || enquiry.exteriorType || 'Architecture'
                             : enquiry.projectType === 'new-space'
                             ? 'New Space'
                             : enquiry.projectType === 'whole-renovation'
@@ -1252,12 +1252,12 @@ export default function AdminEnquiriesPage() {
                           <span className="font-semibold text-slate-900 text-xs">
                             {selectedEnquiry.projectCategory === 'exterior'
                               ? selectedEnquiry.exteriorService === 'customization-rooms'
-                                ? 'Exterior: Custom Rooms'
+                                ? 'Architecture: Custom Rooms'
                                 : selectedEnquiry.exteriorService === 'construction-cost'
-                                ? 'Exterior: Construction'
+                                ? 'Architecture: Construction'
                                 : selectedEnquiry.exteriorService === 'design-cost'
-                                ? 'Exterior: Design Only'
-                                : `Exterior (${selectedEnquiry.exteriorType || 'Villa'})`
+                                ? 'Architecture: Design Only'
+                                : `Architecture (${selectedEnquiry.exteriorType || 'Villa'})`
                               : selectedEnquiry.spaceSelectionMode === 'custom' && selectedEnquiry.selectedSpaces
                               ? `Custom (${selectedEnquiry.selectedSpaces.length} Rooms)`
                               : selectedEnquiry.propertyType || 'Standard'}
@@ -1269,7 +1269,7 @@ export default function AdminEnquiriesPage() {
                             {selectedEnquiry.projectCategory === 'exterior'
                               ? selectedEnquiry.exteriorPackageTier
                                 ? `${selectedEnquiry.exteriorPackageTier} Package`
-                                : (selectedEnquiry.exteriorScope || 'Exterior Scope').replace('-', ' ')
+                                : (selectedEnquiry.exteriorScope || 'Architecture Scope').replace('-', ' ')
                               : (selectedEnquiry.projectType || 'Standard').replace('-', ' ')}
                           </span>
                         </div>
@@ -1433,7 +1433,9 @@ export default function AdminEnquiriesPage() {
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
                           <div>
                             <span className="text-slate-400 block">Category:</span>
-                            <span className="font-semibold text-slate-800 capitalize">{item.projectCategory}</span>
+                            <span className="font-semibold text-slate-800 capitalize">
+                              {item.projectCategory === 'exterior' ? 'Architecture' : item.projectCategory}
+                            </span>
                           </div>
                           <div>
                             <span className="text-slate-400 block">Scope / Space:</span>

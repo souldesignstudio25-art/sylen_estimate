@@ -116,7 +116,7 @@ export function ExteriorServiceSelector({
           : 'md:grid-cols-3'
       } gap-5 lg:gap-7 pt-2`}
       role="group"
-      aria-label="Select exterior residential service"
+      aria-label="Select architecture residential service"
     >
       {activeServices.map((s, idx) => {
         const isSelected = selectedService === s.id
@@ -173,7 +173,7 @@ export function ExteriorServiceSelector({
                   {s.title}
                 </span>
                 <span className="text-[11px] text-[#5a5e52] mt-0.5 max-w-[220px]">
-                  {s.subtitle || 'Architectural exterior service'}
+                  {s.subtitle || 'Architecture service'}
                 </span>
               </div>
             )}

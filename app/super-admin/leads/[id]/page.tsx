@@ -320,7 +320,7 @@ export default function SuperAdminLeadDetailPage() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span className="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">
-                    {data.estimate.projectCategory}
+                    {data.estimate.projectCategory === 'exterior' ? 'Architecture' : data.estimate.projectCategory}
                     {data.estimate.exteriorService ? ` · ${data.estimate.exteriorService}` : ''}
                   </span>
                   <h2 className="text-xl font-bold text-white mt-0.5">
@@ -716,7 +716,7 @@ export default function SuperAdminLeadDetailPage() {
                       className="block p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-amber-500/40 text-xs no-underline"
                     >
                       <p className="font-semibold text-white capitalize">
-                        {rel.projectCategory}
+                        {rel.projectCategory === 'exterior' ? 'Architecture' : rel.projectCategory}
                         {rel.exteriorService ? ` · ${rel.exteriorService}` : ''}
                       </p>
                       <p className="text-[11px] text-slate-400">

@@ -74,7 +74,7 @@ export default function AdminExteriorDashboardPage() {
       if (settingsData.success && settingsData.data) setAreaSettings(settingsData.data)
     } catch (err) {
       console.error('Error loading exterior overview:', err)
-      toast.error('Load Error', { description: 'Could not fetch Exterior configuration stats.' })
+      toast.error('Load Error', { description: 'Could not fetch Architecture configuration stats.' })
     } finally {
       setLoading(false)
     }
@@ -92,22 +92,22 @@ export default function AdminExteriorDashboardPage() {
 
   return (
     <AdminLayout
-      title="Exterior Management Dashboard"
-      subtitle="Operational command center for the 3-service exterior architecture estimator, room catalog, and rates"
+      title="Architecture Management Dashboard"
+      subtitle="Operational command center for the 3-service architecture estimator, room catalog, and rates"
     >
       <div className="space-y-6 max-w-7xl">
-        {/* Exterior Header Banner */}
+        {/* Architecture Header Banner */}
         <div className="bg-gradient-to-r from-sky-950/80 via-slate-900 to-indigo-950/70 text-white rounded-2xl p-6 sm:p-8 border border-sky-500/30 shadow-lg relative overflow-hidden">
           <div className="relative z-10 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30 mb-3">
               <Building2 className="w-3.5 h-3.5 text-sky-400" />
-              <span>Exterior Architecture Practice</span>
+              <span>Architecture Practice</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight font-sans">
-              Three-Service Exterior Architecture
+              Three-Service Architecture
             </h2>
             <p className="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed font-normal">
-              Manage the 3 independent exterior services: <strong>Customization Cost</strong> (14 residential rooms &amp; coverage rules),{' '}
+              Manage the 3 independent architecture services: <strong>Customization Cost</strong> (14 residential rooms &amp; coverage rules),{' '}
               <strong>Construction Cost</strong> (turnkey rates with full architectural design included), and{' '}
               <strong>Design Cost</strong> (consultancy rates &amp; deliverables).
             </p>
@@ -161,7 +161,7 @@ export default function AdminExteriorDashboardPage() {
                 <span className="text-xs text-slate-500 font-medium">Services Configured</span>
               </div>
               <p className="text-[11px] text-slate-500 mt-2">
-                <strong className="text-emerald-600 font-semibold">{activeServicesCount} of 3</strong> active in public Exterior journey.
+                <strong className="text-emerald-600 font-semibold">{activeServicesCount} of 3</strong> active in public Architecture journey.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -334,12 +334,12 @@ export default function AdminExteriorDashboardPage() {
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Exterior Services (3 Core)</h3>
+                  <h3 className="text-base font-bold text-slate-900">Architecture Services (3 Core)</h3>
                   <p className="text-xs text-slate-500">Customization Cost, Construction Cost, Design Cost</p>
                 </div>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed mt-2">
-                Configure the three foundational services in the Exterior journey. Update display names, subtitles,
+                Configure the three foundational services in the Architecture journey. Update display names, subtitles,
                 architectural descriptions, ordering, and active availability.
               </p>
             </div>

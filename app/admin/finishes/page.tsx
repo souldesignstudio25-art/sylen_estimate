@@ -24,7 +24,7 @@ function FinishesRedirectInner() {
       <RefreshCw className="w-6 h-6 animate-spin text-amber-500 mx-auto" />
       <div>
         <p className="text-sm font-bold text-slate-800">
-          Finish Galleries have moved to dedicated Interior and Exterior areas.
+          Finish Galleries have moved to dedicated Interior and Architecture areas.
         </p>
         <p className="text-xs text-slate-500 mt-1">
           Redirecting you automatically...
@@ -42,7 +42,7 @@ function FinishesRedirectInner() {
           href="/admin/exterior/service-images"
           className="px-4 py-2 rounded-xl bg-pink-500 text-white font-bold text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
         >
-          <span>Exterior Service Images</span>
+          <span>Architecture Service Images</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

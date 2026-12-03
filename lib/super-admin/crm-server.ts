@@ -131,10 +131,10 @@ export function normalizeNameForMatching(name?: string): string {
 
 export function formatEnquiryCategoryLabel(estimate: Partial<EstimateRecord>): string {
   if (estimate.projectCategory === 'exterior') {
-    if (estimate.exteriorService === 'customization-rooms') return 'Exterior · Customization Cost'
-    if (estimate.exteriorService === 'construction-cost') return 'Exterior · Construction Cost'
-    if (estimate.exteriorService === 'design-cost') return 'Exterior · Design Cost'
-    return 'Exterior Design'
+    if (estimate.exteriorService === 'customization-rooms') return 'Architecture · Customization Cost'
+    if (estimate.exteriorService === 'construction-cost') return 'Architecture · Construction Cost'
+    if (estimate.exteriorService === 'design-cost') return 'Architecture · Design Cost'
+    return 'Architecture'
   }
   return estimate.spaceSelectionMode === 'custom'
     ? 'Interior · Custom Spaces'
@@ -554,7 +554,7 @@ export async function provisionCrmForApprovedEstimate(
     priority,
     ...(customer.leadOwnerUid ? { assignedToUid: customer.leadOwnerUid, assignedToName: customer.leadOwnerName } : {}),
     tags: [
-      estimate.projectCategory === 'exterior' ? 'Exterior' : 'Interior',
+      estimate.projectCategory === 'exterior' ? 'Architecture' : 'Interior',
       ...(estimate.exteriorService ? [estimate.exteriorService] : []),
     ],
     source: estimate.source || 'SYLEN ENQUIRIES Web Platform',
@@ -861,7 +861,7 @@ export async function loadEnrichedLeads(
       pipelineStageName: fallbackStage.name,
       priority: 'Warm',
       assignedToName: est.assignedTo,
-      tags: [est.projectCategory === 'exterior' ? 'Exterior' : 'Interior'],
+      tags: [est.projectCategory === 'exterior' ? 'Architecture' : 'Interior'],
       source: est.source || 'SYLEN ENQUIRIES Web Platform',
       verifiedContractAmount: null,
       revenueVerified: false,

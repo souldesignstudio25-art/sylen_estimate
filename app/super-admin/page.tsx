@@ -279,7 +279,7 @@ export default function SuperAdminOverviewPage() {
                       <div className="min-w-0">
                         <p className="font-semibold text-white truncate">{lead.fullName}</p>
                         <p className="text-[11px] text-slate-400 capitalize truncate">
-                          {lead.projectCategory} · {lead.crm.pipelineStageName}
+                          {lead.projectCategory === 'exterior' ? 'Architecture' : lead.projectCategory} · {lead.crm.pipelineStageName}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
@@ -298,7 +298,7 @@ export default function SuperAdminOverviewPage() {
               <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  Interior: {data.categoryBreakdown.interior} · Exterior:{' '}
+                  Interior: {data.categoryBreakdown.interior} · Architecture:{' '}
                   {data.categoryBreakdown.exterior}
                 </span>
                 <span>

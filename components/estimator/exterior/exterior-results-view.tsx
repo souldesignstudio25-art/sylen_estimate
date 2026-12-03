@@ -95,7 +95,7 @@ export function ExteriorResultsView({
     const lines = [
       'Hello SYLEN DESIGNS,',
       '',
-      `I have generated an estimate on SYLEN ENQUIRIES for Exterior Architecture (${serviceLabel}).`,
+      `I have generated an estimate on SYLEN ENQUIRIES for Architecture (${serviceLabel}).`,
       '',
       'My project details:',
       `Enquiry ID: ${estimateId}`,
@@ -146,7 +146,7 @@ export function ExteriorResultsView({
         </span>
         <h2>A considered beginning for your home.</h2>
         <p>
-          Here is your personalized exterior {serviceLabel.toLowerCase()} calculation prepared by SYLEN DESIGNS.
+          Here is your personalized architecture {serviceLabel.toLowerCase()} calculation prepared by SYLEN DESIGNS.
         </p>
       </div>
 
@@ -162,7 +162,7 @@ export function ExteriorResultsView({
               : 'ARCHITECTURAL DESIGN BALLPARK'}
           </span>
           <span className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider rounded bg-[#ebe8df] text-[#1f231d]">
-            Exterior Architecture
+            Architecture
           </span>
         </div>
 
@@ -401,7 +401,7 @@ export function ExteriorResultsView({
         {/* Option B: Email Contact */}
         <div className="space-y-1.5">
           <a
-            href="mailto:sylen@sdesign.co.in?subject=Exterior%20Architecture%20Estimate%20Enquiry"
+            href="mailto:sylen@sdesign.co.in?subject=Architecture%20Estimate%20Enquiry"
             className="w-full flex items-center justify-between px-5 py-3.5 bg-[#1f231d] text-white rounded-md text-sm font-semibold hover:bg-black transition shadow-sm cursor-pointer"
             aria-label="Contact SYLEN DESIGNS studio through Email"
           >

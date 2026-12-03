@@ -9,20 +9,22 @@ import './globals.css'
 
 export const dynamic = 'force-dynamic'
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://studio.sylendesign.com').trim().replace(/\/+$/, '')
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://sylendesign.com'),
+  metadataBase: new URL(SITE_URL),
   title: 'SYLEN ENQUIRIES | Architecture & Interior Cost Estimator',
   description:
     'Discover an indicative architectural investment shaped around the way you live. Explore tailored cost estimates and curated finish levels on SYLEN ENQUIRIES by SYLEN DESIGNS.',
   generator: 'Next.js',
   alternates: {
-    canonical: 'https://sylendesign.com',
+    canonical: SITE_URL,
   },
   openGraph: {
     title: 'SYLEN ENQUIRIES | Architecture & Interior Cost Estimator',
     description:
       'Discover an indicative architectural investment shaped around the way you live. Tailored ballpark estimates on SYLEN ENQUIRIES by SYLEN DESIGNS.',
-    url: 'https://sylendesign.com',
+    url: SITE_URL,
     siteName: 'SYLEN ENQUIRIES',
     locale: 'en_IN',
     type: 'website',
@@ -39,7 +41,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'SYLEN ENQUIRIES | Architecture & Interior Cost Estimator',
     description:
-      'Discover an indicative budget for your interior design and exterior architecture on SYLEN ENQUIRIES by SYLEN DESIGNS.',
+      'Discover an indicative budget for your interior design and architecture on SYLEN ENQUIRIES by SYLEN DESIGNS.',
     images: ['/images/sylen-editorial-room.png'],
   },
   icons: {
@@ -80,8 +82,8 @@ const jsonLd = {
     },
     {
       '@type': 'WebSite',
-      '@id': 'https://sylendesign.com/#website',
-      url: 'https://sylendesign.com',
+      '@id': `${SITE_URL}/#website`,
+      url: SITE_URL,
       name: 'SYLEN ENQUIRIES',
       publisher: {
         '@id': 'https://sylendesign.com/#organization',
@@ -89,8 +91,8 @@ const jsonLd = {
     },
     {
       '@type': 'WebApplication',
-      '@id': 'https://sylendesign.com/#estimator',
-      url: 'https://sylendesign.com',
+      '@id': `${SITE_URL}/#estimator`,
+      url: SITE_URL,
       name: 'SYLEN ENQUIRIES — Architecture & Interior Cost Estimator',
       applicationCategory: 'DesignApplication',
       operatingSystem: 'All',

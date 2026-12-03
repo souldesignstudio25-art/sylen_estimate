@@ -320,7 +320,7 @@ export default function AdminDashboardPage() {
                         <td className="py-3 px-4 font-semibold text-slate-900">{enquiry.fullName}</td>
                         <td className="py-3 px-4 text-slate-600 font-medium">{enquiry.e164PhoneNumber || enquiry.mobileNumber}</td>
                         <td className="py-3 px-4 text-slate-600 font-medium">
-                          {enquiry.projectCategory === 'exterior' ? 'Exterior' : enquiry.propertyType || 'Interior'}
+                          {enquiry.projectCategory === 'exterior' ? 'Architecture' : enquiry.propertyType || 'Interior'}
                         </td>
                         <td className="py-3 px-4 capitalize text-slate-600 font-medium">{enquiry.finishLevel}</td>
                         <td className="py-3 px-4 font-mono font-semibold text-slate-900">

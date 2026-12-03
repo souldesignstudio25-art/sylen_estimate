@@ -323,7 +323,7 @@ export function generateEstimatePdfHtml(estimate: EstimateRecord): string {
             ? 'Construction Cost'
             : isDesign
             ? 'Design Cost'
-            : 'Exterior Architecture'
+            : 'Architecture'
         }
       </div>
       <div class="package-tag">

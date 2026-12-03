@@ -31,7 +31,7 @@ export default function AdminExteriorServiceImagesPage() {
 
   return (
     <AdminLayout
-      title="Exterior Service Images"
+      title="Architecture Service Images"
       subtitle="Manage cover photography and visual references for Customization Cost, Construction Cost, and Design Cost via Cloudinary CDN"
     >
       <div className="space-y-6 max-w-7xl">
@@ -42,7 +42,7 @@ export default function AdminExteriorServiceImagesPage() {
             className="text-xs font-semibold text-sky-700 hover:text-sky-800 inline-flex items-center gap-1.5"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Back to Exterior Dashboard</span>
+            <span>Back to Architecture Dashboard</span>
           </Link>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-pink-800 bg-pink-50 px-2 py-0.5 rounded border border-pink-200">

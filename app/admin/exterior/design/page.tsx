@@ -20,7 +20,7 @@ export default function AdminExteriorDesignPage() {
             className="text-xs font-semibold text-sky-700 hover:text-sky-800 inline-flex items-center gap-1.5"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Back to Exterior Dashboard</span>
+            <span>Back to Architecture Dashboard</span>
           </Link>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-purple-800 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">

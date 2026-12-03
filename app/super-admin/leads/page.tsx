@@ -358,7 +358,7 @@ export default function SuperAdminLeadsPage() {
           >
             <option value="">All Categories</option>
             <option value="interior">Interior Projects</option>
-            <option value="exterior">Exterior Projects</option>
+            <option value="exterior">Architecture Projects</option>
           </select>
 
           <select
@@ -534,7 +534,7 @@ export default function SuperAdminLeadsPage() {
                               : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                           }`}
                         >
-                          {lead.projectCategory}
+                          {lead.projectCategory === 'exterior' ? 'Architecture' : lead.projectCategory}
                           {lead.exteriorService ? ` · ${lead.exteriorService}` : ''}
                         </span>
                         <p className="text-[11px] text-slate-400 mt-1">

@@ -245,7 +245,7 @@ export async function calculateEstimateServer(
           minPrice: 0,
           maxPrice: 0,
           currency: 'INR',
-          message: `Exterior configuration (${typeLabel} · ${scopeLabel} · ${finishLabel}) is currently pending activation by SYLEN DESIGNS administrators.`,
+          message: `Architecture configuration (${typeLabel} · ${scopeLabel} · ${finishLabel}) is currently pending activation by SYLEN DESIGNS administrators.`,
         }
       }
 
@@ -256,7 +256,7 @@ export async function calculateEstimateServer(
         category: 'exterior',
         projectScope: EXTERIOR_SCOPE_LABELS[exteriorScope],
         finishLevel,
-        formulaDescription: `Exterior ${EXTERIOR_TYPE_LABELS[exteriorType]} with ${EXTERIOR_SCOPE_LABELS[exteriorScope]} in ${finishLevel ? EXTERIOR_FINISH_LABELS[finishLevel] : ''}`,
+        formulaDescription: `Architecture ${EXTERIOR_TYPE_LABELS[exteriorType]} with ${EXTERIOR_SCOPE_LABELS[exteriorScope]} in ${finishLevel ? EXTERIOR_FINISH_LABELS[finishLevel] : ''}`,
       }
 
       const pricingSnapshot: EstimatePricingSnapshot = {

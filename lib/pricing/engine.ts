@@ -47,7 +47,7 @@ export const EXTERIOR_PROJECT_TYPES: ExteriorProjectType[] = [
 
 export const EXTERIOR_TYPE_LABELS: Record<ExteriorProjectType, string> = {
   'facade-elevation': 'Facade & Front Elevation Redesign',
-  'villa-exterior': 'Complete Villa / House Exterior',
+  'villa-exterior': 'Complete Villa / House Architecture',
   'landscape-outdoor': 'Landscape, Compound & Outdoor Spaces',
   'structural-extension': 'Structural Extension & Addition',
 }
@@ -61,7 +61,7 @@ export const EXTERIOR_SCOPES: ExteriorScope[] = [
 export const EXTERIOR_SCOPE_LABELS: Record<ExteriorScope, string> = {
   'elevation-aesthetic': 'Elevation & Surface Aesthetics Only',
   'comprehensive-renovation': 'Comprehensive Architectural Renovation',
-  'full-construction': 'Ground-up / Full Exterior Construction',
+  'full-construction': 'Ground-up / Full Architecture Construction',
 }
 
 export const EXTERIOR_FINISH_LABELS: Record<FinishLevel, string> = {

@@ -100,7 +100,7 @@ export async function GET(
             pipelineStageId: 'new-lead',
             pipelineStageName: 'New Enquiry',
             priority: 'Warm',
-            tags: [est.projectCategory === 'exterior' ? 'Exterior' : 'Interior'],
+            tags: [est.projectCategory === 'exterior' ? 'Architecture' : 'Interior'],
             source: est.source,
             verifiedContractAmount: null,
             revenueVerified: false,

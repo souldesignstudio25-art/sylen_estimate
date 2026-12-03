@@ -44,7 +44,7 @@ test('Interior Management group is defined and collapsible', () => {
 })
 
 test('Exterior Management group is defined and collapsible', () => {
-  assert(adminLayout.includes('Exterior Management'), 'Exterior Management group heading missing')
+  assert(adminLayout.includes('Architecture Management'), 'Architecture Management group heading missing')
   assert(adminLayout.includes('exteriorOpen'), 'exteriorOpen state missing')
   assert(adminLayout.includes('/admin/exterior'), 'Exterior dashboard link missing')
   assert(adminLayout.includes('/admin/exterior/services'), 'Exterior services link missing')
@@ -64,7 +64,7 @@ test('System & Security group is preserved', () => {
 
 test('Contextual breadcrumbs distinguish Interior and Exterior', () => {
   assert(adminLayout.includes('Interior Management'), 'Interior breadcrumb missing')
-  assert(adminLayout.includes('Exterior Management'), 'Exterior breadcrumb missing')
+  assert(adminLayout.includes('Architecture Management'), 'Architecture breadcrumb missing')
   assert(adminLayout.includes('isInteriorActive'), 'Interior active detection missing')
   assert(adminLayout.includes('isExteriorActive'), 'Exterior active detection missing')
 })
@@ -134,7 +134,7 @@ test('Exterior Dashboard page exists (/admin/exterior)', () => {
   const p = 'app/admin/exterior/page.tsx'
   assert(fs.existsSync(p), `${p} does not exist`)
   const src = fs.readFileSync(p, 'utf-8')
-  assert(src.includes('Exterior Management Dashboard'), 'Title missing')
+  assert(src.includes('Architecture Management Dashboard'), 'Title missing')
   assert(src.includes('/admin/exterior/services'), 'Link to services missing')
   assert(src.includes('/admin/exterior/customization'), 'Link to customization missing')
   assert(src.includes('/admin/exterior/construction'), 'Link to construction missing')
@@ -145,7 +145,7 @@ test('Exterior Services page exists (/admin/exterior/services)', () => {
   const p = 'app/admin/exterior/services/page.tsx'
   assert(fs.existsSync(p), `${p} does not exist`)
   const src = fs.readFileSync(p, 'utf-8')
-  assert(src.includes('Exterior Services Catalog'), 'Title missing')
+  assert(src.includes('Architecture Services Catalog'), 'Title missing')
   assert(src.includes('/api/admin/exterior/services'), 'Exterior services API missing')
   assert(src.includes('handleToggleServiceStatus'), 'Toggle service status handler missing')
   assert(src.includes('handleSaveService'), 'Save service handler missing')
@@ -183,7 +183,7 @@ test('Exterior Service Images page exists (/admin/exterior/service-images)', () 
   const p = 'app/admin/exterior/service-images/page.tsx'
   assert(fs.existsSync(p), `${p} does not exist`)
   const src = fs.readFileSync(p, 'utf-8')
-  assert(src.includes('Exterior Service Images'), 'Title missing')
+  assert(src.includes('Architecture Service Images'), 'Title missing')
   assert(src.includes('ExteriorServiceGallery'), 'ExteriorServiceGallery component missing')
 })
 
@@ -191,7 +191,7 @@ test('Exterior Settings page exists (/admin/exterior/settings)', () => {
   const p = 'app/admin/exterior/settings/page.tsx'
   assert(fs.existsSync(p), `${p} does not exist`)
   const src = fs.readFileSync(p, 'utf-8')
-  assert(src.includes('Exterior Estimator Settings'), 'Title missing')
+  assert(src.includes('Architecture Estimator Settings'), 'Title missing')
   assert(src.includes('defaultService'), 'defaultService state missing')
 })
 

@@ -381,7 +381,7 @@ export function ExteriorPricingManager({
             onClick={loadData}
             disabled={loading}
             className="p-2.5 text-stone-400 hover:text-white rounded-xl hover:bg-stone-800 transition-colors self-end sm:self-center"
-            title="Refresh All Exterior Data"
+            title="Refresh All Architecture Data"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>

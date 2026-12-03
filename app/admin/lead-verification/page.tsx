@@ -1570,7 +1570,7 @@ export default function AdminLeadVerificationPage() {
                           >
                             <div>
                               <p className="font-semibold text-slate-900 capitalize">
-                                {est.projectCategory}
+                                {est.projectCategory === 'exterior' ? 'Architecture' : est.projectCategory}
                                 {est.exteriorService ? ` · ${est.exteriorService}` : ''}
                                 {est.exteriorPackageTier ? ` (${est.exteriorPackageTier})` : ''}
                               </p>

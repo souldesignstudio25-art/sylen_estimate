@@ -146,7 +146,7 @@ export default function SuperAdminCustomerDetailPage() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-white capitalize">
-                          {estimate.projectCategory}
+                          {estimate.projectCategory === 'exterior' ? 'Architecture' : estimate.projectCategory}
                           {estimate.exteriorService ? ` · ${estimate.exteriorService}` : ''}
                         </span>
                         <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px]">

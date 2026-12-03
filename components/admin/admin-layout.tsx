@@ -80,15 +80,15 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
     { label: 'Interior Settings', href: '/admin/interior/settings', icon: Sliders },
   ]
 
-  // Exterior Management Items
+  // Architecture Management Items
   const exteriorNavItems = [
-    { label: 'Exterior Dashboard', href: '/admin/exterior', icon: Building2 },
-    { label: 'Exterior Services', href: '/admin/exterior/services', icon: Layers },
+    { label: 'Architecture Dashboard', href: '/admin/exterior', icon: Building2 },
+    { label: 'Architecture Services', href: '/admin/exterior/services', icon: Layers },
     { label: 'Customization Cost', href: '/admin/exterior/customization', icon: Ruler },
     { label: 'Construction Cost', href: '/admin/exterior/construction', icon: Hammer },
     { label: 'Design Cost', href: '/admin/exterior/design', icon: PenTool },
-    { label: 'Exterior Service Images', href: '/admin/exterior/service-images', icon: ImageIcon },
-    { label: 'Exterior Settings', href: '/admin/exterior/settings', icon: SlidersHorizontal },
+    { label: 'Architecture Service Images', href: '/admin/exterior/service-images', icon: ImageIcon },
+    { label: 'Architecture Settings', href: '/admin/exterior/settings', icon: SlidersHorizontal },
   ]
 
   // System & Security Items
@@ -124,10 +124,10 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
   } else if (isExteriorActive) {
     sectionBadge = (
       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/10 text-sky-600 border border-sky-500/20">
-        <Building2 className="w-2.5 h-2.5" /> EXTERIOR
+        <Building2 className="w-2.5 h-2.5" /> ARCHITECTURE
       </span>
     )
-    sectionLabel = 'Exterior Management'
+    sectionLabel = 'Architecture Management'
   }
 
   if (loading) {
@@ -255,7 +255,7 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
             >
               <div className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-sky-400" />
-                <span className="text-sky-200">Exterior Management</span>
+                <span className="text-sky-200">Architecture Management</span>
               </div>
               <ChevronDown
                 className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
@@ -442,7 +442,7 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
                 </div>
 
                 <div>
-                  <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-sky-300">Exterior Management</div>
+                  <div className="px-3 pb-1 text-[10px] font-bold tracking-wider uppercase text-sky-300">Architecture Management</div>
                   {exteriorNavItems.map((item) => (
                     <Link
                       key={item.href}

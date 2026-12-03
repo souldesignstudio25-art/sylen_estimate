@@ -270,7 +270,7 @@ export default function SuperAdminAnalyticsPage() {
                     <strong>{data.categoryBreakdown.interior}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span>Exterior Total</span>
+                    <span>Architecture Total</span>
                     <strong>{data.categoryBreakdown.exterior}</strong>
                   </div>
                   <div className="pl-3 space-y-1 text-[11px] text-slate-400 border-l border-slate-800">

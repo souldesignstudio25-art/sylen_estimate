@@ -48,7 +48,7 @@ export default function AdminExteriorSettingsPage() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    const toastId = toast.loading('Saving exterior settings...')
+    const toastId = toast.loading('Saving architecture settings...')
 
     try {
       const token = await getAdminIdToken()
@@ -71,7 +71,7 @@ export default function AdminExteriorSettingsPage() {
 
       toast.success('Settings Saved', {
         id: toastId,
-        description: 'Exterior defaults updated successfully.',
+        description: 'Architecture defaults updated successfully.',
       })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Save failed'
@@ -83,8 +83,8 @@ export default function AdminExteriorSettingsPage() {
 
   return (
     <AdminLayout
-      title="Exterior Estimator Settings"
-      subtitle="Configure initial defaults, service progression parameters, and calculation defaults for exterior architecture"
+      title="Architecture Estimator Settings"
+      subtitle="Configure initial defaults, service progression parameters, and calculation defaults for architecture"
     >
       <div className="space-y-6 max-w-3xl">
         {/* Back Link */}
@@ -94,7 +94,7 @@ export default function AdminExteriorSettingsPage() {
             className="text-xs font-semibold text-sky-700 hover:text-sky-800 inline-flex items-center gap-1.5"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Back to Exterior Dashboard</span>
+            <span>Back to Architecture Dashboard</span>
           </Link>
         </div>
 
@@ -106,10 +106,10 @@ export default function AdminExteriorSettingsPage() {
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900 font-sans">
-                Exterior Architecture Defaults
+                Architecture Defaults
               </h2>
               <p className="text-xs text-slate-500">
-                These settings configure the default experience when customers enter the Exterior estimator.
+                These settings configure the default experience when customers enter the Architecture estimator.
               </p>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function AdminExteriorSettingsPage() {
                 className="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition inline-flex items-center gap-2"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{saving ? 'Saving...' : 'Save Exterior Settings'}</span>
+                <span>{saving ? 'Saving...' : 'Save Architecture Settings'}</span>
               </button>
             </div>
           </form>
